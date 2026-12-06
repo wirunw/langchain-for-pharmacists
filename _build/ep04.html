@@ -1,0 +1,639 @@
+<!--META {"title":"EP04 Environment Variable","deck":"LangChain สำหรับเภสัชกร · EP04 Environment Variable","sub":"บรรยายโดย อ.หมี · ดร.ภก.วิรุณ เวชศิริ","out":"EP04-Environment-Variable.html"} -->
+
+<section class="slide hero" data-group="เริ่มต้น" data-title="หน้าเปิด">
+<div class="wrap">
+ <div>
+  <span class="tag">หลักสูตร LangChain สำหรับเภสัชกร · EP04 / 14</span>
+  <h1>Environment Variable<br>เก็บ API key ให้พ้นจากโค้ด</h1>
+  <p class="sub">แยก "กุญแจ" ออกจาก "ใบสั่ง" ด้วยไฟล์ .env และ python-dotenv</p>
+  <div class="goldline"></div>
+  <p class="who">บรรยายโดย <b>อ.หมี</b> · ดร.ภก.วิรุณ เวชศิริ<br>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์</p>
+  <p class="hint">เลื่อนหน้าด้วย <kbd>←</kbd> <kbd>→</kbd> หรือปุ่มด้านล่าง · กด <kbd>F</kbd> เพื่อเต็มจอ</p>
+ </div>
+ <img class="m" alt="อ.หมี ผู้บรรยาย">
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้เราจะเรียนอะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม EP04</p>
+ <h2 class="st">บทนี้มี 4 ช่วง กดที่หัวข้อเพื่อข้ามไปได้เลย</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="map">
+   <a data-go="p1" href="#"><span class="n">1</span><div><h4>.env คืออะไร</h4><p>ตัวแปรสภาพแวดล้อม และข้อมูลลับแบบไหนที่ควรเก็บแยก</p></div></a>
+   <a data-go="p2" href="#"><span class="n">2</span><div><h4>ปัญหาของการฝัง key ในโค้ด</h4><p>ย้อนดูโค้ด EP03 และความเสี่ยงเมื่อแชร์โค้ด</p></div></a>
+   <a data-go="p3" href="#"><span class="n">3</span><div><h4>สร้างไฟล์ .env</h4><p>ตั้งชื่อ OPENAI_API_KEY ย้าย key ออกจากโค้ด แล้วลองรัน</p></div></a>
+   <a data-go="p4" href="#"><span class="n">4</span><div><h4>python-dotenv กับ load_dotenv()</h4><p>ติดตั้ง โหลดค่า รันสำเร็จ และวิธีดูแล key ให้ปลอดภัย</p></div></a>
+  </div>
+  <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บทนี้สั้นแต่สำคัญมากครับ โค้ดเพิ่มแค่ 2 บรรทัด แต่เป็นนิสัยที่ต้องทำทุกโปรเจกต์ตั้งแต่วันแรก เพราะ API key คือเงินในกระเป๋าเราโดยตรง</div></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="แผนที่หลักสูตร 14 ตอน">
+<div class="wrap">
+ <p class="eyebrow">แผนที่หลักสูตร</p>
+ <h2 class="st">EP04 ปิดงานตั้งเครื่องในระยะที่ 1 ให้โค้ดของเราพร้อมแชร์อย่างปลอดภัย</h2>
+ <div class="rule"></div>
+ {{ROADMAP:4}}
+ <div class="callout info"><b class="t">{{i:link}} ต่อจากบทที่แล้ว</b>ใน EP03 เราใส่ API key ไว้ใน <code class="i">ChatOpenAI(api_key="sk-...")</code> ตรง ๆ ใช้งานได้ แต่ใครเห็นโค้ดก็เห็น key ด้วย บทนี้เราจะย้าย key ไปเก็บในไฟล์ .env แทน</div>
+</div>
+</section>
+
+<!-- ===== Part 1 ===== -->
+<section class="slide divider" data-group="1 · .env คืออะไร" data-key="p1" data-title="ช่วงที่ 1 .env คืออะไร">
+<div class="wrap">
+ <div>
+  <div class="num">1</div>
+  <h2>.env คืออะไร</h2>
+  <p class="one">ไฟล์เล็ก ๆ ที่เก็บข้อมูลลับของโปรเจกต์ แยกออกจากตัวโค้ดที่เราแชร์ให้คนอื่นดู</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Environment Variable</span><span class="chip">ไฟล์ .env</span><span class="chip">ข้อมูลลับ</span><span class="chip">ค่า config</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="1 · .env คืออะไร" data-title="Environment Variable คืออะไร">
+<div class="wrap">
+ <p class="eyebrow">ศัพท์ใหม่ของบทนี้</p>
+ <h2 class="st">Environment Variable คือค่าที่ "เครื่อง" ถือไว้ให้โปรแกรมหยิบใช้ ไม่ได้เขียนอยู่ในโค้ด</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <p><b>ตัวแปรสภาพแวดล้อม</b> <span class="en">(Environment Variable)</span> คือชื่อกับค่าที่ระบบปฏิบัติการเก็บไว้ในขณะรันโปรแกรม โปรแกรมไหนรู้ชื่อก็ขอค่ามาใช้ได้</p>
+   <p style="margin-top:8px"><b>ไฟล์ .env</b> <span class="en">(อ่านว่า ดอต-เอ็นฟ์)</span> คือไฟล์ข้อความธรรมดา เก็บรายการ <code class="i">ชื่อ=ค่า</code> บรรทัดละ 1 ตัว แล้วให้ library โหลดเข้าไปเป็นตัวแปรสภาพแวดล้อมตอนรัน</p>
+   <div class="code"><div class="bar"><span>.env · หน้าตาไฟล์</span><button class="cp">คัดลอก</button></div><pre><span class="f">OPENAI_API_KEY</span>=<span class="s">sk-proj-xxxxxxxxxxxxxxxx</span></pre></div>
+   <p class="small">ชื่อไฟล์ขึ้นต้นด้วยจุด และไม่มีชื่อหน้าจุด ไม่ใช่ env.txt หรือ .env.txt</p>
+  </div>
+  <div class="card">
+   <div class="ic y">{{i:key}}</div>
+   <h4>เปรียบเทียบกับห้องยา</h4>
+   <p>ใบสั่งยาเขียนว่า "จ่าย Morphine 10 mg" แต่ <b>ไม่มีใครเขียนรหัสหรือแนบกุญแจตู้ยาเสพติดไว้บนใบสั่ง</b></p>
+   <p style="margin-top:8px">กุญแจถูกเก็บแยกโดยเภสัชกรผู้รับผิดชอบ ใบสั่งจึงส่งต่อกันได้โดยไม่ทำให้ตู้ไม่ปลอดภัย</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · .env คืออะไร" data-title="ใบสั่งยา กับ กุญแจตู้ยาเสพติด">
+<div class="wrap">
+ <p class="eyebrow">ภาพเปรียบเทียบ</p>
+ <h2 class="st">โค้ดคือใบสั่ง ส่วน .env คือกุญแจตู้ยาเสพติด เก็บแยกกันเสมอ</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 300" role="img" aria-label="main.py เหมือนใบสั่งยาที่แชร์ได้ ส่วน .env เหมือนกุญแจตู้ยาเสพติดที่เก็บแยก ตอนรันโปรแกรมจึงหยิบกุญแจมาใช้">
+  <defs><marker id="e1" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="20" y="40" width="300" height="220" rx="16" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="170" y="80" text-anchor="middle" font-size="22" font-weight="800" style="fill:#1D2D5F">main.py = ใบสั่งยา</text>
+  <text x="170" y="118" text-anchor="middle" font-size="16" style="fill:#1D2D5F">บอกว่าจะใช้โมเดลอะไร ถามอะไร</text>
+  <text x="170" y="146" text-anchor="middle" font-size="16" style="fill:#1D2D5F">แชร์ให้เพื่อน/ทีม/GitHub ได้</text>
+  <text x="170" y="174" text-anchor="middle" font-size="16" style="fill:#1D2D5F">ไม่มีกุญแจติดอยู่</text>
+  <rect x="60" y="200" width="220" height="40" rx="10" fill="#FFFFFF" stroke="#1D2D5F"/>
+  <text x="170" y="226" text-anchor="middle" font-size="15" style="fill:#2C2C2C">ChatOpenAI(model="gpt-4o")</text>
+  <rect x="680" y="40" width="300" height="220" rx="16" fill="#FBEFEF" stroke="#C8102E" stroke-width="3"/>
+  <text x="830" y="80" text-anchor="middle" font-size="22" font-weight="800" style="fill:#C8102E">.env = กุญแจตู้ยาเสพติด</text>
+  <text x="830" y="118" text-anchor="middle" font-size="16" style="fill:#8B0000">เก็บ API key และรหัสผ่าน</text>
+  <text x="830" y="146" text-anchor="middle" font-size="16" style="fill:#8B0000">อยู่เฉพาะเครื่องเรา</text>
+  <text x="830" y="174" text-anchor="middle" font-size="16" style="fill:#8B0000">ห้ามส่งต่อ ห้ามอัปโหลด</text>
+  <rect x="720" y="200" width="220" height="40" rx="10" fill="#FFFFFF" stroke="#C8102E"/>
+  <text x="830" y="226" text-anchor="middle" font-size="15" style="fill:#2C2C2C">OPENAI_API_KEY=sk-...</text>
+  <rect x="380" y="100" width="240" height="100" rx="16" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="500" y="140" text-anchor="middle" font-size="20" font-weight="700" style="fill:#006838">ตอนกดรัน</text>
+  <text x="500" y="170" text-anchor="middle" font-size="16" style="fill:#006838">load_dotenv() หยิบกุญแจมาใช้</text>
+  <path d="M676 150H624" stroke="#F4CD00" stroke-width="4" marker-end="url(#e1)"/>
+  <path d="M376 150H324" stroke="#F4CD00" stroke-width="4" marker-end="url(#e1)"/>
+ </svg>
+ <div class="callout info"><b class="t">{{i:lock}} หลักเดียวกับยาเสพติดให้โทษ</b>คนที่เห็นใบสั่งไม่ได้สิทธิ์เปิดตู้ คนที่เห็นโค้ดก็ไม่ควรได้สิทธิ์ใช้บัญชี API ของเรา</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · .env คืออะไร" data-title="อะไรบ้างที่ควรเก็บใน .env">
+<div class="wrap">
+ <p class="eyebrow">ของที่ใส่ใน .env</p>
+ <h2 class="st">ข้อมูลลับและค่าตั้งค่าที่ไม่ควรเขียนลงในโค้ดตรง ๆ ไปอยู่ใน .env ทั้งหมด</h2>
+ <div class="rule"></div>
+ <div class="g4">
+  <div class="card big"><div class="ic r">{{i:key}}</div><h4>API Key</h4><p>รหัสยืนยันตัวตนกับผู้ให้บริการ เช่น OpenAI ใครได้ไปก็ใช้เครดิตของเราได้ทันที</p></div>
+  <div class="card big"><div class="ic">{{i:link}}</div><h4>API URL / Endpoint</h4><p>ที่อยู่ของบริการที่แอปติดต่อ เช่น ระบบค้นข้อมูลยาภายในหน่วยงาน (สมมติ)</p></div>
+  <div class="card big"><div class="ic y">{{i:user}}</div><h4>Username / Password</h4><p>บัญชีเข้าฐานข้อมูล เช่น ฐานข้อมูลคลังยาที่ IT อนุญาตให้ทดลองใช้</p></div>
+  <div class="card big"><div class="ic g">{{i:gear}}</div><h4>ค่า config อื่น ๆ</h4><p>พอร์ตฐานข้อมูล ชื่อเซิร์ฟเวอร์ หรือค่าที่ต่างกันระหว่างเครื่องทดสอบกับเครื่องใช้งานจริง</p></div>
+ </div>
+ <div class="code"><div class="bar"><span>.env · ตัวอย่างเมื่อโปรเจกต์โตขึ้น (ค่าสมมติทั้งหมด)</span><button class="cp">คัดลอก</button></div><pre><span class="c"># บัญชี API</span>
+<span class="f">OPENAI_API_KEY</span>=<span class="s">sk-proj-xxxxxxxxxxxxxxxx</span>
+<span class="c"># ฐานข้อมูลคลังยาสำหรับทดลอง (ต้องได้รับอนุญาตจาก IT ก่อน)</span>
+<span class="f">DB_HOST</span>=<span class="s">10.0.0.25</span>
+<span class="f">DB_PORT</span>=<span class="v">5432</span>
+<span class="f">DB_USER</span>=<span class="s">pharm_readonly</span>
+<span class="f">DB_PASSWORD</span>=<span class="s">********</span></pre></div>
+ <p class="small">บทนี้เราใช้แค่บรรทัดแรก OPENAI_API_KEY ส่วนที่เหลือเป็นภาพให้เห็นว่าไฟล์นี้รองรับอะไรได้บ้าง</p>
+</div>
+</section>
+
+<section class="slide" data-group="1 · .env คืออะไร" data-title="ขั้นตอนใช้ .env กับ Python">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมขั้นตอน</p>
+ <h2 class="st">ใช้ .env กับโปรเจกต์ Python มี 3 ขั้น: ติดตั้ง สร้างไฟล์ แล้วโหลดค่า</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>ติดตั้ง library</h4><p>ตัวช่วยอ่านไฟล์ .env</p><kbd>pip install python-dotenv</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>สร้างไฟล์ .env</h4><p>ใส่ชื่อตัวแปรและค่า</p><kbd>OPENAI_API_KEY=sk-...</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>โหลดค่าในโค้ด</h4><p>เรียกก่อนสร้างโมเดล</p><kbd>load_dotenv()</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>สร้างโมเดลแบบไม่มี key</h4><p>ChatOpenAI หยิบ key เอง</p><kbd>ChatOpenAI(model=...)</kbd></div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>ในการลงมือจริงเราจะทำขั้น 2 ก่อน แล้วลองรันให้เห็น error ก่อนค่อยติดตั้ง library ครับ จะได้เข้าใจว่าแต่ละขั้นมีไว้ทำไม</div></div>
+</div>
+</section>
+
+<!-- ===== Part 2 ===== -->
+<section class="slide divider" data-group="2 · ปัญหาของการฝัง key" data-key="p2" data-title="ช่วงที่ 2 ปัญหาของการฝัง key ในโค้ด">
+<div class="wrap">
+ <div>
+  <div class="num">2</div>
+  <h2>ปัญหาของการฝัง key ในโค้ด</h2>
+  <p class="one">ย้อนดูโค้ดจาก EP03 ว่าทำงานได้ แต่เปิดช่องให้ key หลุดได้อย่างไร</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">hard-code</span><span class="chip">แชร์โค้ด</span><span class="chip">GitHub</span><span class="chip">ค่าใช้จ่ายที่ไม่ได้ใช้เอง</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="2 · ปัญหาของการฝัง key" data-title="โค้ดเดิมจาก EP03">
+<div class="wrap">
+ <p class="eyebrow">ย้อนดูของเดิม</p>
+ <h2 class="st">โค้ด EP03 ใส่ API key ไว้ในบรรทัดสร้างโมเดล ใครเปิดไฟล์ก็เห็นทันที</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">main.py — pharm-langchain — Visual Studio Code</span></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div class="on">&nbsp;&nbsp;main.py</div></div>
+   <div class="ed"><span class="ln">1</span><span class="k">from</span> langchain_openai <span class="k">import</span> <span class="f">ChatOpenAI</span>
+<span class="ln">2</span>
+<span class="ln">3</span><span class="c"># สร้างโมเดล</span>
+<span class="ln">4</span>llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o"</span>, <span style="background:#5a1d1d;outline:2px solid #ff6b6b">api_key=<span class="s">"sk-proj-AbC123...xYz"</span></span>)
+<span class="ln">5</span>
+<span class="ln">6</span><span class="c"># เรียกใช้งานโมเดล</span>
+<span class="ln">7</span>response = llm.<span class="f">invoke</span>(<span class="s">"ยา high-alert คืออะไร"</span>)
+<span class="ln">8</span><span class="f">print</span>(response.content)</div>
+  </div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} ปัญหาอยู่ที่บรรทัด 4</b>การเขียนค่าลับลงในโค้ดตรง ๆ เรียกว่า <b>hard-code</b> คนที่อ่านโค้ดนำ key นี้ไปใช้ต่อได้เลย โดยค่าใช้จ่ายมาเรียกเก็บที่บัญชีของเรา</div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ปัญหาของการฝัง key" data-title="key หลุดได้ทางไหนบ้าง">
+<div class="wrap">
+ <p class="eyebrow">ช่องทางที่ key หลุด</p>
+ <h2 class="st">key ในโค้ดหลุดได้ง่ายกว่าที่คิด ทุกครั้งที่โค้ดเดินทางออกจากเครื่องเรา</h2>
+ <div class="rule"></div>
+ <div class="g3">
+  <div class="card big"><div class="ic r">{{i:upload}}</div><h4>อัปโหลดขึ้น GitHub</h4><p>คลังโค้ดสาธารณะมีโปรแกรมอัตโนมัติคอยสแกนหา key อยู่ตลอด key ที่หลุดอาจถูกนำไปใช้ภายในไม่กี่นาที</p></div>
+  <div class="card big"><div class="ic y">{{i:users}}</div><h4>ส่งโค้ดให้เพื่อนร่วมงาน</h4><p>ส่งไฟล์ทาง LINE หรืออีเมลเพื่อให้ช่วยดู error ก็เท่ากับส่ง key ไปด้วย</p></div>
+  <div class="card big"><div class="ic">{{i:eye}}</div><h4>ฉายจอตอนสอน in-service</h4><p>เปิดโค้ดโชว์บนโปรเจกเตอร์ หรือแคปหน้าจอลงกลุ่ม key ก็ติดไปในภาพ</p></div>
+ </div>
+ <div class="callout"><b class="t">{{i:money}} ผลที่ตามมา</b>คนอื่นเรียกใช้โมเดลด้วยบัญชีเรา เครดิตที่เติมไว้หมดเร็ว หรือถูกเรียกเก็บเงินเกินคาด และเราไม่รู้ว่าใครส่งข้อมูลอะไรผ่านบัญชีเราบ้าง</div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ปัญหาของการฝัง key" data-title="ฝัง key ในโค้ด กับ เก็บใน .env">
+<div class="wrap">
+ <p class="eyebrow">เปรียบเทียบสองแบบ</p>
+ <h2 class="st">ย้าย key ไป .env แล้ว โค้ดชุดเดิมแชร์ได้ โดยกุญแจยังอยู่กับเรา</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="bad">
+   <h4>{{i:x}} ฝัง key ในโค้ด (EP03)</h4>
+   <ul class="tick">
+    <li>ใครเห็นโค้ด ก็เห็น key</li>
+    <li>เปลี่ยน key ต้องไล่แก้ทุกไฟล์ที่ใส่ไว้</li>
+    <li>เผลออัปโหลดขึ้น GitHub ก็หลุดทันที</li>
+    <li>เพื่อนนำโค้ดไปใช้ ก็ใช้เครดิตของเรา</li>
+   </ul>
+  </div>
+  <div class="good">
+   <h4>{{i:check}} เก็บใน .env (EP04)</h4>
+   <ul class="tick g">
+    <li>โค้ดไม่มี key เหลืออยู่เลย</li>
+    <li>เปลี่ยน key แก้ที่เดียว คือไฟล์ .env</li>
+    <li>สั่งให้ Git ไม่สนใจไฟล์ .env ได้</li>
+    <li>เพื่อนนำโค้ดไปใช้ ต้องใส่ key ของตัวเอง</li>
+   </ul>
+  </div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>เหมือนการเปลี่ยนกุญแจตู้ยาเสพติดเมื่อมีคนลาออกครับ ถ้ากุญแจอยู่ที่เดียว เราเปลี่ยนที่เดียวจบ</div></div>
+</div>
+</section>
+
+<!-- ===== Part 3 ===== -->
+<section class="slide divider" data-group="3 · สร้างไฟล์ .env" data-key="p3" data-title="ช่วงที่ 3 สร้างไฟล์ .env">
+<div class="wrap">
+ <div>
+  <div class="num">3</div>
+  <h2>สร้างไฟล์ .env</h2>
+  <p class="one">สร้างไฟล์ ตั้งชื่อตัวแปรให้ถูก ย้าย key ออกจากโค้ด แล้วลองรันดูว่าเกิดอะไรขึ้น</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">New File</span><span class="chip">OPENAI_API_KEY</span><span class="chip">ลบ api_key ออก</span><span class="chip">error ที่ตั้งใจให้เห็น</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="3 · สร้างไฟล์ .env" data-title="ขั้นตอนช่วงนี้ (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">ลงมือทำ</p>
+ <h2 class="st">4 ขั้นในช่วงนี้ จบที่ error ที่เราตั้งใจให้เกิด</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>สร้างไฟล์ใหม่</h4><p>ในโฟลเดอร์โปรเจกต์</p><kbd>New File…</kbd> <kbd>.env</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>ตั้งตัวแปร</h4><p>ตัวพิมพ์ใหญ่ทั้งหมด</p><kbd>OPENAI_API_KEY=</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>ย้าย key</h4><p>ตัดจากโค้ด มาวางหลัง =</p><kbd>Ctrl+X</kbd> <kbd>Ctrl+V</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>ลองรัน</h4><p>จะเจอ error หา key ไม่เจอ</p><kbd>python main.py</kbd></div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:bulb}} ทำไมต้องลองรันตอนยังไม่เสร็จ</b>เพื่อให้เห็นว่า "สร้างไฟล์ .env อย่างเดียว ยังไม่พอ" Python ไม่ได้อ่านไฟล์นี้เอง เราต้องมีตัวช่วยโหลดในช่วงที่ 4</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · สร้างไฟล์ .env" data-title="จอจำลอง: สร้างไฟล์ .env ใน VS Code">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 1–2 · จอจำลอง</p>
+ <h2 class="st">สร้างไฟล์ชื่อ .env ไว้ข้าง main.py แล้วพิมพ์ชื่อตัวแปรเป็นตัวพิมพ์ใหญ่</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">.env — pharm-langchain — Visual Studio Code</span></div>
+   <div class="vsc">
+    <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN <span class="pin">1</span></div><div class="on">&nbsp;&nbsp;<span style="color:#e8c547">■</span> .env <span class="pin">2</span></div><div>&nbsp;&nbsp;<span style="color:#4f9de0">■</span> main.py</div></div>
+    <div class="ed"><span class="ln">1</span><span class="f">OPENAI_API_KEY</span>=<span class="s">sk-proj-AbC123...xYz</span> <span class="pin">3</span>
+<span class="ln">2</span></div>
+   </div>
+  </div>
+  <div>
+   <ol class="steps">
+    <li><span class="pin">1</span> ชี้เมาส์ที่ชื่อโฟลเดอร์ใน EXPLORER กดไอคอน <kbd>New File…</kbd></li>
+    <li><span class="pin">2</span> พิมพ์ชื่อ <code class="i">.env</code> แล้วกด <kbd>Enter</kbd> ไอคอนจะเป็นรูปเฟืองสีเหลือง</li>
+    <li><span class="pin">3</span> พิมพ์ <code class="i">OPENAI_API_KEY=</code> ตามด้วย key ของเรา</li>
+   </ol>
+   <ul class="tick">
+    <li>ไม่ต้องใส่เครื่องหมายคำพูด</li>
+    <li>ไม่เว้นวรรครอบเครื่องหมาย <code class="i">=</code></li>
+    <li>ไฟล์ .env ต้องอยู่โฟลเดอร์เดียวกับ main.py</li>
+   </ul>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · สร้างไฟล์ .env" data-title="ชื่อตัวแปรต้องตรงตามผู้ให้บริการ">
+<div class="wrap">
+ <p class="eyebrow">กติกาการตั้งชื่อ</p>
+ <h2 class="st">ชื่อตัวแปรต้องตรงกับที่ library ของผู้ให้บริการแต่ละเจ้ามองหา สะกดผิดตัวเดียวก็หาไม่เจอ</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <table class="tbl stack">
+   <thead><tr><th>ผู้ให้บริการ</th><th>ชื่อตัวแปรใน .env</th><th>ใช้กับคลาส</th></tr></thead>
+   <tbody>
+    <tr><td><b>OpenAI</b> (หลักสูตรนี้)</td><td><code class="i">OPENAI_API_KEY</code></td><td><code class="i">ChatOpenAI</code></td></tr>
+    <tr><td>Google Gemini</td><td><code class="i">GOOGLE_API_KEY</code></td><td><code class="i">ChatGoogleGenerativeAI</code></td></tr>
+    <tr><td>Anthropic Claude</td><td><code class="i">ANTHROPIC_API_KEY</code></td><td><code class="i">ChatAnthropic</code></td></tr>
+   </tbody>
+  </table>
+  <div class="card">
+   <div class="ic">{{i:tag}}</div>
+   <h4>อ่านชื่อให้ออก</h4>
+   <p><code class="i">OPENAI</code> ชื่อผู้ให้บริการ · <code class="i">_API_KEY</code> บอกว่าเป็นรหัส API ทั้งหมดเป็น<b>ตัวพิมพ์ใหญ่</b> คั่นด้วยขีดล่าง</p>
+   <p class="small" style="margin-top:8px">เหมือนชื่อยาบนฉลาก ต้องสะกดตรงทุกตัวอักษร ระบบจึงจับคู่ได้</p>
+  </div>
+ </div>
+ <p class="small" style="margin-top:10px">ชื่อตัวแปรของเจ้าอื่นดูได้ในหน้าเอกสาร Chat Models ของ LangChain (ข้อมูล ณ ธันวาคม 2569)</p>
+</div>
+</section>
+
+<section class="slide" data-group="3 · สร้างไฟล์ .env" data-title="ลบ api_key ออกจากโค้ด">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 3 · แก้ main.py</p>
+ <h2 class="st">ตัด key ออกจาก ChatOpenAI ให้เหลือแค่ชื่อรุ่นโมเดล</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">ก่อน (EP03)</b></p>
+   <div class="code"><div class="bar"><span>main.py · เดิม</span><button class="cp">คัดลอก</button></div><pre>llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o"</span>, api_key=<span class="s">"sk-proj-..."</span>)</pre></div>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">หลัง (EP04)</b></p>
+   <div class="code"><div class="bar"><span>main.py · ใหม่</span><button class="cp">คัดลอก</button></div><pre>llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o"</span>)</pre></div>
+  </div>
+ </div>
+ <div class="code"><div class="bar"><span>main.py · ทั้งไฟล์ตอนนี้ (ยังไม่สมบูรณ์)</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain_openai <span class="k">import</span> <span class="f">ChatOpenAI</span>
+
+<span class="c"># สร้างโมเดล ระบุแค่ชื่อรุ่น ไม่มี api_key แล้ว</span>
+llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o"</span>)
+
+<span class="c"># เรียกใช้งานโมเดล</span>
+response = llm.<span class="f">invoke</span>(<span class="s">"ยา high-alert ในโรงพยาบาลคืออะไร ยกตัวอย่าง 3 กลุ่ม"</span>)
+<span class="f">print</span>(response.content)</pre></div>
+ <p class="small">ชื่อรุ่น gpt-4o ใช้ตามบทที่แล้ว จะใช้ gpt-4o-mini เพื่อประหยัดก็ได้ ชื่อรุ่นอ้างอิง ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<section class="slide" data-group="3 · สร้างไฟล์ .env" data-title="ลองรัน: เจอ error หา key ไม่เจอ">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 4 · ผลการรัน</p>
+ <h2 class="st">รันแล้วเจอ error เพราะ Python ยังไม่ได้อ่านไฟล์ .env เลย</h2>
+ <div class="rule"></div>
+ <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">PS C:\pharm-langchain&gt;</span> python main.py
+<span class="o">Traceback (most recent call last):
+  File "C:\pharm-langchain\main.py", line 4, in &lt;module&gt;
+    llm = ChatOpenAI(model="gpt-4o")
+  ...</span>
+<span class="hi">openai.OpenAIError: The api_key client option must be set either by passing
+api_key to the client or by setting the OPENAI_API_KEY environment variable</span></pre></div>
+ <div class="g2">
+  <div class="card"><div class="ic r">{{i:search}}</div><h4>error นี้บอกอะไร</h4><p>"ต้องส่ง api_key มาในโค้ด <b>หรือ</b> ตั้งตัวแปรสภาพแวดล้อมชื่อ OPENAI_API_KEY" แต่ตอนนี้ไม่มีทั้งสองทาง</p></div>
+  <div class="card"><div class="ic y">{{i:bulb}}</div><h4>ทำไมหาไม่เจอ ทั้งที่สร้างไฟล์แล้ว</h4><p>ไฟล์ .env เป็นแค่ไฟล์ข้อความ เหมือนเขียนรหัสตู้ไว้ในซองแต่ยังไม่มีใครเปิดซอง ต้องมีคนหยิบมาใช้ก่อน</p></div>
+ </div>
+</div>
+</section>
+
+<!-- ===== Part 4 ===== -->
+<section class="slide divider" data-group="4 · python-dotenv" data-key="p4" data-title="ช่วงที่ 4 python-dotenv กับ load_dotenv()">
+<div class="wrap">
+ <div>
+  <div class="num">4</div>
+  <h2>python-dotenv กับ load_dotenv()</h2>
+  <p class="one">ติดตั้งตัวช่วยอ่าน .env เพิ่มโค้ด 2 บรรทัด แล้วโมเดลจะหา key เจอเอง</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">pip install python-dotenv</span><span class="chip">from dotenv import load_dotenv</span><span class="chip">load_dotenv()</span><span class="chip">ดูแล key</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="4 · python-dotenv" data-title="ติดตั้ง python-dotenv">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 1 · พิมพ์คำสั่งใน Terminal</p>
+ <h2 class="st">ติดตั้ง package ชื่อ python-dotenv ด้วย pip เพียงคำสั่งเดียว</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">PS C:\pharm-langchain&gt;</span> pip install python-dotenv
+<span class="o">Collecting python-dotenv
+  Downloading python_dotenv-1.1.0-py3-none-any.whl (20 kB)
+Installing collected packages: python-dotenv</span>
+<span class="hi">Successfully installed python-dotenv-1.1.0</span></pre></div>
+  <div>
+   <div class="code"><div class="bar"><span>Windows</span><button class="cp">คัดลอก</button></div><pre>pip install python-dotenv</pre></div>
+   <div class="code"><div class="bar"><span>macOS</span><button class="cp">คัดลอก</button></div><pre>pip3 install python-dotenv</pre></div>
+   <div class="callout"><b class="t">{{i:warn}} ชื่อตอนติดตั้ง กับชื่อตอน import ไม่เหมือนกัน</b>ติดตั้งด้วยชื่อ <code class="i">python-dotenv</code> (มีขีดกลาง) แต่ในโค้ดเรียกว่า <code class="i">dotenv</code> อย่าติดตั้งตัวที่ชื่อ <code class="i">dotenv</code> เฉย ๆ เพราะเป็นคนละ package</div>
+   <p class="small">เลขเวอร์ชันในจอจำลองเป็นตัวอย่าง ณ ธันวาคม 2569</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · python-dotenv" data-title="เพิ่ม load_dotenv() ไว้บนสุด">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 2 · แก้ main.py</p>
+ <h2 class="st">import load_dotenv แล้วเรียกใช้ที่บรรทัดบนสุด ก่อนสร้างโมเดล</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">main.py — pharm-langchain — Visual Studio Code</span></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;<span style="color:#e8c547">■</span> .env</div><div class="on">&nbsp;&nbsp;<span style="color:#4f9de0">■</span> main.py</div></div>
+   <div class="ed"><span class="ln">1</span><span style="background:#1d3a28"><span class="k">from</span> dotenv <span class="k">import</span> <span class="f">load_dotenv</span></span>  <span class="pin">1</span>
+<span class="ln">2</span><span style="background:#1d3a28"><span class="f">load_dotenv</span>()</span>  <span class="pin">2</span>
+<span class="ln">3</span>
+<span class="ln">4</span><span class="k">from</span> langchain_openai <span class="k">import</span> <span class="f">ChatOpenAI</span>
+<span class="ln">5</span>
+<span class="ln">6</span><span class="c"># สร้างโมเดล ไม่ต้องระบุ api_key</span>
+<span class="ln">7</span>llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o"</span>)  <span class="pin">3</span>
+<span class="ln">8</span>
+<span class="ln">9</span>response = llm.<span class="f">invoke</span>(<span class="s">"..."</span>)
+<span class="ln">10</span><span class="f">print</span>(response.content)</div>
+  </div>
+ </div>
+ <div class="g3">
+  <div class="card"><h4><span class="pin">1</span>import</h4><p>หยิบฟังก์ชัน <code class="i">load_dotenv</code> มาจาก package <code class="i">dotenv</code></p></div>
+  <div class="card"><h4><span class="pin">2</span>เรียกใช้</h4><p>อ่านไฟล์ .env แล้วตั้งค่าเป็นตัวแปรสภาพแวดล้อม ต้องมีวงเล็บ <code class="i">()</code></p></div>
+  <div class="card"><h4><span class="pin">3</span>สร้างโมเดล</h4><p>ChatOpenAI มองหา OPENAI_API_KEY เองโดยอัตโนมัติ</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · python-dotenv" data-title="เบื้องหลัง: key เดินทางอย่างไร">
+<div class="wrap">
+ <p class="eyebrow">เบื้องหลังการทำงาน</p>
+ <h2 class="st">load_dotenv() ย้ายค่าจากไฟล์เข้าหน่วยความจำ แล้ว ChatOpenAI ไปหยิบเอง</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 260" role="img" aria-label="ไฟล์ .env ถูกอ่านโดย load_dotenv เข้าเป็นตัวแปรสภาพแวดล้อม ChatOpenAI อ่าน OPENAI_API_KEY แล้วส่งไปยืนยันตัวตนกับ OpenAI">
+  <defs><marker id="e2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="10" y="70" width="180" height="120" rx="14" fill="#FBEFEF" stroke="#C8102E" stroke-width="2"/>
+  <text x="100" y="115" text-anchor="middle" font-size="22" font-weight="800" style="fill:#C8102E">.env</text>
+  <text x="100" y="145" text-anchor="middle" font-size="14" style="fill:#8B0000">ไฟล์บนดิสก์</text>
+  <text x="100" y="168" text-anchor="middle" font-size="13" style="fill:#8B0000">OPENAI_API_KEY=sk-...</text>
+  <rect x="260" y="70" width="200" height="120" rx="14" fill="#FFFFFF" stroke="#F4CD00" stroke-width="3"/>
+  <text x="360" y="115" text-anchor="middle" font-size="20" font-weight="800" style="fill:#8B0000">load_dotenv()</text>
+  <text x="360" y="145" text-anchor="middle" font-size="14" style="fill:#2C2C2C">เปิดซอง อ่านทีละบรรทัด</text>
+  <text x="360" y="168" text-anchor="middle" font-size="14" style="fill:#2C2C2C">(python-dotenv)</text>
+  <rect x="530" y="70" width="200" height="120" rx="14" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="630" y="110" text-anchor="middle" font-size="18" font-weight="800" style="fill:#1D2D5F">ตัวแปรสภาพแวดล้อม</text>
+  <text x="630" y="140" text-anchor="middle" font-size="14" style="fill:#1D2D5F">อยู่ในหน่วยความจำ</text>
+  <text x="630" y="163" text-anchor="middle" font-size="14" style="fill:#1D2D5F">ระหว่างโปรแกรมรัน</text>
+  <rect x="800" y="70" width="190" height="120" rx="14" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="895" y="112" text-anchor="middle" font-size="19" font-weight="800" style="fill:#006838">ChatOpenAI</text>
+  <text x="895" y="142" text-anchor="middle" font-size="14" style="fill:#006838">หา OPENAI_API_KEY</text>
+  <text x="895" y="165" text-anchor="middle" font-size="14" style="fill:#006838">แล้วยืนยันตัวกับ OpenAI</text>
+  <path d="M192 130H256" stroke="#F4CD00" stroke-width="4" marker-end="url(#e2)"/>
+  <path d="M462 130H526" stroke="#F4CD00" stroke-width="4" marker-end="url(#e2)"/>
+  <path d="M732 130H796" stroke="#F4CD00" stroke-width="4" marker-end="url(#e2)"/>
+  <text x="224" y="118" text-anchor="middle" font-size="13">อ่าน</text>
+  <text x="494" y="118" text-anchor="middle" font-size="13">ตั้งค่า</text>
+  <text x="764" y="118" text-anchor="middle" font-size="13">หยิบใช้</text>
+  <text x="500" y="235" text-anchor="middle" font-size="15" style="fill:#5a5a5a">โปรแกรมจบ ค่าในหน่วยความจำก็หายไป ไฟล์ .env ยังอยู่ในเครื่องเราเหมือนเดิม</text>
+ </svg>
+ <div class="callout info"><b class="t">{{i:clipboard}} ลำดับสำคัญ</b><code class="i">load_dotenv()</code> ต้องทำงาน<b>ก่อน</b>บรรทัด <code class="i">ChatOpenAI(...)</code> เสมอ เหมือนต้องเบิกกุญแจก่อนเดินไปเปิดตู้ จึงวางไว้บนสุดของไฟล์</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · python-dotenv" data-title="โค้ดฉบับสมบูรณ์ EP04">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 3 · โค้ดฉบับสมบูรณ์</p>
+ <h2 class="st">ทั้งไฟล์ไม่มี key อยู่เลย มีแค่ load_dotenv() ที่บรรทัดแรก ๆ เพื่อดึงค่าจาก .env</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>main.py · ฉบับสมบูรณ์ EP04</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> dotenv <span class="k">import</span> <span class="f">load_dotenv</span>
+<span class="f">load_dotenv</span>()  <span class="c"># โหลดค่าจากไฟล์ .env เป็นอันดับแรก</span>
+
+<span class="k">from</span> langchain_openai <span class="k">import</span> <span class="f">ChatOpenAI</span>
+
+<span class="c"># สร้างโมเดล ระบุแค่ชื่อรุ่น</span>
+llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o"</span>)
+
+<span class="c"># เรียกใช้งานโมเดล</span>
+response = llm.<span class="f">invoke</span>(
+    <span class="s">"คุณเป็นเภสัชกรโรงพยาบาลที่สอนพยาบาลจบใหม่ "</span>
+    <span class="s">"อธิบายว่ายา high-alert คืออะไร และยกตัวอย่าง 3 กลุ่มยา "</span>
+    <span class="s">"ตอบเป็นข้อ ๆ ไม่เกิน 5 บรรทัด"</span>
+)
+<span class="f">print</span>(response.content)</pre></div>
+ <div class="callout tip"><b class="t">{{i:check}} ลำดับสำคัญ</b>เรียก <code class="i">load_dotenv()</code> ก่อนสร้าง <code class="i">ChatOpenAI</code> เสมอ ไม่เช่นนั้นโมเดลจะหา OPENAI_API_KEY ไม่เจอ</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · python-dotenv" data-title="ผลการรันโดยไม่มี key ในโค้ด">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 3 · รันอีกครั้ง</p>
+ <h2 class="st">รันอีกครั้ง โมเดลตอบได้ปกติ โดยไม่มี key อยู่ในโค้ดเลย</h2>
+ <div class="rule"></div>
+ <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">PS C:\pharm-langchain&gt;</span> python main.py
+<span class="hi">ยา high-alert คือยาที่หากใช้ผิดพลาด มีโอกาสทำให้ผู้ป่วยเกิดอันตรายร้ายแรงสูงกว่ายาทั่วไป</span>
+<span class="o">1. ยาต้านการแข็งตัวของเลือด เช่น Heparin, Warfarin
+2. อินซูลินทุกชนิด
+3. โพแทสเซียมคลอไรด์ชนิดเข้มข้นสำหรับฉีด
+จึงต้องตรวจสอบซ้ำ (double check) ทุกครั้งก่อนให้ยา</span></pre></div>
+ <p class="small">คำตอบของโมเดลอาจต่างไปในแต่ละครั้ง เนื้อหาทางคลินิกต้องให้เภสัชกรตรวจทานก่อนนำไปสอนจริง</p>
+ <div class="callout info"><b class="t">{{i:shield}} ตอนนี้แชร์โค้ดได้อย่างสบายใจ</b>ส่งไฟล์ main.py ให้เพื่อนร่วมงานได้ โดยไม่ส่งไฟล์ .env ไปด้วย แต่ละคนใช้ key ของตัวเอง</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · python-dotenv" data-title="เสริม: os.getenv อ่านค่าเอง">
+<div class="wrap">
+ <p class="eyebrow">เสริม · ไม่ได้อยู่ในขั้นตอนหลัก</p>
+ <h2 class="st">ค่าที่ไม่ใช่ของ OpenAI ต้องหยิบเองด้วย os.getenv() เพราะไม่มีคลาสไหนหาให้อัตโนมัติ</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>check_env.py · ตรวจว่าโหลด key สำเร็จ</span><button class="cp">คัดลอก</button></div><pre><span class="k">import</span> os
+<span class="k">from</span> dotenv <span class="k">import</span> <span class="f">load_dotenv</span>
+
+<span class="f">load_dotenv</span>()
+
+key = os.<span class="f">getenv</span>(<span class="s">"OPENAI_API_KEY"</span>)
+<span class="k">if</span> key <span class="k">is</span> <span class="v">None</span>:
+    <span class="f">print</span>(<span class="s">"ไม่พบ OPENAI_API_KEY ตรวจชื่อไฟล์และชื่อตัวแปร"</span>)
+<span class="k">else</span>:
+    <span class="f">print</span>(<span class="s">"โหลด key แล้ว ลงท้ายด้วย ..."</span> + key[-4:])</pre></div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">PS C:\pharm-langchain&gt;</span> python check_env.py
+<span class="hi">โหลด key แล้ว ลงท้ายด้วย ...0xYz</span></pre></div>
+  </div>
+  <div>
+   <div class="card"><div class="ic">{{i:search}}</div><h4>ใช้เมื่อไร</h4><p>ค่าอื่นใน .env เช่น <code class="i">DB_HOST</code> หรือ <code class="i">DB_PASSWORD</code> ต้องอ่านเองด้วย <code class="i">os.getenv("ชื่อ")</code> แล้วส่งต่อให้ส่วนที่ต้องใช้</p></div>
+   <div class="callout"><b class="t">{{i:eye}} อย่า print key เต็ม ๆ</b>ตรวจแค่ "มีหรือไม่มี" หรือดู 4 ตัวท้ายพอ ข้อความใน Terminal ก็หลุดได้ถ้าแคปหน้าจอส่งต่อ</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · python-dotenv" data-title="เสริม: .gitignore กัน .env หลุดขึ้น GitHub">
+<div class="wrap">
+ <p class="eyebrow">เสริม · เมื่อเริ่มใช้ Git / GitHub</p>
+ <h2 class="st">ใส่ .env ไว้ในไฟล์ .gitignore เพื่อสั่งให้ Git ไม่นำไฟล์นี้ขึ้นไปด้วย</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">.gitignore — pharm-langchain — Visual Studio Code</span></div>
+   <div class="vsc">
+    <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div style="opacity:.55">&nbsp;&nbsp;<span style="color:#e8c547">■</span> .env</div><div>&nbsp;&nbsp;<span style="color:#9aa0a6">■</span> .env.example</div><div class="on">&nbsp;&nbsp;<span style="color:#f05033">■</span> .gitignore</div><div>&nbsp;&nbsp;<span style="color:#4f9de0">■</span> main.py</div></div>
+    <div class="ed"><span class="ln">1</span><span class="c"># ไฟล์ที่ห้ามขึ้น GitHub</span>
+<span class="ln">2</span><span class="hi" style="color:#ffd479">.env</span>
+<span class="ln">3</span>.venv/
+<span class="ln">4</span>__pycache__/</div>
+   </div>
+  </div>
+  <div>
+   <ul class="tick g">
+    <li><b>.gitignore</b> คือรายการไฟล์ที่ Git จะไม่สนใจ ใน VS Code ชื่อ .env จะเป็นสีจาง แปลว่าถูกยกเว้นแล้ว</li>
+    <li><b>.env.example</b> คือแบบฟอร์มเปล่าให้เพื่อนร่วมทีมเติม key ของตัวเอง แชร์ได้เพราะไม่มีค่าจริง</li>
+   </ul>
+   <div class="code"><div class="bar"><span>.env.example · แชร์ได้</span><button class="cp">คัดลอก</button></div><pre><span class="f">OPENAI_API_KEY</span>=<span class="s">ใส่-key-ของตัวเองที่นี่</span></pre></div>
+   <div class="card"><div class="ic r">{{i:clipboard}}</div><h4>เปรียบเทียบ</h4><p>.gitignore เหมือน "รายการของที่ห้ามนำออกนอกห้องยา" ติดไว้หน้าประตู ทุกคนที่ขนของออกต้องตรวจตาม</p></div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · python-dotenv" data-title="กติกาดูแล .env ให้ปลอดภัย">
+<div class="wrap">
+ <p class="eyebrow">ความปลอดภัย</p>
+ <h2 class="st">ดูแลไฟล์ .env เหมือนดูแลกุญแจตู้ยาเสพติด ไม่ส่งต่อ ไม่ถ่ายภาพ ไม่วางทิ้ง</h2>
+ <div class="rule"></div>
+ <div class="g4">
+  <div class="card big"><div class="ic r">{{i:x}}</div><h4>ไม่ส่งต่อ</h4><p>ห้ามส่งไฟล์ .env ทาง LINE อีเมล หรือไดรฟ์ที่แชร์ร่วมกัน ส่งให้เพื่อนเฉพาะ .env.example</p></div>
+  <div class="card big"><div class="ic y">{{i:eye}}</div><h4>ไม่ฉาย ไม่แคป</h4><p>ปิดแท็บ .env ก่อนฉายจอสอน in-service หรือแคปหน้าจอถามปัญหา</p></div>
+  <div class="card big"><div class="ic">{{i:chat}}</div><h4>ไม่วางลงแชต AI</h4><p>ก่อนวางโค้ดหรือ error ให้ AI ช่วยดู ตรวจว่าไม่มี key ติดไปด้วย</p></div>
+  <div class="card big"><div class="ic g">{{i:refresh}}</div><h4>หลุดแล้ว เปลี่ยนทันที</h4><p>ลบ key เดิมที่หน้า API keys ของผู้ให้บริการ สร้างใหม่ แล้วแก้ใน .env ที่เดียว</p></div>
+ </div>
+ <div class="callout"><b class="t">{{i:shield}} .env ไม่ได้เข้ารหัส</b>ไฟล์นี้เป็นข้อความธรรมดา ใครเปิดเครื่องเราได้ก็อ่านได้ ใช้กับเครื่องส่วนตัวที่มีรหัสผ่านล็อกหน้าจอเท่านั้น และไม่ใช้กับเครื่องส่วนกลางของห้องยา</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · python-dotenv" data-title="ปัญหาที่พบบ่อยและวิธีแก้">
+<div class="wrap">
+ <p class="eyebrow">แก้ปัญหา</p>
+ <h2 class="st">error ที่พบบ่อยเมื่อเริ่มใช้ .env และวิธีแก้</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>อาการที่เห็น</th><th>สาเหตุที่พบบ่อย</th><th>วิธีแก้</th></tr></thead>
+  <tbody>
+   <tr><td><code class="i">OpenAIError: The api_key client option must be set…</code></td><td>ลืมเรียก <code class="i">load_dotenv()</code>, เรียกหลังสร้างโมเดล หรือสะกดชื่อตัวแปรผิด</td><td>วาง <code class="i">load_dotenv()</code> บนสุด ตรวจว่าเป็น <code class="i">OPENAI_API_KEY</code> ตัวพิมพ์ใหญ่</td></tr>
+   <tr><td><code class="i">ModuleNotFoundError: No module named 'dotenv'</code></td><td>ยังไม่ติดตั้ง หรือติดตั้งใน Python คนละตัว</td><td><code class="i">pip install python-dotenv</code> แล้วตรวจ Python: Select Interpreter</td></tr>
+   <tr><td>ยังหา key ไม่เจอ ทั้งที่มีไฟล์</td><td>ไฟล์ชื่อ <code class="i">.env.txt</code> หรืออยู่คนละโฟลเดอร์กับที่รัน</td><td>เปลี่ยนชื่อให้เป็น <code class="i">.env</code> และรันจากโฟลเดอร์โปรเจกต์</td></tr>
+   <tr><td><code class="i">AuthenticationError: 401 … Incorrect API key</code></td><td>key ผิด มีเว้นวรรคหรือเครื่องหมายคำพูดเกิน หรือ key ถูกลบไปแล้ว</td><td>คัดลอก key ใหม่ วางหลัง <code class="i">=</code> โดยไม่มีช่องว่าง</td></tr>
+   <tr><td>แก้ key ใน .env แล้ว แต่ยังใช้ key เก่า</td><td>เครื่องมีตัวแปรชื่อเดียวกันอยู่แล้ว <code class="i">load_dotenv()</code> จะไม่ทับค่าเดิม</td><td>ปิดเปิด Terminal ใหม่ หรือใช้ <code class="i">load_dotenv(override=True)</code> (เสริม)</td></tr>
+  </tbody>
+ </table>
+</div>
+</section>
+
+<section class="slide" data-group="4 · python-dotenv" data-title="prompt ให้ AI ช่วยตรวจโค้ดก่อนแชร์">
+<div class="wrap">
+ <p class="eyebrow">ให้ AI เป็นผู้ช่วยตรวจ</p>
+ <h2 class="st">ก่อนส่งโค้ดให้เพื่อนหรือขึ้น GitHub ให้ AI ช่วยหาจุดที่ข้อมูลลับอาจหลุด</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context บริบท</span><span><i style="background:#ffd479"></i>Task งานที่สั่ง</span><span><i style="background:#b6f09c"></i>Format รูปแบบคำตอบ</span></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">แบบอ่อน</b></p>
+   <div class="prompt"><div class="bar"><span>prompt แบบอ่อน</span><button class="cp">คัดลอก</button></div><pre>โค้ดนี้ปลอดภัยไหม</pre></div>
+   <p class="small">AI ไม่รู้ว่าเราห่วงเรื่องอะไร อาจตอบเรื่องอื่นที่ไม่เกี่ยว และไม่บอกวิธีแก้เป็นขั้นตอน</p>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แบบมีโครง</b></p>
+   <div class="prompt"><div class="bar"><span>prompt ตรวจข้อมูลลับก่อนแชร์โค้ด</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">ฉันเป็นเภสัชกรที่เพิ่งหัดเขียน Python กับ LangChain กำลังจะส่งโปรเจกต์ให้เพื่อนในฝ่ายเภสัชกรรม โปรเจกต์ใช้ไฟล์ .env กับ python-dotenv</span>
+<span class="ctx">โค้ด (ฉันเปลี่ยน key จริงเป็น sk-XXXX แล้ว): [วางโค้ดตรงนี้]</span>
+<span class="tsk">ตรวจว่ายังมี API key รหัสผ่าน หรือข้อมูลลับฝังอยู่ในโค้ดหรือไม่ และบอกว่าต้องย้ายไป .env อย่างไร</span>
+<span class="fmt">ตอบเป็นตาราง 3 คอลัมน์ (บรรทัด · ปัญหา · วิธีแก้) แล้วปิดท้ายด้วย checklist ก่อนแชร์ไม่เกิน 5 ข้อ</span></pre></div>
+  </div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} ก่อนวางโค้ดลงแชต AI</b>แทน key จริงด้วย <code class="i">sk-XXXX</code> ทุกครั้ง การวาง key ลงแชตก็นับเป็นการส่งกุญแจออกนอกเครื่องเหมือนกัน</div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="สรุป EP04 และการบ้าน">
+<div class="wrap">
+ <p class="eyebrow">สรุปบทนี้</p>
+ <h2 class="st">สูตรของบทนี้: ติดตั้ง → สร้าง .env → load_dotenv() → ChatOpenAI ไม่มี key</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>ติดตั้ง</h4><p>ครั้งเดียวต่อเครื่อง</p><kbd>pip install python-dotenv</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>สร้าง .env</h4><p>เก็บกุญแจแยกจากใบสั่ง</p><kbd>OPENAI_API_KEY=...</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>โหลดค่า</h4><p>บรรทัดบนสุดของไฟล์</p><kbd>load_dotenv()</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>สร้างโมเดล</h4><p>ระบุแค่ชื่อรุ่น</p><kbd>ChatOpenAI(model=...)</kbd></div>
+ </div>
+ <div class="g2">
+  <div class="hw"><b class="t">การบ้าน EP04</b>
+   <ol class="steps">
+    <li>ย้าย key ในโปรเจกต์ EP03 ไปไว้ใน .env แล้วรันให้ผ่าน</li>
+    <li>ลองเปลี่ยนชื่อตัวแปรใน .env ให้ผิด 1 ตัวอักษร รันดู error แล้วแก้กลับ</li>
+    <li>สร้าง .env.example และ .gitignore ไว้ในโปรเจกต์ (เสริม)</li>
+   </ol>
+  </div>
+  <div class="callout info" style="margin:0"><b class="t">{{i:thermo}} บทถัดไป EP05</b>ค่า Temperature ปรับระดับความสร้างสรรค์ของคำตอบ เมื่อไรควรให้โมเดลตอบนิ่ง ๆ เหมือนเดิมทุกครั้ง และเมื่อไรให้คิดหลากหลาย</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ผู้จัดทำและคำถามชวนคิด">
+<div class="wrap">
+ <p class="eyebrow">ปิดท้าย</p>
+ <h2 class="st">คำถามชวนคิดก่อนเข้าบทถัดไป</h2>
+ <div class="rule"></div>
+ <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี ชวนคิด</b><span style="font-size:20px">ในห้องยาของเรา มี "กุญแจ" อะไรอีกบ้างที่ยังถูกแปะไว้บนใบสั่ง เช่น รหัสผ่านเข้าระบบที่เขียนบนกระดาษข้างจอ ถ้าต้องจัดระบบใหม่ เราจะเก็บแยกอย่างไร และใครควรเป็นผู้ถือกุญแจ</span></div></div>
+ <div class="callout info"><b class="t">{{i:clock}} ข้อมูลที่อาจเปลี่ยน</b>เวอร์ชันของ python-dotenv และ langchain-openai, ชื่อรุ่นโมเดล, ข้อความ error และหน้าตาเมนู API keys ของ OpenAI อ้างอิง ณ ธันวาคม 2569</div>
+ {{CREDIT}}
+</div>
+</section>

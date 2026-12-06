@@ -1,0 +1,851 @@
+<!--META {"title":"EP02 สมัครใช้บริการ API ของ OpenAI","deck":"LangChain สำหรับเภสัชกร · EP02 สมัครใช้บริการ API ของ OpenAI","sub":"บรรยายโดย อ.หมี · ดร.ภก.วิรุณ เวชศิริ","out":"EP02-API-OpenAI.html"} -->
+
+<section class="slide hero" data-group="เริ่มต้น" data-title="หน้าเปิด">
+<div class="wrap">
+ <div>
+  <span class="tag">หลักสูตร LangChain สำหรับเภสัชกร · EP02 / 14</span>
+  <h1>สมัครใช้บริการ API ของ OpenAI<br>รับ "กุญแจ" ให้แอปของเราเรียกใช้ GPT</h1>
+  <p class="sub">เข้าใจ API key, token และค่าใช้จ่าย ก่อนเขียนโค้ดบรรทัดแรก</p>
+  <div class="goldline"></div>
+  <p class="who">บรรยายโดย <b>อ.หมี</b> · ดร.ภก.วิรุณ เวชศิริ<br>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์</p>
+  <p class="hint">เลื่อนหน้าด้วย <kbd>←</kbd> <kbd>→</kbd> หรือปุ่มด้านล่าง · กด <kbd>F</kbd> เพื่อเต็มจอ</p>
+ </div>
+ <img class="m" alt="อ.หมี ผู้บรรยาย">
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้เราจะเรียนอะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม EP02</p>
+ <h2 class="st">บทนี้มี 5 ช่วง จบแล้วเราจะมี API key พร้อมใช้ใน EP03</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="map">
+   <a data-go="p1" href="#"><span class="n">1</span><div><h4>API และ API key คืออะไร</h4><p>บัตรประจำตัวที่แอปใช้ขอบริการโมเดล AI</p></div></a>
+   <a data-go="p2" href="#"><span class="n">2</span><div><h4>ข้อจำกัดและค่าใช้จ่าย</h4><p>Rate limit · Input/Output token · หน้า Pricing</p></div></a>
+   <a data-go="p3" href="#"><span class="n">3</span><div><h4>สมัครและเติมเครดิต</h4><p>platform.openai.com · Billing · Limits</p></div></a>
+   <a data-go="p4" href="#"><span class="n">4</span><div><h4>สร้าง API key</h4><p>Create new secret key · ตั้งชื่อ · เลือก Project</p></div></a>
+   <a data-go="p5" href="#"><span class="n">5</span><div><h4>ดูแล key ให้ปลอดภัย</h4><p>ห้ามแชร์ · key หลุดทำอย่างไร · แก้ปัญหา</p></div></a>
+  </div>
+  <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บทนี้เป็นงานคลิกบนหน้าเว็บล้วน ๆ ครับ ไม่มีโค้ดให้พิมพ์ แต่สำคัญมาก เพราะ API key ที่ได้วันนี้คือ "กุญแจ" ที่เราจะใช้ไปตลอดหลักสูตร และต้องเก็บให้ดีเหมือนกุญแจตู้ยาเสพติด</div></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="แผนที่หลักสูตร">
+<div class="wrap">
+ <p class="eyebrow">แผนที่หลักสูตร</p>
+ <h2 class="st">EP02 คือขั้นเตรียมบัญชี ต่อจากการติดตั้งเครื่องมือใน EP01</h2>
+ <div class="rule"></div>
+ {{ROADMAP:2}}
+ <div class="callout info"><b class="t">{{i:link}} บทนี้อยู่ตรงไหน</b>EP01 เราติดตั้ง Python และ LangChain ในเครื่องแล้ว บทนี้เราไปเปิดบัญชีกับผู้ให้บริการโมเดล เพื่อให้ EP03 เขียนโค้ดเรียก GPT ได้จริง</div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="ก่อนเริ่ม: กติกาความปลอดภัย">
+<div class="wrap">
+ <p class="eyebrow">ก่อนเริ่ม</p>
+ <h2 class="st">ตั้งแต่บทนี้ ข้อความที่เราส่งผ่าน API จะออกจากเครื่องเราไปยังเซิร์ฟเวอร์ของ OpenAI</h2>
+ <div class="rule"></div>
+ {{SAFETY}}
+ <div class="callout"><b class="t">{{i:key}} กติกาข้อที่ 5 เฉพาะบทนี้</b>API key คือความลับระดับเดียวกับรหัสผ่าน ห้ามส่งทาง LINE ห้ามใส่ในสไลด์ อีเมล หรือไฟล์ที่แชร์ร่วมกัน ใครได้ key ไปก็ใช้เงินในบัญชีเราได้ทันที</div>
+</div>
+</section>
+
+<!-- ===== Part 1 ===== -->
+<section class="slide divider" data-group="1 · API และ API key" data-key="p1" data-title="ช่วงที่ 1 API และ API key คืออะไร">
+<div class="wrap">
+ <div>
+  <div class="num">1</div>
+  <h2>API และ API key คืออะไร</h2>
+  <p class="one">แอปของเราไม่มี "สมอง" ในตัว ต้องยืมโมเดลของผู้ให้บริการผ่าน API โดยแสดงบัตรประจำตัวทุกครั้ง</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">API</span><span class="chip">API key</span><span class="chip">ยืนยันตัวตน</span><span class="chip">สิทธิ์และโควตา</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="1 · API และ API key" data-title="แอปของเราคุยกับโมเดลผ่าน API">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมการเชื่อมต่อ</p>
+ <h2 class="st">แอป Python + LangChain ส่งคำขอผ่าน API พร้อม API key ไปยังผู้ให้บริการโมเดล</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 310" role="img" aria-label="แอปของเราส่งคำขอพร้อม API key ผ่าน API ไปยังผู้ให้บริการโมเดล OpenAI Google หรือ Anthropic แล้วได้คำตอบกลับ">
+  <defs><marker id="b1" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="20" y="70" width="260" height="170" rx="18" fill="#FBEFEF" stroke="#C8102E" stroke-width="3"/>
+  <text x="150" y="112" text-anchor="middle" font-size="21" font-weight="700" style="fill:#C8102E">แอปของเรา</text>
+  <text x="150" y="142" text-anchor="middle" font-size="16" style="fill:#2C2C2C">Python + LangChain</text>
+  <rect x="60" y="165" width="180" height="48" rx="10" fill="#FFF8D6" stroke="#F4CD00" stroke-width="2"/>
+  <text x="150" y="196" text-anchor="middle" font-size="17" font-weight="700" style="fill:#8B0000">API key แนบไปด้วย</text>
+  <rect x="380" y="105" width="200" height="100" rx="16" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="480" y="148" text-anchor="middle" font-size="22" font-weight="800" style="fill:#1D2D5F">API</text>
+  <text x="480" y="176" text-anchor="middle" font-size="15" style="fill:#1D2D5F">ช่องทางรับ-ส่งข้อมูล</text>
+  <rect x="690" y="20" width="290" height="80" rx="14" fill="#E7F3EC" stroke="#006838" stroke-width="3"/>
+  <text x="835" y="55" text-anchor="middle" font-size="19" font-weight="700" style="fill:#006838">OpenAI · GPT</text>
+  <text x="835" y="80" text-anchor="middle" font-size="14" style="fill:#006838">ใช้ในหลักสูตรนี้</text>
+  <rect x="690" y="115" width="290" height="70" rx="14" fill="#F4F4F4" stroke="#9E9E9E" stroke-width="2"/>
+  <text x="835" y="157" text-anchor="middle" font-size="18" style="fill:#2C2C2C">Google · Gemini</text>
+  <rect x="690" y="200" width="290" height="70" rx="14" fill="#F4F4F4" stroke="#9E9E9E" stroke-width="2"/>
+  <text x="835" y="242" text-anchor="middle" font-size="18" style="fill:#2C2C2C">Anthropic · Claude</text>
+  <path d="M282 140H376" stroke="#F4CD00" stroke-width="4" marker-end="url(#b1)"/>
+  <path d="M376 175H284" stroke="#9E9E9E" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#b1)"/>
+  <path d="M582 135L686 65" stroke="#F4CD00" stroke-width="4" marker-end="url(#b1)"/>
+  <path d="M582 155H686" stroke="#9E9E9E" stroke-width="2" stroke-dasharray="4 5"/>
+  <path d="M582 175L686 230" stroke="#9E9E9E" stroke-width="2" stroke-dasharray="4 5"/>
+  <text x="330" y="128" text-anchor="middle" font-size="14">คำขอ</text>
+  <text x="330" y="198" text-anchor="middle" font-size="14">คำตอบ</text>
+  <text x="480" y="270" text-anchor="middle" font-size="15" style="fill:#2C2C2C">ไม่มี key = ผู้ให้บริการไม่รู้ว่าเราคือใคร จึงไม่ให้ใช้โมเดล</text>
+ </svg>
+ <div class="callout info"><b class="t">{{i:bulb}} เปรียบเทียบ</b><b>API</b> <span class="en">(Application Programming Interface)</span> เหมือนช่องรับใบสั่งยาที่มีแบบฟอร์มตายตัว ส่วน <b>API key</b> คือเลขใบประกอบวิชาชีพที่ต้องเขียนกำกับทุกใบ ห้องยาจึงรู้ว่าใครสั่ง</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · API และ API key" data-title="API key ทำหน้าที่ 3 อย่าง">
+<div class="wrap">
+ <p class="eyebrow">หน้าที่ของ API key</p>
+ <h2 class="st">API key คือรหัสพิเศษที่บอกว่าเราเป็นใคร ใช้อะไรได้ และใช้ไปแล้วเท่าไร</h2>
+ <div class="rule"></div>
+ <div class="g3">
+  <div class="card big"><div class="ic r">{{i:user}}</div><h4>1. ยืนยันตัวตน</h4><p>บอก OpenAI ว่าคำขอนี้มาจากบัญชีของเรา เหมือนบัตรประจำตัวผู้ใช้</p><p class="small" style="margin-top:8px">เทียบ: บัตรพนักงานที่แตะเข้าห้องยา</p></div>
+  <div class="card big"><div class="ic">{{i:shield}}</div><h4>2. กำหนดสิทธิ์</h4><p>บัญชีและระดับการใช้งานต่างกัน ได้โควตาและรุ่นโมเดลที่ใช้ได้ต่างกัน</p><p class="small" style="margin-top:8px">เทียบ: สิทธิ์สั่งยาตามระดับแพทย์หรือ restricted drug</p></div>
+  <div class="card big"><div class="ic g">{{i:clipboard}}</div><h4>3. ติดตามการใช้งาน</h4><p>นับว่าเราเรียกใช้กี่ครั้ง ใช้ไปกี่ token เกินโควตาหรือยัง และต้องจ่ายเท่าไร</p><p class="small" style="margin-top:8px">เทียบ: บัญชีคุมการเบิกจ่ายยารายวัน</p></div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>ภาพที่ผมชอบใช้คือ <b>กุญแจตู้ยาเสพติด</b> มีชื่อผู้ถือ ทุกครั้งที่ใช้มีบันทึก ห้ามให้ใครยืม และถ้ากุญแจหาย ต้องเปลี่ยนแม่กุญแจทันที API key ก็ต้องดูแลแบบเดียวกันครับ</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · API และ API key" data-title="เส้นทางของ API key (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">ตั้งแต่สมัครจนได้คำตอบ</p>
+ <h2 class="st">ลงทะเบียนครั้งเดียว สร้าง key แล้วแนบ key ไปกับทุกคำขอที่แอปส่งออกไป</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>ลงทะเบียน</h4><p>สร้างบัญชีที่ platform.openai.com</p><kbd>Sign up</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>เติมเครดิต</h4><p>API ไม่ฟรี ต้องมีช่องทางชำระเงิน</p><kbd>Billing</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>สร้าง API key</h4><p>ตั้งชื่อ เลือก project</p><kbd>Create new secret key</kbd></div>
+ </div>
+ <div class="flow">
+  <div class="node key"><span class="n">4</span><h4>แอปส่งคำขอ + key</h4><p>เช่น ขอสรุป safety alert ฉบับใหม่</p></div><i class="arr"></i>
+  <div class="node"><span class="n">5</span><h4>OpenAI ตรวจ key</h4><p>ตัวตน สิทธิ์ โควตา เครดิตคงเหลือ</p></div><i class="arr"></i>
+  <div class="node out"><span class="n">6</span><h4>ได้คำตอบ</h4><p>จากโมเดลรุ่นที่เราระบุ แล้วหักค่าใช้จ่าย</p></div>
+ </div>
+ <p class="small">ขั้น 1–3 ทำในบทนี้ ขั้น 4–6 เราจะเห็นจริงเมื่อรันโค้ดใน EP03</p>
+</div>
+</section>
+
+<!-- ===== Part 2 ===== -->
+<section class="slide divider" data-group="2 · ข้อจำกัดและค่าใช้จ่าย" data-key="p2" data-title="ช่วงที่ 2 ข้อจำกัดและค่าใช้จ่าย">
+<div class="wrap">
+ <div>
+  <div class="num">2</div>
+  <h2>ข้อจำกัดและค่าใช้จ่าย</h2>
+  <p class="one">ก่อนเติมเงิน เราต้องเข้าใจว่าผู้ให้บริการ "นับ" และ "คิดเงิน" จากอะไร</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Rate limit</span><span class="chip">RPM · RPD · TPM</span><span class="chip">Input / Output token</span><span class="chip">max tokens</span><span class="chip">Pricing</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="2 · ข้อจำกัดและค่าใช้จ่าย" data-title="Rate limit: RPM RPD TPM">
+<div class="wrap">
+ <p class="eyebrow">อัตราการใช้งาน (Rate limit)</p>
+ <h2 class="st">แต่ละรุ่นโมเดลจำกัดจำนวนคำขอและจำนวน token ต่อช่วงเวลาไม่เท่ากัน</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <table class="tbl stack">
+   <thead><tr><th>ตัวย่อ</th><th>ย่อมาจาก</th><th>ความหมาย</th></tr></thead>
+   <tbody>
+    <tr><td><b>RPM</b></td><td>Requests Per Minute</td><td>ส่งคำขอได้กี่ครั้งต่อนาที</td></tr>
+    <tr><td><b>RPD</b></td><td>Requests Per Day</td><td>ส่งคำขอได้กี่ครั้งต่อวัน</td></tr>
+    <tr><td><b>TPM</b></td><td>Tokens Per Minute</td><td>ส่งและรับข้อความรวมกันได้กี่ token ต่อนาที</td></tr>
+   </tbody>
+  </table>
+  <div class="card">
+   <div class="ic y">{{i:clock}}</div>
+   <h4>เทียบกับห้องยา</h4>
+   <p>ห้องยาผู้ป่วยนอกรับใบสั่งได้จำกัดต่อนาที (RPM) ต่อวัน (RPD) และจำนวนรายการยารวม (TPM) เกินกว่านั้นต้องรอคิว</p>
+   <p class="small" style="margin-top:8px">ถ้าเกิน limit แอปจะได้ข้อความ error รหัส 429 ต้องรอแล้วส่งใหม่</p>
+  </div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:pill}} ตัวอย่างที่เจอจริง</b>สั่งแอปสรุปเอกสารกำกับยา 300 ฉบับรวดเดียว อาจชน RPM ได้ ให้แบ่งส่งเป็นรอบ หรือเว้นจังหวะระหว่างคำขอ</div>
+ <p class="small">ตัวเลข limit จริงของแต่ละรุ่นดูได้ในหน้า Limits ของบัญชี (ช่วงที่ 3) และเปลี่ยนตามระดับบัญชี ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ข้อจำกัดและค่าใช้จ่าย" data-title="Input token และ Output token">
+<div class="wrap">
+ <p class="eyebrow">token คือหน่วยนับข้อความ</p>
+ <h2 class="st">ข้อความที่เราส่งคือ Input token คำตอบที่ได้กลับมาคือ Output token คิดเงินทั้งสองขา</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 260" role="img" aria-label="ผู้ใช้ส่ง prompt เป็น input token ไปที่โมเดล โมเดลตอบกลับเป็น output token">
+  <defs><marker id="b2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="20" y="60" width="270" height="140" rx="16" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="155" y="105" text-anchor="middle" font-size="20" font-weight="700" style="fill:#1D2D5F">เภสัชกร / แอป</text>
+  <text x="155" y="138" text-anchor="middle" font-size="15" style="fill:#1D2D5F">"สรุปข้อควรระวังของ</text>
+  <text x="155" y="162" text-anchor="middle" font-size="15" style="fill:#1D2D5F">Warfarin สำหรับผู้ป่วย"</text>
+  <rect x="710" y="60" width="270" height="140" rx="16" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="845" y="115" text-anchor="middle" font-size="22" font-weight="700" style="fill:#006838">โมเดล GPT</text>
+  <text x="845" y="148" text-anchor="middle" font-size="15" style="fill:#006838">อ่าน แล้วเขียนคำตอบ</text>
+  <path d="M292 105H706" stroke="#F4CD00" stroke-width="5" marker-end="url(#b2)"/>
+  <path d="M706 160H294" stroke="#C8102E" stroke-width="5" marker-end="url(#b2)"/>
+  <rect x="380" y="70" width="240" height="30" rx="8" fill="#FFF8D6"/>
+  <text x="500" y="91" text-anchor="middle" font-size="17" font-weight="700" style="fill:#8B0000">Input token (prompt)</text>
+  <rect x="380" y="166" width="240" height="30" rx="8" fill="#FBEFEF"/>
+  <text x="500" y="187" text-anchor="middle" font-size="17" font-weight="700" style="fill:#C8102E">Output token (คำตอบ)</text>
+  <text x="500" y="240" text-anchor="middle" font-size="16" style="fill:#2C2C2C">ค่าใช้จ่าย = input token × ราคา input + output token × ราคา output</text>
+ </svg>
+ <div class="g2">
+  <div class="card"><div class="ic">{{i:thermo}}</div><h4>max tokens</h4><p>ค่าที่เราตั้งได้ เพื่อจำกัดความยาวคำตอบสูงสุด ช่วยคุมค่าใช้จ่ายและไม่ให้โมเดลตอบยาวเกินจำเป็น</p></div>
+  <div class="card"><div class="ic y">{{i:money}}</div><h4>ราคา output มักแพงกว่า</h4><p>ผู้ให้บริการส่วนใหญ่ตั้งราคา output สูงกว่า input การสั่งให้ "ตอบสั้น ตรงประเด็น" จึงช่วยประหยัด</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ข้อจำกัดและค่าใช้จ่าย" data-title="token หน้าตาเป็นอย่างไร">
+<div class="wrap">
+ <p class="eyebrow">token ไม่ใช่ "คำ" เสมอไป</p>
+ <h2 class="st">โมเดลหั่นข้อความเป็นชิ้นเล็ก ๆ เรียกว่า token ภาษาไทยมักใช้ token มากกว่าภาษาอังกฤษ</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <p>ตัวอย่างการหั่นแบบคร่าว ๆ (เพื่อให้เห็นภาพ ไม่ใช่การหั่นจริงทุกตัว)</p>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">ภาพประกอบ: ข้อความ → token</span></div><pre><span class="o">ข้อความ:</span> Take 1 tablet after breakfast
+<span class="o">token  :</span> <span class="hi">[Take] [ 1] [ tablet] [ after] [ breakfast]</span>
+<span class="o">≈ 5 token</span>
+
+<span class="o">ข้อความ:</span> รับประทานครั้งละ 1 เม็ด หลังอาหารเช้า
+<span class="o">token  :</span> <span class="hi">[รับ][ประ][ทาน][ครั้ง][ละ][ 1][ เม็ด][ หลัง][อาหาร][เช้า]</span>
+<span class="o">≈ 10 token ขึ้นไป</span></pre></div>
+   <p class="small">จำนวนจริงขึ้นกับตัวหั่นของแต่ละรุ่น ทดลองนับได้จากเครื่องมือ Tokenizer ของ OpenAI</p>
+  </div>
+  <div class="card">
+   <div class="ic g">{{i:pill}}</div>
+   <h4>เปรียบเทียบ</h4>
+   <p>token เหมือน "จำนวนเม็ดยา" ที่ใช้คิดเงิน ไม่ใช่จำนวนแผง ข้อความยาวเท่ากัน แต่ภาษาต่างกัน อาจนับเม็ดได้ไม่เท่ากัน</p>
+   <ul class="tick g" style="margin-top:8px">
+    <li>ตัด prompt ที่ไม่จำเป็นออก ประหยัด input</li>
+    <li>กำหนดความยาวคำตอบ ประหยัด output</li>
+    <li>เอกสารยาวมาก ใช้เทคนิค RAG ใน EP10</li>
+   </ul>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ข้อจำกัดและค่าใช้จ่าย" data-title="จอจำลอง: หน้า Pricing">
+<div class="wrap">
+ <p class="eyebrow">จอจำลอง · หน้าราคา</p>
+ <h2 class="st">หน้า Pricing บอกราคาต่อ 1 ล้าน token แยกตามรุ่นโมเดล และแยก input กับ output</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">openai.com/api/pricing</span></div>
+   <div class="mock">
+    <p style="font-size:20px;font-weight:700;margin-bottom:8px">API Pricing</p>
+    <p style="margin-bottom:12px"><span class="ring" style="padding:3px 10px;font-weight:700">Text tokens</span> <span class="pin">1</span> <span class="btn alt">Audio tokens</span> <span class="btn alt">Built-in tools</span> <span class="pin">4</span></p>
+    <table class="tbl" style="font-size:14px">
+     <thead><tr><th>Model <span class="pin">2</span></th><th>Input <span class="pin">3</span></th><th>Output</th></tr></thead>
+     <tbody>
+      <tr><td>gpt-…-mini</td><td>$ —.— / 1M</td><td>$ —.— / 1M</td></tr>
+      <tr><td>gpt-…</td><td>$ —.— / 1M</td><td>$ —.— / 1M</td></tr>
+      <tr><td>รุ่นใหม่ล่าสุด</td><td>$ —.— / 1M</td><td>$ —.— / 1M</td></tr>
+     </tbody>
+    </table>
+    <p class="small">ราคาจริงเว้นไว้โดยตั้งใจ เพราะเปลี่ยนบ่อย</p>
+   </div>
+  </div>
+  <div>
+   <ol class="steps">
+    <li><span class="pin">1</span> แท็บ <kbd>Text tokens</kbd> คือราคาที่หลักสูตรนี้ใช้เป็นหลัก</li>
+    <li><span class="pin">2</span> หาชื่อรุ่นที่จะใช้ เช่น ตระกูล <b>mini</b> ราคาถูก เหมาะกับการฝึก</li>
+    <li><span class="pin">3</span> ดูราคา <b>Input</b> และ <b>Output</b> ต่อ 1 ล้าน token</li>
+    <li><span class="pin">4</span> แท็บ <kbd>Built-in tools</kbd> มีค่าบริการเครื่องมือ เช่น web search ซึ่งเราจะใช้ใน EP09</li>
+   </ol>
+   <div class="callout info"><b class="t">{{i:book}} อีก 2 หน้าที่ควรรู้</b>หน้า <b>Docs</b> มีคู่มือนักพัฒนา และหน้า <b>Models</b> บอกรุ่นล่าสุด โค้ดในคู่มือของ OpenAI เขียนต่างจาก LangChain ใช้อ้างอิงได้ แต่ไม่ต้องลอกตาม</div>
+  </div>
+ </div>
+ <p class="small">ชื่อรุ่น ราคา และหน้าตาเว็บ อ้างอิง ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ข้อจำกัดและค่าใช้จ่าย" data-title="ลองประมาณค่าใช้จ่าย">
+<div class="wrap">
+ <p class="eyebrow">ฝึกคำนวณ (ตัวเลขสมมติ)</p>
+ <h2 class="st">งานสรุป Drug Safety Alert เดือนละ 40 ฉบับ ด้วยรุ่นราคาถูก มีต้นทุนต่ำกว่าที่หลายคนคิด</h2>
+ <div class="rule"></div>
+ <div class="g4">
+  <div class="card"><div class="stat">40</div><p>ฉบับต่อเดือน</p></div>
+  <div class="card"><div class="stat">2,000</div><p>input token ต่อฉบับ (ประกาศ + prompt)</p></div>
+  <div class="card"><div class="stat">500</div><p>output token ต่อฉบับ (ตารางสรุป)</p></div>
+  <div class="card"><div class="stat">100,000</div><p>token รวมต่อเดือน</p></div>
+ </div>
+ <div class="code"><div class="bar"><span>วิธีคิด (สมมติราคา input 0.15 และ output 0.60 ดอลลาร์ต่อ 1 ล้าน token)</span><button class="cp">คัดลอก</button></div><pre>input  = 40 × 2,000 = 80,000 token  → 80,000 ÷ 1,000,000 × 0.15 = 0.012 ดอลลาร์
+output = 40 × 500   = 20,000 token  → 20,000 ÷ 1,000,000 × 0.60 = 0.012 ดอลลาร์
+รวม ≈ 0.024 ดอลลาร์ต่อเดือน (ไม่ถึง 1 บาท)</pre></div>
+ <div class="callout"><b class="t">{{i:warn}} อย่าประมาทจากตัวเลขนี้</b>รุ่นที่เก่งกว่าอาจแพงกว่าหลายสิบเท่า และงานแบบ RAG ส่งเอกสารยาวเข้าไปทุกครั้ง ให้คำนวณจากราคาจริงในหน้า Pricing ก่อนเสนอโครงการทุกครั้ง</div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ข้อจำกัดและค่าใช้จ่าย" data-title="ChatGPT Plus ไม่ใช่เครดิต API">
+<div class="wrap">
+ <p class="eyebrow">เข้าใจผิดบ่อยที่สุด</p>
+ <h2 class="st">การใช้ API ต้องจ่ายแยกต่างหาก แม้เราจะเป็นสมาชิก ChatGPT แบบเสียเงินอยู่แล้ว</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="bad">
+   <h4>{{i:chat}} ChatGPT (chatgpt.com)</h4>
+   <ul class="tick">
+    <li>ใช้ผ่านหน้าเว็บหรือแอปมือถือ</li>
+    <li>จ่ายรายเดือนแบบเหมา (เช่น Plus)</li>
+    <li>เหมาะกับการใช้งานส่วนตัว</li>
+    <li>ไม่ได้ API key และไม่ได้เครดิต API</li>
+   </ul>
+  </div>
+  <div class="good">
+   <h4>{{i:code}} OpenAI API (platform.openai.com)</h4>
+   <ul class="tick g">
+    <li>ใช้ผ่านโค้ด เช่น แอป LangChain ของเรา</li>
+    <li>จ่ายตามจริงตาม token ที่ใช้ (เติมเครดิตล่วงหน้า)</li>
+    <li>ใช้ต่อเนื่อง โควตามากขึ้นตามระดับบัญชี</li>
+    <li>สร้าง API key ได้หลายอัน แยกตามโปรเจกต์</li>
+   </ul>
+  </div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บัญชีเดียวกันล็อกอินได้ทั้งสองที่ แต่ "กระเป๋าเงิน" แยกกันครับ เหมือนบัตรสวัสดิการข้าราชการกับบัตรประกันสังคม ใช้แทนกันไม่ได้</div></div>
+</div>
+</section>
+
+<!-- ===== Part 3 ===== -->
+<section class="slide divider" data-group="3 · สมัครและเติมเครดิต" data-key="p3" data-title="ช่วงที่ 3 สมัครและเติมเครดิต">
+<div class="wrap">
+ <div>
+  <div class="num">3</div>
+  <h2>สมัครและเติมเครดิต</h2>
+  <p class="one">เปิดบัญชีที่ platform.openai.com เพิ่มช่องทางชำระเงิน แล้วตั้งเพดานการใช้จ่ายให้เรียบร้อย</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Sign up / Log in</span><span class="chip">Billing</span><span class="chip">Add to credit balance</span><span class="chip">Limits</span><span class="chip">Usage</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="3 · สมัครและเติมเครดิต" data-title="ขั้นตอนเปิดบัญชี (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมช่วงที่ 3–4</p>
+ <h2 class="st">5 ขั้นตอนบนหน้าเว็บ ใช้เวลาประมาณ 15 นาที ถ้ามีบัตรพร้อม</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>เข้าเว็บไซต์</h4><p>platform.openai.com</p><kbd>Sign up</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>สร้างบัญชี / ล็อกอิน</h4><p>อีเมล หรือบัญชี Google</p><kbd>Continue with Google</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>เติมเครดิต</h4><p>เพิ่มบัตร แล้วเติมยอดขั้นต่ำ</p><kbd>Billing</kbd></div>
+ </div>
+ <div class="flow">
+  <div class="node"><span class="n">4</span><h4>ตั้งเพดาน</h4><p>ปิดเติมเงินอัตโนมัติ ตั้งแจ้งเตือน</p><kbd>Limits</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">5</span><h4>สร้าง API key</h4><p>platform.openai.com/api-keys</p><kbd>Create new secret key</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">✓</span><h4>เก็บ key อย่างปลอดภัย</h4><p>พร้อมใช้ใน EP03–EP04</p></div>
+ </div>
+ <div class="callout info"><b class="t">{{i:hospital}} ใช้บัญชีของใคร</b>ฝึกเรียนใช้บัญชีส่วนตัวได้ แต่ถ้าจะใช้งานจริงในหน่วยงาน ควรใช้บัญชีองค์กรที่ผ่านฝ่าย IT และฝ่ายการเงิน มีผู้รับผิดชอบชัดเจน</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · สมัครและเติมเครดิต" data-title="จอจำลอง: สมัครและล็อกอิน">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 1–2 · จอจำลอง</p>
+ <h2 class="st">ยังไม่มีบัญชีให้กด Sign up มีแล้วให้ Log in จะใช้บัญชี Google ก็ได้</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">platform.openai.com</span></div>
+   <div class="mock" style="max-width:380px;margin:0 auto;text-align:center">
+    <p style="font-size:22px;font-weight:700;margin-bottom:12px">Create an account</p>
+    <p class="lbl" style="text-align:left">Email address</p>
+    <div class="field ring" style="text-align:left">pharmacist.demo@example.com</div> <span class="pin">1</span>
+    <p style="margin:8px 0 14px"><span class="btn" style="display:block">Continue</span></p>
+    <p class="small" style="margin-bottom:10px">Already have an account? <b>Log in</b> <span class="pin">3</span></p>
+    <p class="small" style="margin-bottom:10px">— OR —</p>
+    <p style="margin:4px 0"><span class="btn alt ring" style="display:block">Continue with Google</span></p> <span class="pin">2</span>
+    <p style="margin:8px 0"><span class="btn alt" style="display:block">Continue with Microsoft Account</span></p>
+   </div>
+  </div>
+  <div>
+   <ol class="steps">
+    <li>เข้า <b>platform.openai.com</b> กด <kbd>Sign up</kbd> มุมขวาบน</li>
+    <li><span class="pin">1</span> กรอกอีเมล → ตั้งรหัสผ่าน → ยืนยันอีเมลที่ส่งมา</li>
+    <li><span class="pin">2</span> หรือกด <kbd>Continue with Google</kbd> แล้วเลือกบัญชีของเรา (อ.หมีใช้วิธีนี้)</li>
+    <li>กรอกชื่อ และข้อมูลองค์กรตามที่ระบบถาม อาจต้องยืนยันเบอร์โทรศัพท์</li>
+    <li><span class="pin">3</span> ครั้งถัดไปกด <kbd>Log in</kbd> ด้วยวิธีเดิม</li>
+   </ol>
+   <div class="callout tip"><b class="t">{{i:lock}} ความปลอดภัยของบัญชี</b>เปิดการยืนยันตัวตนสองชั้น (MFA) ในหน้าตั้งค่าบัญชี เพราะบัญชีนี้ผูกกับบัตรชำระเงิน</div>
+  </div>
+ </div>
+ <p class="small">อีเมลในจอเป็นตัวอย่างสมมติ ปุ่มและลำดับหน้าอาจต่างไป ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<section class="slide" data-group="3 · สมัครและเติมเครดิต" data-title="จอจำลอง: หน้าหลักของ Platform">
+<div class="wrap">
+ <p class="eyebrow">จอจำลอง · หลังล็อกอิน</p>
+ <h2 class="st">รู้จักเมนูที่เราจะใช้ในบทนี้ ส่วนใหญ่อยู่ในหน้า Settings รูปเฟือง</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">platform.openai.com/settings/organization/general</span></div>
+   <div class="mock" style="display:grid;grid-template-columns:200px 1fr;gap:14px">
+    <div style="border-right:1px solid var(--line);padding-right:10px;font-size:14px;line-height:2">
+     <p class="lbl">ORGANIZATION</p>
+     <div>General</div>
+     <div>Members</div>
+     <div>Projects</div>
+     <div class="ring" style="padding:0 6px">Billing <span class="pin">1</span></div>
+     <div class="ring" style="padding:0 6px;margin-top:6px">Limits <span class="pin">2</span></div>
+     <div>Usage <span class="pin">3</span></div>
+     <div class="ring" style="padding:0 6px;margin-top:6px">API keys <span class="pin">4</span></div>
+     <p class="lbl" style="margin-top:8px">PROJECT</p>
+     <div>Default project</div>
+     <div>Data controls</div>
+    </div>
+    <div>
+     <p style="font-size:18px;font-weight:700">Organization settings</p>
+     <p class="lbl" style="margin-top:10px">Organization name</p>
+     <div class="field">Personal</div>
+     <p class="lbl">Organization ID</p>
+     <div class="field">org-••••••••••••</div>
+     <p class="small">มุมขวาบนมีลิงก์ <b>Docs</b> (คู่มือ) และ <b>Playground</b></p>
+    </div>
+   </div>
+  </div>
+  <div>
+   <ol class="steps">
+    <li><span class="pin">1</span> <b>Billing</b> เติมเครดิต ดูยอดคงเหลือ</li>
+    <li><span class="pin">2</span> <b>Limits</b> ดู rate limit และตั้งเพดานงบ</li>
+    <li><span class="pin">3</span> <b>Usage</b> ดูว่าใช้ไปเท่าไรรายวัน</li>
+    <li><span class="pin">4</span> <b>API keys</b> สร้างและยกเลิก key</li>
+   </ol>
+   <div class="card"><div class="ic">{{i:folder}}</div><h4>Organization กับ Project</h4><p><b>Organization</b> เหมือนโรงพยาบาล ส่วน <b>Project</b> เหมือนหน่วยงานย่อย แยก key แยกงบ แยกสิทธิ์กันได้ บัญชีใหม่จะมี <b>Default project</b> ให้หนึ่งอัน</p></div>
+  </div>
+ </div>
+ <p class="small">ชื่อเมนูและตำแหน่ง อ้างอิง ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<section class="slide" data-group="3 · สมัครและเติมเครดิต" data-title="จอจำลอง: หน้า Billing">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 3 · จอจำลอง</p>
+ <h2 class="st">API ไม่เปิดให้ใช้ฟรี ต้องเพิ่มช่องทางชำระเงินและเติมเครดิตก่อนเรียกใช้โมเดล</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">platform.openai.com/settings/organization/billing/overview</span></div>
+   <div class="mock">
+    <p style="font-size:20px;font-weight:700">Billing</p>
+    <p class="small" style="margin-bottom:10px">Overview · Payment methods · Billing history · Preferences</p>
+    <div class="card" style="margin-bottom:12px">
+     <p class="lbl">Credit balance <span class="pin">1</span></p>
+     <p style="font-size:30px;font-weight:800">$0.00</p>
+     <p class="small">Auto recharge is off <span class="pin">4</span></p>
+    </div>
+    <p><span class="btn ring">Add payment details</span> <span class="pin">2</span></p>
+    <p style="margin-top:10px"><span class="btn alt ring">Add to credit balance</span> <span class="pin">3</span></p>
+   </div>
+  </div>
+  <div>
+   <ol class="steps">
+    <li>เมนู <kbd>Settings</kbd> → <kbd>Billing</kbd></li>
+    <li><span class="pin">1</span> ดูยอดเครดิตคงเหลือ บัญชีใหม่เริ่มที่ 0</li>
+    <li><span class="pin">2</span> <kbd>Add payment details</kbd> เลือกบุคคลหรือบริษัท แล้วกรอกข้อมูลบัตรด้วยตัวเอง</li>
+    <li><span class="pin">3</span> <kbd>Add to credit balance</kbd> เติมยอดตามขั้นต่ำที่ระบบกำหนด</li>
+    <li><span class="pin">4</span> แนะนำให้ <b>ปิด Auto recharge</b> ระหว่างเรียน</li>
+   </ol>
+   <div class="callout tip"><b class="t">{{i:money}} เติมเท่าไรดี</b>สำหรับฝึกทั้งหลักสูตรด้วยรุ่นราคาถูก ยอดขั้นต่ำมักเพียงพอ ไม่จำเป็นต้องเติมมาก ดูยอดขั้นต่ำจริงบนหน้าเว็บ ณ ธันวาคม 2569</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · สมัครและเติมเครดิต" data-title="จอจำลอง: เติมเครดิต">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 3 ต่อ · จอจำลอง</p>
+ <h2 class="st">ใส่จำนวนเงินที่ต้องการ ตรวจยอดและภาษี แล้วยืนยันด้วยตัวเอง</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">platform.openai.com/settings/organization/billing/overview</span></div>
+   <div class="mock" style="max-width:420px;margin:0 auto">
+    <p style="font-size:19px;font-weight:700;margin-bottom:6px">Configure credit purchase</p>
+    <p class="lbl">Amount to add <span class="pin">1</span></p>
+    <div class="field ring">$ ขั้นต่ำตามที่ระบบกำหนด</div>
+    <p class="lbl">Payment method <span class="pin">2</span></p>
+    <div class="field">Visa •••• ••••</div>
+    <p style="margin:6px 0 12px"><span class="ring" style="padding:2px 6px">☐ Would you like to set up automatic recharge?</span> <span class="pin">3</span></p>
+    <p class="small" style="margin-bottom:10px">Subtotal · Tax · Total <span class="pin">4</span></p>
+    <p style="text-align:right"><span class="btn alt">Cancel</span> <span class="btn">Continue</span></p>
+   </div>
+  </div>
+  <div>
+   <ol class="steps">
+    <li><span class="pin">1</span> ใส่ยอดเงินเป็นดอลลาร์สหรัฐ</li>
+    <li><span class="pin">2</span> ตรวจว่าเป็นบัตรที่ถูกต้อง</li>
+    <li><span class="pin">3</span> <b>ไม่ติ๊ก</b> เติมเงินอัตโนมัติ เครดิตหมดแอปจะหยุดเอง ไม่ตัดบัตรเพิ่ม</li>
+    <li><span class="pin">4</span> ตรวจยอดรวมภาษี แล้วกดยืนยันเอง</li>
+   </ol>
+   <div class="callout"><b class="t">{{i:warn}} เรื่องเงินต้องทำเอง</b>การกรอกข้อมูลบัตรและกดยืนยันการชำระเงิน ให้ทำด้วยตัวเองบนหน้าเว็บของ OpenAI เท่านั้น ห้ามส่งเลขบัตรให้ใครกรอกแทน และใช้บัตรหน่วยงานได้เมื่อได้รับอนุมัติแล้วเท่านั้น</div>
+  </div>
+ </div>
+ <p class="small">ข้อความบนจอจำลองเรียบเรียงใหม่เพื่อการสอน อาจต่างจากหน้าเว็บจริง ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<section class="slide" data-group="3 · สมัครและเติมเครดิต" data-title="จอจำลอง: Limits และ Usage">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 4 · จอจำลอง</p>
+ <h2 class="st">หน้า Limits บอก rate limit ของแต่ละรุ่น และให้ตั้งการแจ้งเตือนเมื่อใช้เงินถึงเกณฑ์</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">platform.openai.com/settings/organization/limits</span></div>
+   <div class="mock">
+    <p style="font-size:19px;font-weight:700">Limits</p>
+    <p class="small" style="margin-bottom:8px">Usage tier: <b class="ring" style="padding:0 6px">Tier 1</b> <span class="pin">1</span></p>
+    <table class="tbl" style="font-size:13.5px">
+     <thead><tr><th>Model <span class="pin">2</span></th><th>RPM</th><th>RPD</th><th>TPM</th></tr></thead>
+     <tbody>
+      <tr><td>gpt-…-mini</td><td>…</td><td>…</td><td>…</td></tr>
+      <tr><td>gpt-…</td><td>…</td><td>…</td><td>…</td></tr>
+     </tbody>
+    </table>
+    <p class="lbl" style="margin-top:8px">Budget alert <span class="pin">3</span></p>
+    <div class="field ring">แจ้งเตือนทางอีเมลเมื่อใช้ถึง $ ___ ต่อเดือน</div>
+   </div>
+  </div>
+  <div>
+   <ol class="steps">
+    <li><span class="pin">1</span> <b>Usage tier</b> ระดับบัญชี ยิ่งใช้จ่ายสะสมมาก ระดับยิ่งสูง limit ยิ่งมาก</li>
+    <li><span class="pin">2</span> ตาราง <b>RPM · RPD · TPM</b> ของแต่ละรุ่น ตามที่เรียนในช่วงที่ 2</li>
+    <li><span class="pin">3</span> ตั้งงบแจ้งเตือน เพื่อรู้ตัวก่อนใช้เกิน</li>
+    <li>เมนู <kbd>Usage</kbd> ดูกราฟการใช้รายวัน แยกตามรุ่นและตาม key</li>
+   </ol>
+   <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>ดู Usage เหมือนตรวจรายงานยอดใช้ยารายวันครับ ถ้ากราฟพุ่งผิดปกติในวันที่เราไม่ได้รันโค้ด ให้สงสัยว่า key หลุดไว้ก่อน</div></div>
+  </div>
+ </div>
+ <p class="small">ชื่อ tier และวิธีตั้งงบอาจเปลี่ยน ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<!-- ===== Part 4 ===== -->
+<section class="slide divider" data-group="4 · สร้าง API key" data-key="p4" data-title="ช่วงที่ 4 สร้าง API key">
+<div class="wrap">
+ <div>
+  <div class="num">4</div>
+  <h2>สร้าง API key</h2>
+  <p class="one">กดสร้าง ตั้งชื่อ เลือก project แล้วคัดลอก key ที่ระบบแสดงให้เห็นเพียงครั้งเดียว</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">platform.openai.com/api-keys</span><span class="chip">Create new secret key</span><span class="chip">Default project</span><span class="chip">แสดงครั้งเดียว</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="4 · สร้าง API key" data-title="จอจำลอง: หน้า API keys">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 5 · จอจำลอง</p>
+ <h2 class="st">เข้าหน้า API keys แล้วกดปุ่ม Create new secret key มุมขวาบน</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">platform.openai.com/api-keys <span class="pin">1</span></span></div>
+  <div class="mock">
+   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <p style="font-size:20px;font-weight:700">API keys</p>
+    <p><span class="btn ring">+ Create new secret key</span> <span class="pin">2</span></p>
+   </div>
+   <p class="small" style="margin-bottom:10px">อย่าแชร์ API key กับผู้อื่น หรือเปิดเผยไว้ในเบราว์เซอร์และโค้ดฝั่งผู้ใช้ เพื่อป้องกันการถูกนำไปใช้</p>
+   <table class="tbl" style="font-size:14px">
+    <thead><tr><th>Name</th><th>Secret key</th><th>Created</th><th>Last used <span class="pin">3</span></th><th>Project</th><th>Permissions</th></tr></thead>
+    <tbody>
+     <tr><td>ฝึก-safety-alert</td><td>sk-...a1Bc</td><td>1 ธ.ค.</td><td>Never</td><td>Default project</td><td>All</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+ <div class="g3">
+  <div class="card"><h4><span class="pin">1</span>เข้าหน้า</h4><p>พิมพ์ <code class="i">platform.openai.com/api-keys</code> หรือเลือกเมนู <kbd>API keys</kbd></p></div>
+  <div class="card"><h4><span class="pin">2</span>กดสร้าง</h4><p><kbd>+ Create new secret key</kbd> จะมีหน้าต่างให้ตั้งค่าเด้งขึ้นมา</p></div>
+  <div class="card"><h4><span class="pin">3</span>คอลัมน์ Last used</h4><p>บอกว่า key ถูกใช้ล่าสุดเมื่อไร ใช้ตรวจ key ที่ไม่มีใครใช้แล้วหรือถูกใช้ผิดปกติ</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · สร้าง API key" data-title="จอจำลอง: Create new secret key">
+<div class="wrap">
+ <p class="eyebrow">จอจำลอง · หน้าต่างตั้งค่า key</p>
+ <h2 class="st">ตั้งชื่อให้รู้ว่า key นี้ใช้กับงานอะไร เลือก project และสิทธิ์ แล้วกดสร้าง</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">platform.openai.com/api-keys</span></div>
+   <div class="mock" style="max-width:440px;margin:0 auto">
+    <p style="font-size:19px;font-weight:700;margin-bottom:8px">Create new secret key</p>
+    <p class="lbl">Owned by <span class="pin">1</span></p>
+    <p style="margin:4px 0 10px"><span class="btn">You</span> <span class="btn alt">Service account</span></p>
+    <p class="lbl">Name <span class="small">Optional</span> <span class="pin">2</span></p>
+    <div class="field ring">learning-langchain</div>
+    <p class="lbl">Project <span class="pin">3</span></p>
+    <div class="field ring">Default project ▾</div>
+    <p class="lbl">Permissions <span class="pin">4</span></p>
+    <p style="margin:4px 0 14px"><span class="btn">All</span> <span class="btn alt">Restricted</span> <span class="btn alt">Read only</span></p>
+    <p style="text-align:right"><span class="btn alt">Cancel</span> <span class="btn ring">Create secret key</span> <span class="pin">5</span></p>
+   </div>
+  </div>
+  <div>
+   <ol class="steps">
+    <li><span class="pin">1</span> <b>Owned by</b> เลือก <kbd>You</kbd> สำหรับการเรียน</li>
+    <li><span class="pin">2</span> <b>Name</b> ตั้งชื่อสื่อความหมาย เช่น <code class="i">learning-langchain</code></li>
+    <li><span class="pin">3</span> <b>Project</b> ใช้ <kbd>Default project</kbd> ได้เลย</li>
+    <li><span class="pin">4</span> <b>Permissions</b> ใช้ <kbd>All</kbd> สำหรับการเรียน</li>
+    <li><span class="pin">5</span> กด <kbd>Create secret key</kbd></li>
+   </ol>
+   <div class="callout tip"><b class="t">{{i:tag}} ตั้งชื่อให้ตามรอยได้</b>เมื่อมีหลายงาน ตั้งชื่อแบบ "งาน-ผู้รับผิดชอบ" เช่น <code class="i">due-antibiotic-ph01</code> พอเห็นการใช้ผิดปกติ จะรู้ทันทีว่าต้องยกเลิกตัวไหน</div>
+  </div>
+ </div>
+ <p class="small">ตัวเลือก Owned by และ Permissions อ้างอิง ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<section class="slide" data-group="4 · สร้าง API key" data-title="จอจำลอง: key แสดงครั้งเดียว">
+<div class="wrap">
+ <p class="eyebrow">จอจำลอง · บันทึก key</p>
+ <h2 class="st">ระบบแสดง key เต็ม ๆ เพียงครั้งเดียว ปิดหน้าต่างแล้วจะเห็นแค่ตัวอักษรท้าย ๆ</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">platform.openai.com/api-keys</span></div>
+   <div class="mock" style="max-width:460px;margin:0 auto">
+    <p style="font-size:19px;font-weight:700;margin-bottom:6px">Save your key</p>
+    <p class="small" style="margin-bottom:10px">เก็บ secret key ไว้ในที่ปลอดภัย เพราะจะดูซ้ำไม่ได้อีก หากทำหาย ต้องสร้าง key ใหม่</p>
+    <div style="display:flex;gap:8px;align-items:center">
+     <div class="field ring" style="flex:1;font-family:monospace">sk-proj-••••••••••••••••••••</div>
+     <span class="btn ring">Copy</span> <span class="pin">1</span>
+    </div>
+    <p class="lbl" style="margin-top:6px">Permissions</p>
+    <p class="small" style="margin-bottom:12px">Read and write API resources</p>
+    <p style="text-align:right"><span class="btn">Done</span> <span class="pin">2</span></p>
+   </div>
+  </div>
+  <div>
+   <ol class="steps">
+    <li><span class="pin">1</span> กด <kbd>Copy</kbd> แล้ววางเก็บทันทีในที่ปลอดภัย เช่น password manager</li>
+    <li><span class="pin">2</span> ตรวจว่าเก็บแล้วจริง ค่อยกด <kbd>Done</kbd></li>
+    <li>key ของ OpenAI ขึ้นต้นด้วย <code class="i">sk-</code> (key ราย project มักเป็น <code class="i">sk-proj-</code>)</li>
+   </ol>
+   <div class="callout"><b class="t">{{i:eye}} ระวังตอนนี้ที่สุด</b>อย่าแคปหน้าจอนี้ส่งในกลุ่ม LINE หรือใส่ในสไลด์สอน ถ้ากำลังแชร์จอหรือบันทึกการประชุมอยู่ ให้หยุดแชร์ก่อนกดสร้าง</div>
+   <div class="callout info"><b class="t">{{i:refresh}} ลืมคัดลอก?</b>ไม่ต้องตกใจ ลบ key เดิมทิ้ง แล้วสร้างใหม่ได้ทันที</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · สร้าง API key" data-title="เก็บ key ไว้ที่ไหนดี">
+<div class="wrap">
+ <p class="eyebrow">ที่เก็บ key</p>
+ <h2 class="st">key ต้องอยู่ในที่ที่มีแค่เราเปิดได้ ไม่ใช่ในที่ที่ "สะดวกส่งต่อ"</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="bad">
+   <h4>{{i:x}} ห้ามเก็บหรือส่งทางนี้</h4>
+   <ul class="tick">
+    <li>แชต LINE กลุ่มงาน หรือ Keep ใน LINE</li>
+    <li>สไลด์ in-service, เอกสาร Word หรือ Excel ที่แชร์ในไดรฟ์ทีม</li>
+    <li>เขียนลงในโค้ดตรง ๆ แล้วอัปโหลดขึ้น GitHub</li>
+    <li>ภาพแคปหน้าจอ หรือโน้ตกระดาษแปะข้างจอ</li>
+    <li>ส่งให้เพื่อนร่วมงาน "ยืมใช้ก่อน"</li>
+   </ul>
+  </div>
+  <div class="good">
+   <h4>{{i:check}} เก็บแบบนี้</h4>
+   <ul class="tick g">
+    <li>Password manager (ตัวจัดการรหัสผ่าน) ของเราเอง</li>
+    <li>ไฟล์ <code class="i">.env</code> ในเครื่องเรา ที่ไม่ถูกแชร์ (สอนใน EP04)</li>
+    <li>แต่ละคนสร้าง key ของตัวเอง ไม่ใช้ร่วมกัน</li>
+    <li>ใช้งานจริงในหน่วยงาน ให้ IT เก็บในระบบจัดการความลับ</li>
+   </ul>
+  </div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>หลักง่าย ๆ ครับ ถ้าที่ไหนเราไม่กล้าแปะรหัสผ่านเข้า HIS ของตัวเอง ที่นั่นก็ห้ามแปะ API key เช่นกัน</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · สร้าง API key" data-title="ตัวอย่างล่วงหน้า: key ไปอยู่ในโค้ดอย่างไร">
+<div class="wrap">
+ <p class="eyebrow">ตัวอย่างล่วงหน้า (ยังไม่ต้องพิมพ์ตาม)</p>
+ <h2 class="st">โค้ดที่ดีไม่เขียน key ลงไปตรง ๆ แต่ดึงมาจากตัวแปรสภาพแวดล้อม</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">ไม่ควรทำ</b> ใส่ key ลงในโค้ด</p>
+   <div class="code"><div class="bar"><span>main.py · แบบเสี่ยง</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+
+<span class="c"># ใครเปิดไฟล์นี้ได้ ก็ได้ key ของเราไปด้วย</span>
+llm = <span class="f">ChatOpenAI</span>(
+    model=<span class="s">"gpt-4o-mini"</span>,
+    api_key=<span class="s">"sk-proj-xxxxxxxx"</span>,
+)</pre></div>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แบบที่เราจะใช้</b> เก็บ key ไว้นอกโค้ด</p>
+   <div class="code"><div class="bar"><span>.env · ไฟล์ส่วนตัว ไม่แชร์</span><button class="cp">คัดลอก</button></div><pre>OPENAI_API_KEY=วาง-key-ของเราที่นี่</pre></div>
+   <div class="code"><div class="bar"><span>main.py · แบบปลอดภัย</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+
+<span class="f">load_dotenv</span>()  <span class="c"># อ่าน OPENAI_API_KEY จากไฟล์ .env</span>
+llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>)</pre></div>
+  </div>
+ </div>
+ <p class="small">EP03 เราจะเริ่มเรียกโมเดลจริง และ EP04 จะสอนตั้งค่าไฟล์ <code class="i">.env</code> ทีละขั้น ไม่ต้องกังวลถ้ายังอ่านโค้ดไม่ออก</p>
+</div>
+</section>
+
+<!-- ===== Part 5 ===== -->
+<section class="slide divider" data-group="5 · ดูแล key ให้ปลอดภัย" data-key="p5" data-title="ช่วงที่ 5 ดูแล key ให้ปลอดภัย">
+<div class="wrap">
+ <div>
+  <div class="num">5</div>
+  <h2>ดูแล key ให้ปลอดภัย</h2>
+  <p class="one">key ที่หลุดเท่ากับบัตรเครดิตที่หลุด ต้องรู้วิธียกเลิก ตรวจสอบ และวางกติกาของทีม</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Revoke key</span><span class="chip">แยก key ตามงาน</span><span class="chip">SOP ของทีม</span><span class="chip">แก้ error 401 / 429</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="5 · ดูแล key ให้ปลอดภัย" data-title="ถ้า key หลุด ทำอย่างไร">
+<div class="wrap">
+ <p class="eyebrow">แผนรับมือ key หลุด</p>
+ <h2 class="st">สงสัยว่า key หลุด ให้ยกเลิกทันที ไม่ต้องรอให้แน่ใจ เพราะสร้างใหม่ใช้เวลาไม่ถึงนาที</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="flow">
+    <div class="node key"><span class="n">1</span><h4>Revoke key</h4><p>ยกเลิกในหน้า API keys</p></div><i class="arr"></i>
+    <div class="node"><span class="n">2</span><h4>สร้าง key ใหม่</h4><p>ตั้งชื่อใหม่</p></div><i class="arr"></i>
+    <div class="node"><span class="n">3</span><h4>อัปเดตไฟล์ .env</h4><p>ในเครื่องที่ใช้งาน</p></div>
+   </div>
+   <div class="flow">
+    <div class="node"><span class="n">4</span><h4>ตรวจ Usage</h4><p>มีการใช้ที่เราไม่ได้ทำไหม</p></div><i class="arr"></i>
+    <div class="node out"><span class="n">5</span><h4>แจ้งผู้รับผิดชอบ</h4><p>IT / หัวหน้างาน ถ้าเป็นบัญชีหน่วยงาน</p></div>
+   </div>
+  </div>
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">platform.openai.com/api-keys</span></div>
+   <div class="mock">
+    <table class="tbl" style="font-size:13.5px">
+     <thead><tr><th>Name</th><th>Secret key</th><th></th></tr></thead>
+     <tbody><tr><td>learning-langchain</td><td>sk-...x9Qz</td><td><span class="ring" style="padding:0 6px">Edit · Revoke</span> <span class="pin">1</span></td></tr></tbody>
+    </table>
+    <p style="font-weight:700;margin-top:10px">Revoke secret key</p>
+    <p class="small" style="margin-bottom:10px">key นี้จะใช้งานไม่ได้ทันทีและย้อนกลับไม่ได้ คำขอที่ใช้ key นี้จะถูกปฏิเสธ</p>
+    <p style="text-align:right"><span class="btn alt">Cancel</span> <span class="btn ring" style="background:#C8102E;color:#fff">Revoke key</span> <span class="pin">2</span></p>
+   </div>
+  </div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} สัญญาณว่า key อาจหลุด</b>เคยส่ง key ในแชต, เผลออัปโหลดโค้ดขึ้นเว็บสาธารณะ, Usage พุ่งในวันที่ไม่ได้ใช้, ได้อีเมลแจ้งเตือนจาก OpenAI ว่าพบ key ถูกเปิดเผย</div>
+</div>
+</section>
+
+<section class="slide" data-group="5 · ดูแล key ให้ปลอดภัย" data-title="แยก key ตามงาน ลดความเสียหาย">
+<div class="wrap">
+ <p class="eyebrow">ออกแบบให้ปลอดภัยตั้งแต่ต้น</p>
+ <h2 class="st">หนึ่งงานหนึ่ง key ตั้งสิทธิ์และงบให้พอดีงาน ถ้าหลุดก็เสียหายแค่งานเดียว</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>การตั้งค่า</th><th>ใช้ตอนเรียน</th><th>ใช้งานจริงในหน่วยงาน</th><th>เหตุผล</th></tr></thead>
+  <tbody>
+   <tr><td><b>เจ้าของ key</b></td><td>You</td><td>Service account ของระบบ</td><td>คนลาออก key ไม่ติดตัวไปด้วย</td></tr>
+   <tr><td><b>Project</b></td><td>Default project</td><td>แยกตามงาน เช่น "สรุป safety alert", "บอตตอบคำถามยาฉีด"</td><td>ดูค่าใช้จ่ายแยกงานได้ ยกเลิกทีละงานได้</td></tr>
+   <tr><td><b>Permissions</b></td><td>All</td><td>Restricted เปิดเฉพาะที่ใช้</td><td>หลัก least privilege ให้สิทธิ์เท่าที่จำเป็น</td></tr>
+   <tr><td><b>งบประมาณ</b></td><td>เติมน้อย ปิดเติมอัตโนมัติ</td><td>ตั้งงบรายเดือนต่อ project + แจ้งเตือน</td><td>จำกัดความเสียหายสูงสุด</td></tr>
+   <tr><td><b>ทบทวน</b></td><td>ลบ key เมื่อเรียนจบ</td><td>ตรวจ Last used ทุกเดือน ลบ key ที่ไม่ใช้</td><td>ลดจำนวนกุญแจที่อาจหลุด</td></tr>
+  </tbody>
+ </table>
+ <div class="callout info"><b class="t">{{i:lock}} เทียบกับระบบยาเสพติด</b>ห้องยาไม่ใช้กุญแจดอกเดียวเปิดทุกตู้ API key ก็เช่นกัน แยกดอก แยกผู้ถือ และมีบันทึกการใช้</div>
+</div>
+</section>
+
+<section class="slide" data-group="5 · ดูแล key ให้ปลอดภัย" data-title="prompt ร่าง SOP การใช้ API key">
+<div class="wrap">
+ <p class="eyebrow">ให้ AI ช่วยร่างกติกาของทีม</p>
+ <h2 class="st">ใช้ prompt แบบมีโครง ร่าง SOP การดูแล API key ให้ทีมเภสัชสารสนเทศ</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context บริบท</span><span><i style="background:#ffd479"></i>Task งานที่สั่ง</span><span><i style="background:#b6f09c"></i>Format รูปแบบคำตอบ</span></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">แบบอ่อน</b></p>
+   <div class="prompt"><div class="bar"><span>prompt แบบอ่อน</span><button class="cp">คัดลอก</button></div><pre>เขียนวิธีเก็บ API key ให้หน่อย</pre></div>
+   <p class="small">ได้คำแนะนำทั่วไปสำหรับโปรแกรมเมอร์ ไม่เข้ากับบริบทโรงพยาบาล ไม่บอกว่าใครรับผิดชอบอะไร</p>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แบบมีโครง</b></p>
+   <div class="prompt"><div class="bar"><span>prompt ร่าง SOP API key</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">ฉันเป็นเภสัชกรในทีมเภสัชสารสนเทศของโรงพยาบาลรัฐ ทีมมี 4 คน กำลังเริ่มใช้ OpenAI API ผ่าน LangChain เพื่อสรุปประกาศความปลอดภัยด้านยา ไม่มีข้อมูลผู้ป่วยในงานนี้</span>
+<span class="tsk">ร่าง SOP การสร้าง เก็บรักษา ทบทวน และยกเลิก API key ระบุผู้รับผิดชอบแต่ละขั้น และขั้นตอนเมื่อสงสัยว่า key หลุด</span>
+<span class="fmt">ตอบเป็นตาราง 4 คอลัมน์ (ขั้นตอน · ผู้รับผิดชอบ · ความถี่ · หลักฐานที่ต้องบันทึก) ไม่เกิน 10 แถว ภาษาไทยทางการ</span></pre></div>
+  </div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} ห้ามใส่ key จริงใน prompt</b>ไม่ว่าจะถาม AI ตัวไหน อย่าวาง API key ลงไปในข้อความ ใช้คำว่า "sk-xxxx" แทนถ้าจำเป็นต้องยกตัวอย่าง</div>
+</div>
+</section>
+
+<section class="slide" data-group="5 · ดูแล key ให้ปลอดภัย" data-title="ปัญหาที่พบบ่อยและวิธีแก้">
+<div class="wrap">
+ <p class="eyebrow">แก้ปัญหา (จะเจอเมื่อเริ่มรันโค้ดใน EP03)</p>
+ <h2 class="st">error เรื่องบัญชีและ key ที่มือใหม่เจอบ่อย และวิธีแก้</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <table class="tbl stack">
+   <thead><tr><th>อาการที่เห็น</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+   <tbody>
+    <tr><td><code class="i">401 Incorrect API key provided</code></td><td>key ผิด คัดลอกไม่ครบ มีช่องว่างเกิน หรือถูก revoke แล้ว</td><td>คัดลอกใหม่ หรือสร้าง key ใหม่</td></tr>
+    <tr><td><code class="i">429 insufficient_quota</code></td><td>ยังไม่เติมเครดิต หรือเครดิตหมด</td><td>เข้า Billing เติมเครดิต รอสักครู่แล้วลองใหม่</td></tr>
+    <tr><td><code class="i">429 Rate limit reached</code></td><td>ส่งคำขอถี่เกิน RPM หรือ TPM</td><td>เว้นจังหวะ แบ่งงานเป็นรอบ</td></tr>
+    <tr><td><code class="i">404 model … does not exist</code></td><td>พิมพ์ชื่อรุ่นผิด หรือบัญชียังไม่มีสิทธิ์รุ่นนั้น</td><td>ตรวจชื่อรุ่นในหน้า Models และ Limits</td></tr>
+   </tbody>
+  </table>
+  <div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal · ตัวอย่าง error</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">Traceback (most recent call last):
+  ...
+openai.RateLimitError: Error code: 429 -</span>
+<span class="hi">{'error': {'message': 'You exceeded your
+current quota, please check your plan and
+billing details.',
+'code': 'insufficient_quota'}}</span></pre></div>
+   <p class="small">ข้อความนี้แปลว่า "เครดิตไม่พอ" ไม่ใช่โค้ดผิด</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="สรุป EP02 และการบ้าน">
+<div class="wrap">
+ <p class="eyebrow">สรุปบทนี้</p>
+ <h2 class="st">ตอนนี้เรามีบัญชี มีเครดิต และมี API key ที่เก็บไว้อย่างปลอดภัย พร้อมเรียก GPT จากโค้ด</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>เข้าใจ API key</h4><p>ตัวตน · สิทธิ์ · การติดตาม</p></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>เข้าใจค่าใช้จ่าย</h4><p>input + output token · rate limit</p></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>บัญชีพร้อม</h4><p>Sign up · Billing · Limits</p></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>มี key ที่ปลอดภัย</h4><p>สร้าง · คัดลอกครั้งเดียว · เก็บเป็นความลับ</p></div>
+ </div>
+ <div class="g2">
+  <div class="hw"><b class="t">การบ้าน EP02</b>
+   <ol class="steps">
+    <li>สมัครบัญชี เติมเครดิตขั้นต่ำ ปิด Auto recharge และตั้ง budget alert</li>
+    <li>สร้าง key ชื่อ <code class="i">learning-langchain</code> เก็บใน password manager (ห้ามส่งให้ใครดู รวมถึงผู้สอน)</li>
+    <li>เปิดหน้า Pricing เลือก 1 รุ่น แล้วคำนวณค่าใช้จ่ายของงานสรุปเอกสารกำกับยา 20 ฉบับต่อเดือน</li>
+   </ol>
+  </div>
+  <div class="callout info" style="margin:0"><b class="t">{{i:chat}} บทถัดไป EP03</b>ใช้ Chat Model ของ LangChain เรียกโมเดล GPT จากโค้ด Python ครั้งแรก ด้วย API key ที่เราเพิ่งสร้าง</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ผู้จัดทำและคำถามชวนคิด">
+<div class="wrap">
+ <p class="eyebrow">ปิดท้าย</p>
+ <h2 class="st">คำถามชวนคิดก่อนเข้าบทถัดไป</h2>
+ <div class="rule"></div>
+ <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี ชวนคิด</b><span style="font-size:20px">ถ้ากลุ่มงานเภสัชกรรมของเราจะใช้ API key ร่วมกันหนึ่งบัญชี ใครควรเป็น "ผู้ถือกุญแจ" ใครอนุมัติงบ และเราจะรู้ได้อย่างไรว่า key ถูกใช้ผิดวัตถุประสงค์</span></div></div>
+ <div class="callout info"><b class="t">{{i:clock}} ข้อมูลที่อาจเปลี่ยน</b>หน้าตาเว็บ platform.openai.com, ชื่อเมนู, ตัวเลือกใน Create new secret key, ยอดเติมขั้นต่ำ, ราคา token, rate limit และชื่อรุ่นโมเดล อ้างอิง ณ ธันวาคม 2569</div>
+ {{CREDIT}}
+</div>
+</section>

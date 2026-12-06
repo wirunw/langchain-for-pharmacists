@@ -1,0 +1,803 @@
+<!--META {"title":"EP03 Chat Models","deck":"LangChain สำหรับเภสัชกร · EP03 Chat Models","sub":"บรรยายโดย อ.หมี · ดร.ภก.วิรุณ เวชศิริ","out":"EP03-Chat-Models.html"} -->
+
+<section class="slide hero" data-group="เริ่มต้น" data-title="หน้าเปิด">
+<div class="wrap">
+ <div>
+  <span class="tag">หลักสูตร LangChain สำหรับเภสัชกร · EP03 / 14</span>
+  <h1>Chat Models<br>ให้โปรแกรมของเราคุยกับ GPT ได้จริง</h1>
+  <p class="sub">จาก print("Hello") ธรรมดา สู่โปรแกรมแรกที่ถาม-ตอบเรื่องยาได้</p>
+  <div class="goldline"></div>
+  <p class="who">บรรยายโดย <b>อ.หมี</b> · ดร.ภก.วิรุณ เวชศิริ<br>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์</p>
+  <p class="hint">เลื่อนหน้าด้วย <kbd>←</kbd> <kbd>→</kbd> หรือปุ่มด้านล่าง · กด <kbd>F</kbd> เพื่อเต็มจอ</p>
+ </div>
+ <img class="m" alt="อ.หมี ผู้บรรยาย">
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้เราจะเรียนอะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม EP03</p>
+ <h2 class="st">บทนี้มี 5 ช่วง เราจะเขียนโค้ดเรียกโมเดล GPT ครั้งแรกด้วยกัน</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="map">
+   <a data-go="p1" href="#"><span class="n">1</span><div><h4>Chat Model คืออะไร</h4><p>บทบาทของข้อความ · package ของผู้ให้บริการ · พารามิเตอร์พื้นฐาน</p></div></a>
+   <a data-go="p2" href="#"><span class="n">2</span><div><h4>เตรียมโปรเจกต์</h4><p>คัดลอก API key · ตรวจช่องทางชำระเงิน · ติดตั้ง langchain-openai</p></div></a>
+   <a data-go="p3" href="#"><span class="n">3</span><div><h4>สร้างโมเดลด้วย ChatOpenAI</h4><p>import · สร้างตัวแปร llm · เจอ error แล้วแก้ด้วย api_key</p></div></a>
+   <a data-go="p4" href="#"><span class="n">4</span><div><h4>ส่งคำถามด้วย invoke</h4><p>อ่านคำตอบ · metadata · จำนวน token · .content</p></div></a>
+   <a data-go="p5" href="#"><span class="n">5</span><div><h4>เลือกรุ่นโมเดล</h4><p>model= · เทียบคำตอบแต่ละรุ่น · ข้อมูลเก่า · ปัญหา key ในโค้ด</p></div></a>
+  </div>
+  <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บทนี้คือ "ครั้งแรก" ที่โปรแกรมของเราฉลาดขึ้นมาจริง ๆ ครับ เตรียม API key จาก EP02 ไว้ให้พร้อม แล้วพิมพ์ตามไปทีละบรรทัด</div></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="แผนที่หลักสูตร 14 ตอน">
+<div class="wrap">
+ <p class="eyebrow">แผนที่หลักสูตร</p>
+ <h2 class="st">EP03 คือจุดที่แอปของเราเริ่มคุยกับโมเดล AI ได้เป็นครั้งแรก</h2>
+ <div class="rule"></div>
+ {{ROADMAP:3}}
+ <div class="callout info"><b class="t">{{i:link}} ต่อจากบทที่แล้ว</b>EP02 เราได้ API key มาแล้ว บทนี้เรานำ key นั้นมาใส่ใน Chat Model ของ LangChain เพื่อเรียกใช้ GPT จากโค้ด Python</div>
+</div>
+</section>
+
+<!-- ===== Part 1 ===== -->
+<section class="slide divider" data-group="1 · Chat Model คืออะไร" data-key="p1" data-title="ช่วงที่ 1 Chat Model คืออะไร">
+<div class="wrap">
+ <div>
+  <div class="num">1</div>
+  <h2>Chat Model คืออะไร</h2>
+  <p class="one">เข้าใจตัวกลางที่ LangChain ใช้เชื่อมโปรแกรมของเรากับโมเดล AI ก่อนลงมือเขียนโค้ด</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Chat Model</span><span class="chip">System · User · Assistant</span><span class="chip">langchain-openai</span><span class="chip">api_key · model · temperature</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="1 · Chat Model คืออะไร" data-title="Chat Model อยู่ตรงไหน">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม</p>
+ <h2 class="st">Chat Model คือ "ช่องทางสนทนา" ใน LangChain ที่ส่งข้อความเราไปหาโมเดล AI ผ่าน API key</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 290" role="img" aria-label="โค้ด main.py สร้าง ChatOpenAI ซึ่งใช้ API key ส่งคำถามไปที่ OpenAI แล้วรับคำตอบกลับ">
+  <defs><marker id="a3" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="20" y="70" width="230" height="150" rx="16" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="135" y="120" text-anchor="middle" font-size="22" font-weight="700" style="fill:#1D2D5F">main.py</text>
+  <text x="135" y="152" text-anchor="middle" font-size="16" style="fill:#1D2D5F">โปรแกรมของเรา</text>
+  <text x="135" y="180" text-anchor="middle" font-size="15" style="fill:#1D2D5F">"LASA คืออะไร"</text>
+  <rect x="340" y="40" width="320" height="210" rx="18" fill="#FBEFEF" stroke="#C8102E" stroke-width="3"/>
+  <text x="500" y="78" text-anchor="middle" font-size="20" font-weight="700" style="fill:#C8102E">LangChain · Chat Model</text>
+  <rect x="375" y="98" width="250" height="60" rx="12" fill="#FFFFFF" stroke="#F4CD00" stroke-width="3"/>
+  <text x="500" y="135" text-anchor="middle" font-size="22" font-weight="800" style="fill:#8B0000">ChatOpenAI</text>
+  <text x="500" y="190" text-anchor="middle" font-size="15" style="fill:#2C2C2C">model = รุ่นที่เลือก</text>
+  <text x="500" y="216" text-anchor="middle" font-size="15" style="fill:#2C2C2C">api_key = บัตรผ่าน (sk-...)</text>
+  <rect x="750" y="70" width="230" height="150" rx="16" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="865" y="118" text-anchor="middle" font-size="22" font-weight="700" style="fill:#006838">OpenAI</text>
+  <text x="865" y="148" text-anchor="middle" font-size="16" style="fill:#006838">GPT-4o · GPT-4o mini</text>
+  <text x="865" y="174" text-anchor="middle" font-size="14" style="fill:#006838">(เซิร์ฟเวอร์ภายนอก)</text>
+  <path d="M252 125H336" stroke="#F4CD00" stroke-width="4" marker-end="url(#a3)"/>
+  <path d="M336 170H254" stroke="#9E9E9E" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#a3)"/>
+  <path d="M662 125H746" stroke="#F4CD00" stroke-width="4" marker-end="url(#a3)"/>
+  <path d="M746 170H664" stroke="#9E9E9E" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#a3)"/>
+  <text x="294" y="112" text-anchor="middle" font-size="14">invoke()</text>
+  <text x="294" y="194" text-anchor="middle" font-size="14">คำตอบ</text>
+  <text x="704" y="112" text-anchor="middle" font-size="14">API + key</text>
+  <text x="704" y="194" text-anchor="middle" font-size="14">ข้อความ + token</text>
+ </svg>
+ <div class="callout info"><b class="t">{{i:bulb}} เปรียบเทียบ</b>Chat Model เหมือน "สายตรงปรึกษาศูนย์ข้อมูลยา" เรายกหูโทร (invoke) แสดงรหัสสมาชิก (API key) แล้วถามคำถาม ปลายสายตอบกลับมาพร้อมบันทึกว่าคุยไปนานเท่าไร (token)</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Chat Model คืออะไร" data-title="ข้อความ 3 บทบาท">
+<div class="wrap">
+ <p class="eyebrow">คุณสมบัติของ Chat Model</p>
+ <h2 class="st">Chat Model รับ "รายการข้อความ" ได้ และแยกบทบาทผู้พูดได้ 3 แบบ</h2>
+ <div class="rule"></div>
+ <p class="lead">ออกแบบมาเพื่อการสนทนาหลายรอบ โมเดลจึงเข้าใจบริบทต่อเนื่อง เหมาะกับแชตบอต</p>
+ <div class="g3">
+  <div class="card big"><div class="ic">{{i:gear}}</div><h4>System <span class="en">(ผู้กำหนดบทบาท)</span></h4><p>บอกโมเดลว่าเป็นใคร ทำงานแบบไหน</p><p class="small" style="margin-top:8px">"คุณคือเภสัชกรศูนย์ข้อมูลยา ตอบสั้น อ้างอิงแนวทางในประเทศไทย"</p></div>
+  <div class="card big"><div class="ic r">{{i:user}}</div><h4>User <span class="en">(ผู้ถาม)</span></h4><p>คำถามหรือคำสั่งจากผู้ใช้</p><p class="small" style="margin-top:8px">"Hydroxyzine กับ Hydralazine ต่างกันอย่างไร"</p></div>
+  <div class="card big"><div class="ic g">{{i:robot}}</div><h4>Assistant <span class="en">(ผู้ตอบ)</span></h4><p>คำตอบของโมเดล เก็บไว้เป็นประวัติการสนทนา</p><p class="small" style="margin-top:8px">"ทั้งสองเป็นยาคู่ LASA ตัวแรกเป็นยาแก้แพ้ ตัวหลังเป็นยาลดความดัน..."</p></div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บทนี้เราส่งแค่ข้อความเดียวก่อนนะครับ การส่งหลายบทบาทพร้อมกันเราจะลงมือจริงใน EP07 Message Type</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Chat Model คืออะไร" data-title="แต่ละค่ายมี package ของตัวเอง">
+<div class="wrap">
+ <p class="eyebrow">package เสริมตามผู้ให้บริการ</p>
+ <h2 class="st">อยากใช้โมเดลของค่ายไหน ต้องติดตั้ง package ของค่ายนั้นเพิ่ม</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>ผู้ให้บริการ</th><th>โมเดลตัวอย่าง</th><th>package ที่ติดตั้ง</th><th>คลาสที่ใช้</th></tr></thead>
+  <tbody>
+   <tr><td><b>OpenAI</b> ← หลักสูตรนี้</td><td>GPT-4o, GPT-4o mini</td><td><code class="i">langchain-openai</code></td><td><code class="i">ChatOpenAI</code></td></tr>
+   <tr><td>Anthropic</td><td>Claude</td><td><code class="i">langchain-anthropic</code></td><td><code class="i">ChatAnthropic</code></td></tr>
+   <tr><td>Google</td><td>Gemini</td><td><code class="i">langchain-google-genai</code></td><td><code class="i">ChatGoogleGenerativeAI</code></td></tr>
+  </tbody>
+ </table>
+ <div class="g2" style="margin-top:12px">
+  <div class="card"><div class="ic y">{{i:pill}}</div><h4>เปรียบเทียบ</h4><p>เหมือนเครื่องผสมยาฉีดอัตโนมัติที่ต้องใช้ "หัวต่อ" ให้ตรงยี่ห้อขวดยา ตัวเครื่อง (LangChain) เหมือนเดิม แค่เปลี่ยนหัวต่อ (package)</p></div>
+  <div class="card"><div class="ic">{{i:book}}</div><h4>ดูรายชื่อค่ายอื่น</h4><p>เปิดเอกสาร LangChain หัวข้อ Chat models integrations จะเห็นรายชื่อผู้ให้บริการทั้งหมดและชื่อ package</p><p class="small">ชื่อ package และรุ่นโมเดล ณ ธันวาคม 2569</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Chat Model คืออะไร" data-title="พารามิเตอร์พื้นฐาน 3 ตัว">
+<div class="wrap">
+ <p class="eyebrow">ค่าที่ต้องรู้จัก</p>
+ <h2 class="st">ตอนสร้าง ChatOpenAI มีพารามิเตอร์พื้นฐาน 3 ตัวที่ต้องรู้จัก</h2>
+ <div class="rule"></div>
+ <p class="lead"><b>พารามิเตอร์</b> <span class="en">(parameter)</span> คือค่าที่เราใส่ในวงเล็บ เพื่อปรับการทำงาน เหมือนช่องในใบสั่งยาที่ต้องกรอก</p>
+ <div class="g3">
+  <div class="card big"><div class="ic y">{{i:key}}</div><h4><code class="i">api_key</code></h4><p>รหัสยืนยันตัวตนกับผู้ให้บริการ <b>ไม่ใส่ = ใช้ไม่ได้</b></p><p class="small" style="margin-top:8px">เทียบได้กับเลขใบประกอบวิชาชีพที่ต้องแสดงก่อนสั่งยา</p></div>
+  <div class="card big"><div class="ic r">{{i:cpu}}</div><h4><code class="i">model</code></h4><p>ชื่อรุ่นโมเดล เช่น <code class="i">gpt-4o</code>, <code class="i">gpt-4o-mini</code></p><p class="small" style="margin-top:8px">ไม่ระบุ = ใช้รุ่นเริ่มต้นซึ่งเป็นรุ่นเก่า (ช่วงที่ 5)</p></div>
+  <div class="card big"><div class="ic g">{{i:thermo}}</div><h4><code class="i">temperature</code></h4><p>ระดับความสร้างสรรค์ของคำตอบ อยู่ในช่วง 0 ถึง 2</p><p class="small" style="margin-top:8px">ลงลึกใน EP05 บทนี้ยังไม่ปรับ</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Chat Model คืออะไร" data-title="สูตร 4 บรรทัดของ Chat Model">
+<div class="wrap">
+ <p class="eyebrow">หน้าตาโค้ดที่เราจะเขียน</p>
+ <h2 class="st">ใช้ Chat Model ได้ในโค้ดเพียง 4 ขั้น: import → สร้าง → invoke → อ่านคำตอบ</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>นำเข้าคลาส</h4><p>จาก package ที่ติดตั้ง</p><kbd>import ChatOpenAI</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>สร้างโมเดล</h4><p>ใส่ model และ api_key</p><kbd>llm = ChatOpenAI(...)</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>ส่งคำถาม</h4><p>ส่ง prompt เข้าไป</p><kbd>llm.invoke()</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>อ่านคำตอบ</h4><p>เฉพาะเนื้อหา</p><kbd>response.content</kbd></div>
+ </div>
+ <div class="code"><div class="bar"><span>main.py · ภาพรวม (เดี๋ยวเราจะเขียนทีละขั้น)</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain_openai <span class="k">import</span> <span class="f">ChatOpenAI</span>
+
+llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>, api_key=<span class="s">"sk-...ใส่คีย์ของเรา..."</span>)
+response = llm.<span class="f">invoke</span>(<span class="s">"LASA ย่อมาจากอะไร ยกตัวอย่างยา 2 คู่"</span>)
+<span class="f">print</span>(response.content)</pre></div>
+</div>
+</section>
+
+<!-- ===== Part 2 ===== -->
+<section class="slide divider" data-group="2 · เตรียมโปรเจกต์" data-key="p2" data-title="ช่วงที่ 2 เตรียมโปรเจกต์">
+<div class="wrap">
+ <div>
+  <div class="num">2</div>
+  <h2>เตรียมโปรเจกต์</h2>
+  <p class="one">เก็บ API key ไว้ใช้ ตรวจว่าบัญชีพร้อมจ่าย แล้วติดตั้ง package ของ OpenAI</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">คัดลอก Secret key</span><span class="chip">Payment methods</span><span class="chip">Usage</span><span class="chip">pip install langchain-openai</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="2 · เตรียมโปรเจกต์" data-title="จอจำลอง: คัดลอก API key">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 1 · จอจำลอง</p>
+ <h2 class="st">คัดลอก Secret key ที่สร้างไว้ใน EP02 เก็บไว้ชั่วคราวใน Notepad</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">platform.openai.com/api-keys</span></div>
+   <div class="mock">
+    <p style="font-size:19px;font-weight:700;margin-bottom:6px">API keys</p>
+    <p class="small" style="margin-bottom:10px">Do not share your API key with others or expose it in the browser or other client-side code.</p>
+    <p class="lbl">Save your key</p>
+    <div class="field">Name: pharm-langchain</div>
+    <div class="field"><span class="ring" style="padding:2px 6px">sk-proj-••••••••••••••••••••Qx7a</span> <span class="pin">1</span></div>
+    <p><span class="btn">Copy</span> <span class="pin">2</span> <span class="btn alt">Done</span></p>
+   </div>
+  </div>
+  <div>
+   <ol class="steps">
+    <li>เข้า <b>platform.openai.com</b> → เมนู <kbd>API keys</kbd></li>
+    <li>คีย์จะแสดงเต็มเพียงครั้งเดียวตอนสร้าง <span class="pin">1</span></li>
+    <li>กด <kbd>Copy</kbd> <span class="pin">2</span> แล้ววางใน Notepad ไว้ก่อน</li>
+    <li>คีย์ของแต่ละคนไม่เหมือนกัน ห้ามใช้ร่วมกัน</li>
+   </ol>
+   <div class="callout"><b class="t">{{i:lock}} คีย์ = เงินในบัญชีเรา</b>ใครได้คีย์ไป ก็ใช้โมเดลโดยตัดเงินจากบัญชีเราได้ทันที อย่าส่งในไลน์กลุ่มหรือแปะในเอกสารที่แชร์</div>
+   <p class="small">ตำแหน่งเมนูและปุ่ม ณ ธันวาคม 2569 อาจเปลี่ยนได้</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · เตรียมโปรเจกต์" data-title="จอจำลอง: ตรวจช่องทางชำระเงินและ Usage">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 2 · จอจำลอง</p>
+ <h2 class="st">มี key แต่ยังไม่ผูกช่องทางชำระเงิน จะเรียกโมเดลไม่ได้ ต้องตรวจหน้านี้ก่อน</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">platform.openai.com/settings/organization/billing</span></div>
+   <div class="mock">
+    <div class="field" style="margin-top:0"><span class="ring" style="padding:1px 6px">Search: billing</span> <span class="pin">1</span></div>
+    <p style="font-size:18px;font-weight:700;margin:6px 0">Billing</p>
+    <p><span class="btn alt">Overview</span> <span class="btn ring">Payment methods</span> <span class="pin">2</span> <span class="btn alt">Billing history</span></p>
+    <p class="lbl" style="margin-top:12px">Credit balance</p>
+    <div class="field">$9.42</div>
+    <p class="lbl">Usage · this month</p>
+    <div class="field">gpt-4o-mini · 18,240 tokens &nbsp;|&nbsp; gpt-4o · 3,105 tokens <span class="pin">3</span></div>
+   </div>
+  </div>
+  <div>
+   <ol class="steps">
+    <li>พิมพ์คำว่า billing ในช่องค้นหาของหน้า Settings <span class="pin">1</span></li>
+    <li>เปิดแท็บ <kbd>Payment methods</kbd> ตรวจว่ามีช่องทางชำระเงินแล้ว <span class="pin">2</span></li>
+    <li>ดูหน้า <kbd>Usage</kbd> เป็นระยะ ค่าบริการคิดตามจำนวน token และรุ่นโมเดล <span class="pin">3</span></li>
+   </ol>
+   <div class="callout tip"><b class="t">{{i:money}} รุ่นแรงขึ้น ราคาแพงขึ้น</b>ฝึกด้วยรุ่นเล็กอย่าง gpt-4o-mini ก่อน ค่าใช้จ่ายทั้งหลักสูตรมักไม่กี่ดอลลาร์</div>
+   <p class="small">ยอดเงินและตัวเลขในจอเป็นตัวอย่าง หน้าตาเมนู ณ ธันวาคม 2569 เปลี่ยนบ่อย ถ้าหาไม่เจอให้ใช้ช่องค้นหา</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · เตรียมโปรเจกต์" data-title="จอจำลอง: ทดสอบ Python ด้วย main.py">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 3 · VS Code</p>
+ <h2 class="st">สร้างไฟล์ main.py แล้วรัน print ธรรมดาก่อน เพื่อยืนยันว่า Python ทำงาน</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">pharm-langchain — Visual Studio Code</span></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div class="on">&nbsp;&nbsp;main.py</div><div style="margin-top:14px;color:#F4CD00">▷ Run Python File</div></div>
+   <div class="ed"><span class="ln">1</span><span class="k">print</span>(<span class="s">"Hello LangChain"</span>)
+<span class="ln">2</span></div>
+  </div>
+  <div class="term"><pre><span class="o">TERMINAL</span>
+<span class="ps">PS C:\pharm-langchain&gt;</span> python main.py
+<span class="hi">Hello LangChain</span></pre></div>
+ </div>
+ <div class="g3">
+  <div class="card"><h4><span class="pin">1</span>สร้างไฟล์</h4><p>คลิกขวาในแถบ Explorer → <kbd>New File</kbd> ตั้งชื่อ <code class="i">main.py</code></p></div>
+  <div class="card"><h4><span class="pin">2</span>พิมพ์โค้ด</h4><p>คำสั่ง <code class="i">print</code> แสดงข้อความออกทางหน้าจอ</p></div>
+  <div class="card"><h4><span class="pin">3</span>กดรัน</h4><p>ปุ่ม <kbd>▷</kbd> มุมขวาบน ถ้าเห็นข้อความ แปลว่าพร้อม</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · เตรียมโปรเจกต์" data-title="ติดตั้ง langchain-openai">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 4 · Terminal</p>
+ <h2 class="st">โปรแกรมตอนนี้ยัง "ไม่ฉลาด" ต้องติดตั้ง langchain-openai เพื่อเรียกใช้ GPT</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">PS C:\pharm-langchain&gt;</span> pip install langchain-openai
+<span class="o">Collecting langchain-openai
+  Downloading langchain_openai-0.3.12-py3-none-any.whl
+Collecting openai&lt;2.0.0,&gt;=1.68.2
+Collecting tiktoken&lt;1,&gt;=0.7
+...</span>
+<span class="hi">Successfully installed langchain-openai-0.3.12 openai-1.70.0 tiktoken-0.9.0 ...</span>
+
+<span class="ps">PS C:\pharm-langchain&gt;</span> pip list
+<span class="o">...
+langchain                0.3.22
+langchain-core           0.3.49</span>
+<span class="hi">langchain-openai         0.3.12   ◀ ตัวใหม่</span>
+<span class="o">openai                   1.70.0</span></pre></div>
+  <div>
+   <div class="code"><div class="bar"><span>คำสั่งติดตั้ง</span><button class="cp">คัดลอก</button></div><pre>pip install langchain-openai</pre></div>
+   <ul class="tick">
+    <li>ชื่อ package ใช้ <b>ขีดกลาง</b> <code class="i">langchain-openai</code></li>
+    <li>ตอน import ในโค้ดใช้ <b>ขีดล่าง</b> <code class="i">langchain_openai</code></li>
+    <li>pip จะติดตั้ง <code class="i">openai</code> และ <code class="i">tiktoken</code> (ตัวนับ token) มาให้ด้วย</li>
+    <li>บน Mac ใช้ <code class="i">pip3</code></li>
+   </ul>
+   <p class="small">เลขเวอร์ชันในจอเป็นตัวอย่าง ณ ธันวาคม 2569</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<!-- ===== Part 3 ===== -->
+<section class="slide divider" data-group="3 · สร้างโมเดล" data-key="p3" data-title="ช่วงที่ 3 สร้างโมเดลด้วย ChatOpenAI">
+<div class="wrap">
+ <div>
+  <div class="num">3</div>
+  <h2>สร้างโมเดลด้วย ChatOpenAI</h2>
+  <p class="one">import คลาส สร้างตัวแปร llm ลองรันจนเจอ error แล้วแก้ด้วย api_key</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">from … import</span><span class="chip">llm = ChatOpenAI()</span><span class="chip">OpenAIError</span><span class="chip">api_key=</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="3 · สร้างโมเดล" data-title="import และสร้างตัวแปร llm">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 5 · VS Code</p>
+ <h2 class="st">นำเข้า ChatOpenAI แล้วสร้างโมเดลเก็บไว้ในตัวแปรชื่อ llm</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">main.py — pharm-langchain</span></div>
+   <div class="vsc">
+    <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div class="on">&nbsp;&nbsp;main.py</div></div>
+    <div class="ed"><span class="ln">1</span><span class="k">from</span> langchain_openai <span class="k">import</span> <span class="f">ChatOpenAI</span>
+<span class="ln">2</span>
+<span class="ln">3</span><span class="c"># สร้างโมเดล</span>
+<span class="ln">4</span>llm = <span class="f">ChatOpenAI</span>()
+<span class="ln">5</span>
+<span class="ln">6</span><span class="k">print</span>(llm)</div>
+   </div>
+  </div>
+  <div>
+   <table class="tbl stack">
+    <thead><tr><th>บรรทัด</th><th>ความหมาย</th></tr></thead>
+    <tbody>
+     <tr><td>1</td><td>หยิบคลาส <code class="i">ChatOpenAI</code> มาจาก package ที่ติดตั้ง</td></tr>
+     <tr><td>3</td><td><b>comment</b> ขึ้นต้นด้วย <code class="i">#</code> เป็นโน้ตให้คนอ่าน โปรแกรมข้ามไป</td></tr>
+     <tr><td>4</td><td>สร้างโมเดลเก็บในตัวแปร <code class="i">llm</code> (ชื่ออะไรก็ได้)</td></tr>
+     <tr><td>6</td><td>พิมพ์ดูหน้าตาของโมเดลที่สร้าง</td></tr>
+    </tbody>
+   </table>
+   <div class="callout info"><b class="t">{{i:bulb}} คลาส กับ object</b><b>คลาส</b> <span class="en">(class)</span> คือแม่แบบ เหมือนแบบฟอร์มใบสั่งยาเปล่า ส่วน <b>object</b> คือใบที่กรอกแล้วหนึ่งใบ ซึ่งก็คือ <code class="i">llm</code></div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · สร้างโมเดล" data-title="รันครั้งแรก: เจอ error">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 6 · กดรันแล้วอ่าน error</p>
+ <h2 class="st">รันแล้วเจอ error เพราะเรายังไม่ได้ยืนยันตัวตนกับ OpenAI</h2>
+ <div class="rule"></div>
+ <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">PS C:\pharm-langchain&gt;</span> python main.py
+<span class="o">Traceback (most recent call last):
+  File "C:\pharm-langchain\main.py", line 4, in &lt;module&gt;
+    llm = ChatOpenAI()
+  ...</span>
+<span class="hi">openai.OpenAIError: The api_key client option must be set either by passing api_key
+to the client or by setting the OPENAI_API_KEY environment variable</span></pre></div>
+ <div class="g2">
+  <div class="card"><div class="ic r">{{i:search}}</div><h4>อ่าน error ให้เป็น</h4><p>ดูบรรทัด<b>ล่างสุด</b>ก่อนเสมอ ตรงนั้นบอกสาเหตุ ส่วนบรรทัดบนบอกว่าพังที่ไฟล์ไหน บรรทัดที่เท่าไร</p></div>
+  <div class="card"><div class="ic y">{{i:key}}</div><h4>error นี้แปลว่า</h4><p>"ยังไม่ได้ใส่ api_key" มี 2 ทางแก้: ใส่ในโค้ดตรง ๆ (บทนี้) หรือตั้ง environment variable (EP04)</p></div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>เหมือนเภสัชกรไปขอเบิกยาเสพติดจากคลังโดยไม่แสดงบัตร คลังไม่จ่ายให้ ไม่ใช่เพราะระบบเสีย แต่เพราะยังไม่รู้ว่าเราเป็นใคร</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · สร้างโมเดล" data-title="ใส่ api_key แล้วรันใหม่">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 7 · แก้ด้วย api_key</p>
+ <h2 class="st">วาง key ลงในพารามิเตอร์ api_key ในเครื่องหมายคำพูด แล้วรันใหม่ได้ทันที</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">main.py</span></div>
+   <div class="vsc" style="grid-template-columns:1fr">
+    <div class="ed"><span class="ln">1</span><span class="k">from</span> langchain_openai <span class="k">import</span> <span class="f">ChatOpenAI</span>
+<span class="ln">2</span>
+<span class="ln">3</span><span class="c"># สร้างโมเดล</span>
+<span class="ln">4</span>llm = <span class="f">ChatOpenAI</span>(api_key=<span class="s">"sk-proj-...Qx7a"</span>)
+<span class="ln">5</span>
+<span class="ln">6</span><span class="k">print</span>(llm)</div>
+   </div>
+  </div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">client=&lt;openai.resources.chat.completions.
+Completions object at 0x0000021F...&gt;
+async_client=&lt;...AsyncCompletions object ...&gt;
+root_client=&lt;openai.OpenAI object at ...&gt;
+model_kwargs={}</span>
+<span class="hi">openai_api_key=SecretStr('**********')</span></pre></div>
+ </div>
+ <ul class="tick g">
+  <li>ไม่มี error = สร้างโมเดลสำเร็จ ตอนนี้โปรเจกต์ของเรามีโมเดล AI พร้อมให้บริการแล้ว</li>
+  <li>LangChain ซ่อน key เป็น <code class="i">'**********'</code> ตอนพิมพ์ออกจอ แต่ในไฟล์โค้ดยังเห็นเต็ม ๆ</li>
+ </ul>
+ <div class="callout"><b class="t">{{i:warn}} ชั่วคราวเท่านั้น</b>การวาง key ในโค้ดตรง ๆ ใช้แค่ฝึกบนเครื่องตัวเอง ปัญหาของวิธีนี้เราจะคุยท้ายบท และแก้ถาวรใน EP04</div>
+</div>
+</section>
+
+<!-- ===== Part 4 ===== -->
+<section class="slide divider" data-group="4 · ส่งคำถามด้วย invoke" data-key="p4" data-title="ช่วงที่ 4 ส่งคำถามด้วย invoke">
+<div class="wrap">
+ <div>
+  <div class="num">4</div>
+  <h2>ส่งคำถามด้วย invoke</h2>
+  <p class="one">ถามคำถามแรก อ่านโครงสร้างคำตอบ นับ token และดึงเฉพาะเนื้อหาด้วย .content</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">llm.invoke()</span><span class="chip">AIMessage</span><span class="chip">response_metadata</span><span class="chip">usage_metadata</span><span class="chip">.content</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="4 · ส่งคำถามด้วย invoke" data-title="invoke คืออะไร">
+<div class="wrap">
+ <p class="eyebrow">คำสั่งเรียกใช้โมเดล</p>
+ <h2 class="st">invoke คือคำสั่งมาตรฐานเดียวของ LangChain สำหรับ "เรียกใช้งาน" โมเดล</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>เตรียม prompt</h4><p>คำถามหรือคำสั่งเป็นข้อความ</p></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>เรียกใช้โมเดล</h4><p>ใส่ prompt ในวงเล็บ</p><kbd>llm.invoke("...")</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">3</span><h4>รอโมเดลตอบ</h4><p>ส่งผ่านอินเทอร์เน็ตไป OpenAI</p></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>เก็บผลลัพธ์</h4><p>ลงตัวแปร</p><kbd>response = …</kbd></div>
+ </div>
+ <div class="branch">
+  <div class="bad">
+   <h4>{{i:clock}} LangChain รุ่นเก่า (0.1 / 0.2)</h4>
+   <ul class="tick">
+    <li>มีหลายคำสั่ง เช่น <code class="i">run</code>, <code class="i">predict</code></li>
+    <li>โปรเจกต์เก่ายังเห็นได้ แต่ไม่แนะนำในงานใหม่</li>
+   </ul>
+  </div>
+  <div class="good">
+   <h4>{{i:check}} LangChain 0.3 ขึ้นไป</h4>
+   <ul class="tick g">
+    <li>ใช้ <code class="i">invoke</code> เป็นมาตรฐานเดียวทุกที่</li>
+    <li>รับได้ทั้งข้อความ (string) และ dictionary ซึ่งจะใช้กับ prompt template ใน EP06</li>
+   </ul>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ส่งคำถามด้วย invoke" data-title="ถามคำถามแรก: LASA">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 8 · เขียนคำถามแรก</p>
+ <h2 class="st">ส่งคำถามที่มีคำตอบตายตัวก่อน เช่น ความหมายของ LASA แล้วเก็บผลใน response</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">main.py — pharm-langchain</span></div>
+   <div class="vsc">
+    <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div class="on">&nbsp;&nbsp;main.py</div></div>
+    <div class="ed"><span class="ln">1</span><span class="k">from</span> langchain_openai <span class="k">import</span> <span class="f">ChatOpenAI</span>
+<span class="ln">2</span>
+<span class="ln">3</span><span class="c"># สร้างโมเดล</span>
+<span class="ln">4</span>llm = <span class="f">ChatOpenAI</span>(api_key=<span class="s">"sk-proj-...Qx7a"</span>)
+<span class="ln">5</span>
+<span class="ln">6</span><span class="c"># เรียกใช้งานโมเดล</span>
+<span class="ln">7</span>response = llm.<span class="f">invoke</span>(<span class="s">"LASA ในงานเภสัชกรรม</span>
+<span class="ln"> </span><span class="s">  ย่อมาจากอะไร ยกตัวอย่างยา 2 คู่"</span>)
+<span class="ln">8</span>
+<span class="ln">9</span><span class="k">print</span>(response)</div>
+   </div>
+  </div>
+  <div>
+   <div class="code"><div class="bar"><span>บรรทัด 6–9 (พิมพ์ต่อจากเดิม)</span><button class="cp">คัดลอก</button></div><pre><span class="c"># เรียกใช้งานโมเดล</span>
+response = llm.<span class="f">invoke</span>(<span class="s">"LASA ในงานเภสัชกรรมย่อมาจากอะไร ยกตัวอย่างยา 2 คู่"</span>)
+
+<span class="f">print</span>(response)</pre></div>
+   <p class="small">ในจอ VS Code ตัดบรรทัดให้อ่านง่าย ตอนพิมพ์จริงให้ข้อความอยู่ในเครื่องหมายคำพูดคู่เดียวบรรทัดเดียว</p>
+   <div class="callout"><b class="t">{{i:globe}} ข้อมูลออกนอกเครื่องตรงบรรทัดนี้</b>ทุกข้อความใน <code class="i">invoke()</code> ถูกส่งไปเซิร์ฟเวอร์ OpenAI ห้ามใส่ชื่อ HN หรือข้อมูลระบุตัวผู้ป่วย</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ส่งคำถามด้วย invoke" data-title="ผลลัพธ์เต็มของ print(response)">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 9 · ดูผลลัพธ์ทั้งหมด</p>
+ <h2 class="st">print(response) ได้ข้อมูลมากกว่าคำตอบ มีทั้งเนื้อหา ข้อมูลจาก API และจำนวน token</h2>
+ <div class="rule"></div>
+ <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="hi">content='LASA ย่อมาจาก Look-Alike Sound-Alike คือยาที่มีชื่อพ้องหรือรูปลักษณ์คล้ายกัน
+ซึ่งเสี่ยงต่อการจ่ายยาผิด ตัวอย่างเช่น 1) Hydroxyzine กับ Hydralazine
+2) Losec (omeprazole) กับ Lasix (furosemide) ...'</span>
+<span class="o">additional_kwargs={'refusal': None}</span>
+<span class="ps">response_metadata={'token_usage': {'completion_tokens': 205, 'prompt_tokens': 32,
+  'total_tokens': 237, ...}, 'model_name': 'gpt-3.5-turbo-0125',
+  'system_fingerprint': None, 'finish_reason': 'stop', 'logprobs': None}</span>
+<span class="o">id='run-6c1f2b8e-...'</span>
+<span class="ps">usage_metadata={'input_tokens': 32, 'output_tokens': 205, 'total_tokens': 237, ...}</span></pre></div>
+ <div class="g3">
+  <div class="card"><h4><span class="pin">1</span><code class="i">content</code></h4><p>เนื้อหาคำตอบที่เราต้องการจริง ๆ (สีเหลือง)</p></div>
+  <div class="card"><h4><span class="pin">2</span><code class="i">response_metadata</code></h4><p>รายละเอียดที่ OpenAI ส่งมา รวมชื่อรุ่นโมเดล (สีเขียวบน)</p></div>
+  <div class="card"><h4><span class="pin">3</span><code class="i">usage_metadata</code></h4><p>สรุปการใช้ token ที่ LangChain จัดให้ (สีเขียวล่าง)</p></div>
+ </div>
+ <p class="small">คำตอบและตัวเลขเป็นตัวอย่าง ของจริงจะต่างไปทุกครั้งที่รัน และต้องให้เภสัชกรตรวจความถูกต้องเสมอ</p>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ส่งคำถามด้วย invoke" data-title="กายวิภาคของ AIMessage">
+<div class="wrap">
+ <p class="eyebrow">ชำแหละคำตอบ</p>
+ <h2 class="st">ตัวแปร response คือ AIMessage ซึ่งมีช่องข้อมูลหลัก 5 ช่อง</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <table class="tbl stack">
+   <thead><tr><th>ช่องข้อมูล</th><th>เก็บอะไร</th><th>ใช้ทำอะไร</th></tr></thead>
+   <tbody>
+    <tr><td><code class="i">content</code></td><td>ข้อความคำตอบ (string)</td><td>นำไปแสดงผู้ใช้ / ใช้ต่อ</td></tr>
+    <tr><td><code class="i">additional_kwargs</code></td><td>ข้อมูลเสริม เช่น การปฏิเสธตอบ</td><td>ส่วนใหญ่ยังไม่ต้องใช้</td></tr>
+    <tr><td><code class="i">response_metadata</code></td><td>ข้อมูลดิบจาก API: token, model_name, finish_reason</td><td>ตรวจเชิงลึก ว่ารุ่นไหนตอบ</td></tr>
+    <tr><td><code class="i">id</code></td><td>รหัสของการเรียกครั้งนี้</td><td>ติดตามย้อนหลัง</td></tr>
+    <tr><td><code class="i">usage_metadata</code></td><td>input / output / total tokens</td><td>ดูภาพรวมค่าใช้จ่าย</td></tr>
+   </tbody>
+  </table>
+  <div class="card">
+   <div class="ic g">{{i:clipboard}}</div>
+   <h4>เปรียบเทียบ</h4>
+   <p>AIMessage เหมือน <b>ใบรายงานผลแล็บ</b> ค่าที่แพทย์ต้องการคือผลตรวจ (content) แต่ใบเดียวกันยังมีชื่อเครื่องตรวจ เวลา และเลขที่ใบ (metadata) ไว้ตรวจสอบย้อนหลัง</p>
+   <p class="small" style="margin-top:8px">รูปแบบข้อมูลเป็น <b>dictionary</b> คือคู่ "ชื่อ: ค่า" ในวงเล็บปีกกา ถ้ามองจากฝั่ง API จะเรียกว่า JSON</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ส่งคำถามด้วย invoke" data-title="token คืออะไร นับอย่างไร">
+<div class="wrap">
+ <p class="eyebrow">หน่วยคิดเงิน</p>
+ <h2 class="st">ค่าบริการคิดจาก token ขาเข้า (คำถาม) บวก token ขาออก (คำตอบ)</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 220" role="img" aria-label="prompt tokens 32 บวก completion tokens 205 เท่ากับ total tokens 237">
+  <rect x="20" y="40" width="270" height="130" rx="16" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="155" y="82" text-anchor="middle" font-size="18" font-weight="700" style="fill:#1D2D5F">คำถามของเรา</text>
+  <text x="155" y="122" text-anchor="middle" font-size="34" font-weight="800" style="fill:#1D2D5F">32</text>
+  <text x="155" y="152" text-anchor="middle" font-size="14" style="fill:#1D2D5F">prompt_tokens · input_tokens</text>
+  <text x="335" y="118" text-anchor="middle" font-size="40" font-weight="800" style="fill:#C8102E">+</text>
+  <rect x="380" y="40" width="270" height="130" rx="16" fill="#FBEFEF" stroke="#C8102E" stroke-width="2"/>
+  <text x="515" y="82" text-anchor="middle" font-size="18" font-weight="700" style="fill:#C8102E">คำตอบของโมเดล</text>
+  <text x="515" y="122" text-anchor="middle" font-size="34" font-weight="800" style="fill:#C8102E">205</text>
+  <text x="515" y="152" text-anchor="middle" font-size="14" style="fill:#C8102E">completion_tokens · output_tokens</text>
+  <text x="695" y="118" text-anchor="middle" font-size="40" font-weight="800" style="fill:#C8102E">=</text>
+  <rect x="740" y="40" width="240" height="130" rx="16" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="860" y="82" text-anchor="middle" font-size="18" font-weight="700" style="fill:#006838">รวมทั้งหมด</text>
+  <text x="860" y="122" text-anchor="middle" font-size="34" font-weight="800" style="fill:#006838">237</text>
+  <text x="860" y="152" text-anchor="middle" font-size="14" style="fill:#006838">total_tokens</text>
+ </svg>
+ <div class="branch">
+  <div class="good" style="border-color:var(--line);background:var(--paper)">
+   <h4>{{i:db}} response_metadata</h4>
+   <p>มาจาก <b>API ของ OpenAI</b> โดยตรง ใช้ชื่อ prompt / completion tokens ดูข้อมูลเชิงลึก</p>
+  </div>
+  <div class="good">
+   <h4>{{i:layers}} usage_metadata</h4>
+   <p><b>LangChain</b> สรุปให้ ใช้ชื่อ input / output tokens ค่าตรงกัน ใช้ดูภาพรวม และใช้ชื่อเดียวกันทุกค่าย</p>
+  </div>
+ </div>
+ <p class="small" style="margin-top:8px"><b>token</b> คือหน่วยย่อยของข้อความที่โมเดลนับ ภาษาไทยมักใช้ token มากกว่าภาษาอังกฤษในความยาวเท่ากัน</p>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ส่งคำถามด้วย invoke" data-title="ดึงเฉพาะคำตอบด้วย .content">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 10 · กรองเฉพาะเนื้อหา</p>
+ <h2 class="st">เติม .content ต่อท้าย response เพื่อได้เฉพาะข้อความคำตอบ ไม่มี metadata ปน</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">main.py</span></div>
+   <div class="vsc" style="grid-template-columns:1fr">
+    <div class="ed"><span class="ln">6</span><span class="c"># เรียกใช้งานโมเดล</span>
+<span class="ln">7</span>response = llm.<span class="f">invoke</span>(<span class="s">"LASA ใน...</span>
+<span class="ln"> </span><span class="s">  ...ยกตัวอย่างยา 2 คู่"</span>)
+<span class="ln">8</span>
+<span class="ln">9</span><span class="k">print</span>(response<span class="f">.content</span>)</div>
+   </div>
+  </div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="hi">LASA ย่อมาจาก Look-Alike Sound-Alike
+หมายถึงยาที่ชื่อพ้องหรือหน้าตาคล้ายกัน
+เสี่ยงต่อการหยิบหรือจ่ายยาผิด
+
+ตัวอย่าง:
+1. Hydroxyzine กับ Hydralazine
+2. Losec (omeprazole) กับ Lasix (furosemide)
+
+ควรใช้ Tall Man lettering และ
+แยกตำแหน่งจัดเก็บ</span></pre></div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:check}} ข้อความล้วน นำไปใช้ต่อได้ทันที</b><code class="i">response.content</code> เป็น string ธรรมดา จะบันทึกลงไฟล์ ส่งเข้าแชต หรือส่งต่อให้ขั้นตอนถัดไปก็ได้</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ส่งคำถามด้วย invoke" data-title="prompt ที่ดีใน invoke">
+<div class="wrap">
+ <p class="eyebrow">ฝึกเขียน prompt ในโค้ด</p>
+ <h2 class="st">ข้อความใน invoke คือ prompt ใส่บริบท งาน และรูปแบบ แล้วคำตอบจะใช้ได้จริงขึ้น</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context บริบท</span><span><i style="background:#ffd479"></i>Task งานที่สั่ง</span><span><i style="background:#b6f09c"></i>Format รูปแบบคำตอบ</span></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">แบบอ่อน</b></p>
+   <div class="prompt"><div class="bar"><span>prompt แบบอ่อน</span><button class="cp">คัดลอก</button></div><pre>อธิบายยา Amoxicillin</pre></div>
+   <p class="small">ได้คำตอบแบบตำรา ยาว ศัพท์เทคนิคเยอะ ไม่เหมาะยื่นให้ผู้ป่วย</p>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แบบมีโครง</b></p>
+   <div class="prompt"><div class="bar"><span>prompt ร่างคำแนะนำผู้ป่วย</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">คุณเป็นเภสัชกรห้องยาผู้ป่วยนอก ผู้ป่วยผู้ใหญ่ได้รับ Amoxicillin 500 mg วันละ 3 ครั้ง นาน 7 วัน</span>
+<span class="tsk">เขียนคำแนะนำการใช้ยาสำหรับผู้ป่วย เน้นการกินให้ครบ อาการแพ้ที่ต้องหยุดยา และผลข้างเคียงที่พบบ่อย</span>
+<span class="fmt">ภาษาง่าย ไม่เกิน 5 ข้อ ข้อละ 1 บรรทัด</span></pre></div>
+  </div>
+ </div>
+ <div class="code"><div class="bar"><span>ใส่ prompt ยาวใน invoke ด้วยตัวแปร</span><button class="cp">คัดลอก</button></div><pre>prompt = <span class="s">"""คุณเป็นเภสัชกรห้องยาผู้ป่วยนอก ผู้ป่วยผู้ใหญ่ได้รับ Amoxicillin 500 mg วันละ 3 ครั้ง นาน 7 วัน
+เขียนคำแนะนำการใช้ยาสำหรับผู้ป่วย เน้นการกินให้ครบ อาการแพ้ที่ต้องหยุดยา และผลข้างเคียงที่พบบ่อย
+ภาษาง่าย ไม่เกิน 5 ข้อ ข้อละ 1 บรรทัด"""</span>
+response = llm.<span class="f">invoke</span>(prompt)
+<span class="f">print</span>(response.content)</pre></div>
+ <p class="small"><b>เสริม:</b> เครื่องหมายคำพูดสามตัว <code class="i">"""</code> ใช้เขียนข้อความหลายบรรทัดใน Python</p>
+</div>
+</section>
+
+<!-- ===== Part 5 ===== -->
+<section class="slide divider" data-group="5 · เลือกรุ่นโมเดล" data-key="p5" data-title="ช่วงที่ 5 เลือกรุ่นโมเดล">
+<div class="wrap">
+ <div>
+  <div class="num">5</div>
+  <h2>เลือกรุ่นโมเดล</h2>
+  <p class="one">ระบุรุ่นด้วย model= เทียบคำตอบหลายรุ่น และเข้าใจว่าทำไมข้อมูลของโมเดลจึง "เก่า"</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">model="gpt-4o"</span><span class="chip">model_name</span><span class="chip">knowledge cutoff</span><span class="chip">ราคา กับ ความสามารถ</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="5 · เลือกรุ่นโมเดล" data-title="ระบุรุ่นด้วย model=">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 11 · เปลี่ยนรุ่นโมเดล</p>
+ <h2 class="st">เพิ่มพารามิเตอร์ model="gpt-4o" คั่นด้วยจุลภาค แล้วตรวจ model_name ในผลลัพธ์</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">main.py</span></div>
+   <div class="vsc" style="grid-template-columns:1fr">
+    <div class="ed"><span class="ln">3</span><span class="c"># สร้างโมเดล</span>
+<span class="ln">4</span>llm = <span class="f">ChatOpenAI</span>(
+<span class="ln">5</span>    model=<span class="s">"gpt-4o"</span>,
+<span class="ln">6</span>    api_key=<span class="s">"sk-proj-...Qx7a"</span>
+<span class="ln">7</span>)
+<span class="ln">8</span>
+<span class="ln">9</span><span class="c"># เรียกใช้งานโมเดล</span>
+<span class="ln">10</span>response = llm.<span class="f">invoke</span>(<span class="s">"LASA ใน...</span>
+<span class="ln"> </span><span class="s">  ...ยกตัวอย่างยา 2 คู่"</span>)
+<span class="ln">11</span><span class="k">print</span>(response)</div>
+   </div>
+  </div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">content='LASA (Look-Alike Sound-Alike)
+คือยาที่ชื่อหรือรูปลักษณ์คล้ายกัน...'
+response_metadata={'token_usage':
+ {'completion_tokens': 188,
+  'prompt_tokens': 32,
+  'total_tokens': 220, ...},</span>
+<span class="hi"> 'model_name': 'gpt-4o-2024-08-06',</span>
+<span class="o"> 'finish_reason': 'stop', ...}</span></pre></div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:target}} ทำไมต้องระบุ model ทุกครั้ง</b>รอบก่อนเราไม่ได้ระบุ ผลจึงได้ <code class="i">gpt-3.5-turbo-0125</code> ซึ่งเป็นรุ่นเริ่มต้นของ langchain-openai 0.3.x ราคาถูกแต่ความรู้เก่า ระบุเองจะรู้แน่ว่าคำตอบมาจากรุ่นไหน ส่วนเลขท้ายอย่าง <code class="i">2024-08-06</code> คือรุ่นย่อย (snapshot) ชื่อรุ่นและค่าเริ่มต้น ณ ธันวาคม 2569</div>
+</div>
+</section>
+
+<section class="slide" data-group="5 · เลือกรุ่นโมเดล" data-title="ถามคำถามที่คำตอบเปลี่ยนตามเวลา">
+<div class="wrap">
+ <p class="eyebrow">ทดลองเทียบรุ่น</p>
+ <h2 class="st">ถามคำถามที่คำตอบเปลี่ยนตามเวลา แล้วรันซ้ำโดยเปลี่ยนเฉพาะ model</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>main.py · เปลี่ยนแค่ model แล้วรันทีละรุ่น</span><button class="cp">คัดลอก</button></div><pre>llm = <span class="f">ChatOpenAI</span>(
+    model=<span class="s">"gpt-4o-mini"</span>,   <span class="c"># ลองสลับ: gpt-3.5-turbo / gpt-4o</span>
+    api_key=<span class="s">"sk-proj-...ใส่คีย์ของเรา..."</span>
+)
+
+response = llm.<span class="f">invoke</span>(<span class="s">"บัญชียาหลักแห่งชาติของไทยฉบับล่าสุดเป็นฉบับปีใด"</span>)
+<span class="f">print</span>(response.content)</pre></div>
+   <div class="loop">{{i:refresh}} แก้ชื่อรุ่น → กดรัน → จดคำตอบและ model_name → วนจนครบทุกรุ่น</div>
+  </div>
+  <div class="card">
+   <div class="ic y">{{i:clock}}</div>
+   <h4>ทำไมเลือกคำถามนี้</h4>
+   <p>คำถามแบบ "LASA ย่อมาจากอะไร" ทุกรุ่นตอบตรงกัน แต่ข้อมูลที่<b>มีการปรับปรุงตามเวลา</b> เช่น บัญชียาหลัก ประกาศ อย. หรือแนวทางเวชปฏิบัติ จะเห็นความต่างของแต่ละรุ่นชัดเจน</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="5 · เลือกรุ่นโมเดล" data-title="เทียบคำตอบ 3 รุ่น">
+<div class="wrap">
+ <p class="eyebrow">ผลการทดลองจำลอง · ปี พ.ศ. ในคำตอบเป็นตัวอย่างประกอบ ไม่ใช่ข้อเท็จจริงเรื่องบัญชียา</p>
+ <h2 class="st">แต่ละรุ่นถูกฝึกด้วยข้อมูลถึงคนละช่วงเวลา จึงตอบคำถามเดียวกันไม่เหมือนกัน</h2>
+ <div class="rule"></div>
+ <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal · รัน 3 ครั้ง</span></div><pre><span class="ps">[gpt-3.5-turbo]</span> <span class="o">บัญชียาหลักแห่งชาติฉบับล่าสุดคือฉบับปี พ.ศ. 2561 ...</span>
+<span class="ps">[gpt-4o-mini]</span>   <span class="o">ตามข้อมูลที่ฉันมี ฉบับล่าสุดคือ พ.ศ. 2565 ...</span>
+<span class="ps">[gpt-4o]</span>        <span class="hi">ข้อมูลของฉันสิ้นสุดเดือนตุลาคม 2023 ฉบับล่าสุดที่ทราบคือ พ.ศ. 2565
+                แนะนำให้ตรวจสอบกับเว็บไซต์ทางการ เนื่องจากอาจมีการปรับปรุงเพิ่มเติม</span></pre></div>
+ <table class="tbl stack">
+  <thead><tr><th>รุ่น</th><th>จุดเด่น</th><th>ข้อควรระวัง</th></tr></thead>
+  <tbody>
+   <tr><td><code class="i">gpt-3.5-turbo</code></td><td>ถูกที่สุด เร็ว</td><td>ความรู้เก่ามาก อาจตอบมั่นใจแต่ล้าสมัย</td></tr>
+   <tr><td><code class="i">gpt-4o-mini</code></td><td>ถูก เหมาะใช้ฝึก</td><td>งานซับซ้อนอาจพลาด</td></tr>
+   <tr><td><code class="i">gpt-4o</code></td><td>ฉลาดกว่า บอกช่วงข้อมูลของตัวเอง</td><td>ราคาสูงกว่าหลายเท่า</td></tr>
+  </tbody>
+ </table>
+ <p class="small">คำตอบในจอเป็นตัวอย่างเพื่อการสอน ของจริงขึ้นกับรุ่นและวันที่รัน รุ่นทดลองบางตัว เช่น gpt-4.5-preview อาจถูกยกเลิกแล้ว ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<section class="slide" data-group="5 · เลือกรุ่นโมเดล" data-title="ความรู้ของโมเดลมีวันหมดอายุ">
+<div class="wrap">
+ <p class="eyebrow">knowledge cutoff</p>
+ <h2 class="st">ความรู้ของโมเดลหยุดอยู่ที่วันที่ถูกฝึก เหมือนตำราที่พิมพ์แล้วไม่อัปเดตเอง</h2>
+ <div class="rule"></div>
+ <div class="g3">
+  <div class="card big"><div class="ic r">{{i:book}}</div><h4>knowledge cutoff</h4><p>วันสุดท้ายของข้อมูลที่ใช้ฝึกโมเดล หลังวันนั้นโมเดลไม่รู้อะไรเลย</p><p class="small" style="margin-top:8px">เหมือนหยิบ Drug Information Handbook ฉบับปีก่อนมาเปิด</p></div>
+  <div class="card big"><div class="ic y">{{i:warn}}</div><h4>ตอบผิดแบบมั่นใจ</h4><p>รุ่นเก่ามักไม่บอกว่าข้อมูลอาจล้าสมัย เราต้องตรวจกับแหล่งทางการเสมอ</p><p class="small" style="margin-top:8px">ข้อมูลยาที่เปลี่ยนบ่อย: บัญชียา, safety alert, ราคากลาง</p></div>
+  <div class="card big"><div class="ic g">{{i:search}}</div><h4>ทางแก้ในหลักสูตร</h4><p>ให้โมเดลค้นเว็บ (EP09) หรือตอบจากเอกสารของเรา (EP10–EP14)</p><p class="small" style="margin-top:8px">ไม่ต้องพึ่งความจำของโมเดลอย่างเดียว</p></div>
+ </div>
+ <div class="branch" style="margin-top:12px">
+  <div class="bad"><h4>{{i:money}} เลือกรุ่นแรงสุดเสมอ</h4><p>ค่าใช้จ่ายพุ่ง ทั้งที่งานง่าย ๆ อย่างแปลศัพท์หรือจัดรูปแบบไม่ต้องใช้</p></div>
+  <div class="good"><h4>{{i:target}} เลือกให้พอดีงาน</h4><p>ฝึกและงานง่ายใช้รุ่นเล็ก งานที่ต้องคิดซับซ้อนค่อยใช้รุ่นใหญ่ แล้วดู Usage ทุกเดือน</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="5 · เลือกรุ่นโมเดล" data-title="ปัญหา: API key ฝังในโค้ด">
+<div class="wrap">
+ <p class="eyebrow">ปัญหาที่ตามมา</p>
+ <h2 class="st">โค้ดของเราตอนนี้ฝัง API key ไว้ ใครได้ไฟล์ไปก็ใช้เงินในบัญชีเราได้ทันที</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">main.py · ส่งให้เพื่อนในหน่วยงาน</span></div>
+   <div class="vsc" style="grid-template-columns:1fr">
+    <div class="ed"><span class="ln">4</span>llm = <span class="f">ChatOpenAI</span>(
+<span class="ln">5</span>    model=<span class="s">"gpt-4o"</span>,
+<span class="ln">6</span>    api_key=<span class="ring" style="color:#ffd479">"sk-proj-8Fh2...Qx7a"</span>  <span class="c">◀ คีย์จริงของเรา</span>
+<span class="ln">7</span>)</div>
+   </div>
+  </div>
+  <div>
+   <ul class="tick">
+    <li>แชร์ไฟล์ให้เพื่อน = แชร์คีย์ไปด้วย</li>
+    <li>อัปโหลดขึ้น GitHub สาธารณะ = มีคนเก็บคีย์ไปใช้ภายในไม่กี่นาที</li>
+    <li>คนอื่นใช้โมเดลได้โดยเราเป็นคนจ่าย</li>
+   </ul>
+   <div class="callout info"><b class="t">{{i:lock}} บทถัดไปแก้ได้</b>EP04 เราจะเก็บคีย์ไว้ใน <b>environment variable</b> (ตัวแปรสภาพแวดล้อม) แยกจากโค้ด โค้ดจึงไม่ต้องมี api_key ให้เห็นอีก</div>
+   <div class="callout"><b class="t">{{i:warn}} ถ้าเผลอแชร์ไปแล้ว</b>เข้า platform.openai.com → API keys → ลบคีย์นั้นทันที แล้วสร้างคีย์ใหม่</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ปัญหาที่พบบ่อยและวิธีแก้">
+<div class="wrap">
+ <p class="eyebrow">แก้ปัญหา</p>
+ <h2 class="st">error ที่เจอบ่อยในบทนี้ และวิธีแก้</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>อาการที่เห็น</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+  <tbody>
+   <tr><td><code class="i">ModuleNotFoundError: No module named 'langchain_openai'</code></td><td>ยังไม่ได้ติดตั้ง หรือติดตั้งคนละ Python</td><td><code class="i">pip install langchain-openai</code> แล้วตรวจ Interpreter ใน VS Code</td></tr>
+   <tr><td><code class="i">The api_key client option must be set…</code></td><td>ไม่ได้ใส่ api_key</td><td>ใส่ <code class="i">api_key="sk-..."</code> ใน ChatOpenAI</td></tr>
+   <tr><td><code class="i">AuthenticationError … 401 Incorrect API key</code></td><td>คีย์ผิด มีช่องว่างเกิน หรือคีย์ถูกลบ</td><td>คัดลอกใหม่ทั้งชุด ตรวจว่าไม่มีช่องว่างหน้า-หลัง</td></tr>
+   <tr><td><code class="i">RateLimitError … 429 insufficient_quota</code></td><td>ยังไม่ผูกช่องทางชำระเงิน หรือเครดิตหมด</td><td>ตรวจหน้า Billing → Payment methods</td></tr>
+   <tr><td><code class="i">NotFoundError … 404 model does not exist</code></td><td>พิมพ์ชื่อรุ่นผิด หรือรุ่นถูกยกเลิก</td><td>ตรวจชื่อรุ่นในหน้า Models ของ OpenAI</td></tr>
+   <tr><td><code class="i">SyntaxError</code> ที่บรรทัด invoke</td><td>ลืมปิดเครื่องหมายคำพูดหรือวงเล็บ</td><td>นับคู่ <code class="i">" "</code> และ <code class="i">( )</code> ให้ครบ</td></tr>
+  </tbody>
+ </table>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="สรุป EP03 และการบ้าน">
+<div class="wrap">
+ <p class="eyebrow">สรุปบทนี้</p>
+ <h2 class="st">สูตรของบทนี้: ติดตั้ง → สร้างโมเดล → invoke → อ่าน .content</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>ติดตั้ง</h4><kbd>pip install langchain-openai</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>สร้างโมเดล</h4><kbd>ChatOpenAI(model, api_key)</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>ส่งคำถาม</h4><kbd>llm.invoke(prompt)</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>อ่านคำตอบ</h4><kbd>response.content</kbd></div>
+ </div>
+ <div class="g2">
+  <div class="hw"><b class="t">การบ้าน EP03</b>
+   <ol class="steps">
+    <li>เขียน main.py ที่ถามเรื่อง LASA ให้รันได้ และพิมพ์เฉพาะ <code class="i">.content</code></li>
+    <li>ใช้ prompt ร่างคำแนะนำการใช้ยา 1 ตัวที่จ่ายบ่อยในหน่วยงาน เทียบผล gpt-4o-mini กับ gpt-4o</li>
+    <li>ถามเรื่องยา high-alert เป็นภาษาไทยและอังกฤษ เทียบ <code class="i">usage_metadata</code> ว่าภาษาไหนใช้ token มากกว่า</li>
+    <li>จด total_tokens ของแต่ละรุ่น แล้วดูหน้า Usage ว่าเพิ่มขึ้นเท่าไร</li>
+   </ol>
+  </div>
+  <div class="callout info" style="margin:0"><b class="t">{{i:lock}} บทถัดไป EP04</b>Environment Variable: ย้าย API key ออกจากโค้ดไปเก็บในไฟล์ .env อย่างปลอดภัย แล้วให้ ChatOpenAI อ่านคีย์เองอัตโนมัติ</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ผู้จัดทำและคำถามชวนคิด">
+<div class="wrap">
+ <p class="eyebrow">ปิดท้าย</p>
+ <h2 class="st">คำถามชวนคิดก่อนเข้าบทถัดไป</h2>
+ <div class="rule"></div>
+ <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี ชวนคิด</b><span style="font-size:20px">ถ้าโมเดลตอบเรื่องยาได้คล่อง แต่ความรู้หยุดอยู่เมื่อสองปีก่อน คำถามแบบไหนในห้องยาของเราที่ "ถามได้สบายใจ" และแบบไหนที่ต้องตรวจกับแหล่งทางการทุกครั้ง</span></div></div>
+ <div class="callout info"><b class="t">{{i:clock}} ข้อมูลที่อาจเปลี่ยน</b>ชื่อและราคารุ่นโมเดล รุ่นเริ่มต้นของ ChatOpenAI เลขเวอร์ชัน langchain-openai หน้าตาเมนูของ platform.openai.com และรูปแบบ metadata อ้างอิง ณ ธันวาคม 2569</div>
+ {{CREDIT}}
+</div>
+</section>

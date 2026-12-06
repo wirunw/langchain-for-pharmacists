@@ -1,0 +1,585 @@
+<!--META {"title":"EP01 รู้จัก LangChain","deck":"LangChain สำหรับเภสัชกร · EP01 รู้จัก LangChain","sub":"บรรยายโดย อ.หมี · ดร.ภก.วิรุณ เวชศิริ","out":"EP01-LangChain.html"} -->
+
+<section class="slide hero" data-group="เริ่มต้น" data-title="หน้าเปิด">
+<div class="wrap">
+ <div>
+  <span class="tag">หลักสูตร LangChain สำหรับเภสัชกร · EP01 / 14</span>
+  <h1>รู้จัก LangChain<br>ก้าวแรกสู่การสร้างแอป AI ของเราเอง</h1>
+  <p class="sub">จากผู้ใช้ ChatGPT สู่ผู้สร้างเครื่องมือ AI สำหรับงานเภสัชกรรม</p>
+  <div class="goldline"></div>
+  <p class="who">บรรยายโดย <b>อ.หมี</b> · ดร.ภก.วิรุณ เวชศิริ<br>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์</p>
+  <p class="hint">เลื่อนหน้าด้วย <kbd>←</kbd> <kbd>→</kbd> หรือปุ่มด้านล่าง · กด <kbd>F</kbd> เพื่อเต็มจอ</p>
+ </div>
+ <img class="m" alt="อ.หมี ผู้บรรยาย">
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้เราจะเรียนอะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม EP01</p>
+ <h2 class="st">บทนี้มี 4 ช่วง กดที่หัวข้อเพื่อข้ามไปได้เลย</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="map">
+   <a data-go="p1" href="#"><span class="n">1</span><div><h4>LangChain คืออะไร</h4><p>LLM คืออะไร และ LangChain เข้ามาช่วยตรงไหน</p></div></a>
+   <a data-go="p2" href="#"><span class="n">2</span><div><h4>เอาไปใช้อะไรในงานเภสัช</h4><p>สรุปเอกสาร · แชตบอตถามตอบ · แปลภาษา</p></div></a>
+   <a data-go="p3" href="#"><span class="n">3</span><div><h4>พื้นฐานที่ต้องมี</h4><p>Python · VS Code · การเขียน prompt</p></div></a>
+   <a data-go="p4" href="#"><span class="n">4</span><div><h4>ติดตั้งเครื่องมือ</h4><p>Python → VS Code → LangChain และตรวจเวอร์ชัน</p></div></a>
+  </div>
+  <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บทนี้ยังไม่ต้องเขียนโค้ดยาว ๆ ครับ เป้าหมายคือ "เข้าใจภาพ" และ "เครื่องพร้อม" ก่อนเข้าบทถัดไป ใครไม่เคยเขียนโปรแกรมเลยก็ตามทันแน่นอน</div></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="แผนที่หลักสูตร 14 ตอน">
+<div class="wrap">
+ <p class="eyebrow">แผนที่หลักสูตร</p>
+ <h2 class="st">14 ตอน 3 ระยะ จากติดตั้งเครื่อง ไปจนถึงให้ AI ตอบจากเอกสารของเรา</h2>
+ <div class="rule"></div>
+ {{ROADMAP:1}}
+ <div class="callout tip"><b class="t">{{i:target}} ปลายทางของหลักสูตร</b>แชตบอตที่ตอบคำถามจาก "เอกสารของหน่วยงานเราเอง" เช่น คู่มือการใช้ยา high-alert หรือบัญชียาโรงพยาบาล โดยอ้างอิงจากเนื้อหาจริง ไม่ใช่ความจำของโมเดล</div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="ก่อนเริ่ม: กติกาความปลอดภัย">
+<div class="wrap">
+ <p class="eyebrow">ก่อนเริ่ม</p>
+ <h2 class="st">4 กติกาที่ใช้ตลอดหลักสูตร เมื่อเราส่งข้อมูลให้โมเดล AI</h2>
+ <div class="rule"></div>
+ <p class="lead">แอปที่เราจะสร้างส่งข้อความออกไปยังเซิร์ฟเวอร์ของผู้ให้บริการโมเดล ข้อมูลจึงออกนอกโรงพยาบาลทุกครั้งที่กดรัน</p>
+ {{SAFETY}}
+ <p class="small" style="margin-top:12px">ตัวอย่างทั้งหมดในหลักสูตรนี้ใช้ข้อมูลสมมติ หรือเอกสารที่เผยแพร่สาธารณะอยู่แล้ว</p>
+</div>
+</section>
+
+<!-- ===== Part 1 ===== -->
+<section class="slide divider" data-group="1 · LangChain คืออะไร" data-key="p1" data-title="ช่วงที่ 1 LangChain คืออะไร">
+<div class="wrap">
+ <div>
+  <div class="num">1</div>
+  <h2>LangChain คืออะไร</h2>
+  <p class="one">เข้าใจตำแหน่งของ LLM, LangChain และแอปของเรา ว่าแต่ละชิ้นทำหน้าที่อะไร</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">LLM</span><span class="chip">Framework</span><span class="chip">ChatGPT กับแอปของเรา</span><span class="chip">Python / JavaScript</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="1 · LangChain คืออะไร" data-title="LLM คืออะไร">
+<div class="wrap">
+ <p class="eyebrow">เริ่มจาก "สมอง" ก่อน</p>
+ <h2 class="st">LLM คือโมเดลภาษาขนาดใหญ่ ที่อ่านข้อความมามหาศาลจนเดาคำถัดไปได้เก่ง</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <p><b>LLM</b> <span class="en">(Large Language Model)</span> คือโปรแกรมที่ถูกฝึกด้วยข้อความจำนวนมหาศาล จึงอ่าน เขียน สรุป และตอบคำถามเป็นภาษาคนได้</p>
+   <table class="tbl" style="margin-top:8px">
+    <thead><tr><th>ตัวอย่างโมเดล</th><th>ผู้พัฒนา</th></tr></thead>
+    <tbody>
+     <tr><td>GPT (เช่น GPT-4o)</td><td>OpenAI</td></tr>
+     <tr><td>Claude</td><td>Anthropic</td></tr>
+     <tr><td>Gemini</td><td>Google</td></tr>
+    </tbody>
+   </table>
+   <p class="small" style="margin-top:8px">ชื่อรุ่นเปลี่ยนบ่อย รายชื่อนี้เป็นตัวอย่าง ณ ธันวาคม 2569</p>
+  </div>
+  <div class="card">
+   <div class="ic g">{{i:brain}}</div>
+   <h4>เปรียบเทียบกับงานเรา</h4>
+   <p>LLM เหมือน <b>เภสัชกรจบใหม่ที่อ่านตำรามาทั้งห้องสมุด</b> ตอบเรื่องทั่วไปได้คล่อง แต่ไม่เคยเห็นบัญชียา แนวทาง หรือ SOP ของโรงพยาบาลเรา และบางครั้งก็ตอบผิดอย่างมั่นใจ</p>
+   <p style="margin-top:8px">งานของเราในหลักสูตรนี้ คือสร้าง "ระบบงาน" รอบตัวเขา ให้เขาทำงานได้ถูกบริบทมากขึ้น</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · LangChain คืออะไร" data-title="LangChain อยู่ตรงไหน">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมการทำงาน</p>
+ <h2 class="st">LangChain คือ framework ที่อยู่ในแอปของเรา ทำหน้าที่เชื่อมแอปเข้ากับ LLM</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 300" role="img" aria-label="ผู้ใช้ส่งคำถามเข้าแอป แอปใช้ LangChain ส่งต่อไปยังโมเดล แล้วคำตอบย้อนกลับมา">
+  <defs><marker id="a1" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="20" y="90" width="190" height="120" rx="16" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="115" y="140" text-anchor="middle" font-size="22" font-weight="700" style="fill:#1D2D5F">ผู้ใช้งาน</text>
+  <text x="115" y="170" text-anchor="middle" font-size="16" style="fill:#1D2D5F">เภสัชกร / พยาบาล</text>
+  <rect x="300" y="40" width="400" height="220" rx="18" fill="#FBEFEF" stroke="#C8102E" stroke-width="3"/>
+  <text x="500" y="76" text-anchor="middle" font-size="20" font-weight="700" style="fill:#C8102E">แอปของเรา (เขียนด้วย Python)</text>
+  <rect x="340" y="100" width="320" height="130" rx="14" fill="#FFFFFF" stroke="#F4CD00" stroke-width="3"/>
+  <text x="500" y="145" text-anchor="middle" font-size="24" font-weight="800" style="fill:#8B0000">LangChain</text>
+  <text x="500" y="176" text-anchor="middle" font-size="16" style="fill:#2C2C2C">เครื่องมือ + API สำเร็จรูป</text>
+  <text x="500" y="202" text-anchor="middle" font-size="16" style="fill:#2C2C2C">prompt · chain · เอกสาร · ค้นเว็บ</text>
+  <rect x="790" y="90" width="190" height="120" rx="16" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="885" y="138" text-anchor="middle" font-size="22" font-weight="700" style="fill:#006838">LLM</text>
+  <text x="885" y="166" text-anchor="middle" font-size="16" style="fill:#006838">GPT · Claude · Gemini</text>
+  <text x="885" y="190" text-anchor="middle" font-size="14" style="fill:#006838">(อยู่บนเซิร์ฟเวอร์ภายนอก)</text>
+  <path d="M212 135H296" stroke="#F4CD00" stroke-width="4" marker-end="url(#a1)"/>
+  <path d="M296 170H214" stroke="#9E9E9E" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#a1)"/>
+  <path d="M702 135H786" stroke="#F4CD00" stroke-width="4" marker-end="url(#a1)"/>
+  <path d="M786 170H704" stroke="#9E9E9E" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#a1)"/>
+  <text x="254" y="122" text-anchor="middle" font-size="14">คำถาม</text>
+  <text x="254" y="194" text-anchor="middle" font-size="14">คำตอบ</text>
+  <text x="744" y="122" text-anchor="middle" font-size="14">ผ่าน API</text>
+  <text x="744" y="194" text-anchor="middle" font-size="14">ข้อความตอบ</text>
+ </svg>
+ <div class="callout info"><b class="t">{{i:bulb}} เปรียบเทียบ</b>LangChain เหมือน "ชุดอุปกรณ์เตรียมยามาตรฐาน" ที่มีครบทั้งถ้วยตวง โกร่ง ฉลาก เราไม่ต้องหล่อเครื่องมือเอง แค่หยิบมาประกอบเป็นขั้นตอนงานของเรา</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · LangChain คืออะไร" data-title="ไม่มี กับ มี LangChain">
+<div class="wrap">
+ <p class="eyebrow">ทำไมต้องใช้ framework</p>
+ <h2 class="st">LangChain ทำให้การสร้างแอป AI ง่ายขึ้น เพราะงานพื้นฐานมีคนเตรียมไว้ให้แล้ว</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="bad">
+   <h4>{{i:x}} เขียนเองทั้งหมด</h4>
+   <ul class="tick">
+    <li>ต้องอ่านเอกสาร API ของผู้ให้บริการแต่ละเจ้าเอง</li>
+    <li>เปลี่ยนจาก GPT ไป Claude ต้องแก้โค้ดหลายจุด</li>
+    <li>ต้องเขียนเองทั้งการตัดเอกสาร ค้นข้อความ และจัดรูปคำตอบ</li>
+    <li>โค้ดยาว ทีมอื่นอ่านต่อยาก</li>
+   </ul>
+  </div>
+  <div class="good">
+   <h4>{{i:check}} ใช้ LangChain</h4>
+   <ul class="tick g">
+    <li>มีคำสั่งมาตรฐานสำหรับคุยกับหลายโมเดล</li>
+    <li>เปลี่ยนโมเดลได้โดยแก้โค้ดไม่กี่บรรทัด</li>
+    <li>มีเครื่องมือสำเร็จรูป: prompt template, อ่าน PDF, ตัดข้อความ, ค้นเอกสาร</li>
+    <li>ต่อขั้นตอนเป็น "chain" อ่านง่ายเหมือน flowchart</li>
+   </ul>
+  </div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>คำว่า <b>Chain</b> คือ "การร้อยขั้นตอนต่อกัน" เหมือนกระบวนการจ่ายยา รับใบสั่ง → คัดกรอง → จัดยา → ตรวจสอบ → ส่งมอบ เราจะได้เห็นชัดใน EP06</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · LangChain คืออะไร" data-title="ChatGPT กับแอปที่เราสร้างเอง">
+<div class="wrap">
+ <p class="eyebrow">ใช้ ChatGPT อยู่แล้ว ทำไมต้องสร้างแอปเอง</p>
+ <h2 class="st">ChatGPT คือผู้ช่วยส่วนตัว ส่วนแอปที่เราสร้างคือ "ระบบงาน" ที่คนทั้งทีมใช้ซ้ำได้</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>มุมมอง</th><th>ใช้ ChatGPT ผ่านเว็บ</th><th>แอปที่สร้างด้วย LangChain</th></tr></thead>
+  <tbody>
+   <tr><td>ใครใช้</td><td>เราคนเดียว พิมพ์เองทุกครั้ง</td><td>ทั้งทีม ใช้ผ่านหน้าจอที่เราออกแบบ</td></tr>
+   <tr><td>คุณภาพ prompt</td><td>ขึ้นกับว่าวันนั้นพิมพ์ดีแค่ไหน</td><td>prompt มาตรฐานฝังไว้ในแอป ทุกคนได้ผลสม่ำเสมอ</td></tr>
+   <tr><td>เอกสารของหน่วยงาน</td><td>ต้องแนบไฟล์เองทีละครั้ง</td><td>แอปค้นจากคลังเอกสารของเราให้อัตโนมัติ (RAG)</td></tr>
+   <tr><td>รูปแบบคำตอบ</td><td>ข้อความยาว ต้องจัดเอง</td><td>บังคับเป็นตาราง/JSON นำไปใช้ต่อได้ทันที</td></tr>
+   <tr><td>งานซ้ำ ๆ</td><td>ทำทีละเรื่อง</td><td>สั่งทำทีละหลายร้อยรายการได้</td></tr>
+  </tbody>
+ </table>
+ <div class="callout tip"><b class="t">{{i:pill}} ตัวอย่าง</b>สรุป Drug Safety Alert ของ อย. ทุกสัปดาห์ เป็นตาราง "ยา · ปัญหา · สิ่งที่หน่วยงานต้องทำ" ส่งให้ PTC โดยใช้ prompt ชุดเดียวกันทุกครั้ง</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · LangChain คืออะไร" data-title="ภาษาที่ใช้: Python">
+<div class="wrap">
+ <p class="eyebrow">เลือกภาษา</p>
+ <h2 class="st">LangChain ใช้ได้ทั้ง Python และ JavaScript ในหลักสูตรนี้เราใช้ Python</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div class="card"><div class="ic r">{{i:code}}</div><h4>Python <span class="en">← หลักสูตรนี้</span></h4><p>อ่านง่ายเหมือนภาษาอังกฤษ นิยมในงานข้อมูลและ AI มีตัวอย่างให้ศึกษามากที่สุด และใช้ต่อยอดงานวิเคราะห์ข้อมูลยาได้</p></div>
+  <div class="card"><div class="ic">{{i:globe}}</div><h4>JavaScript</h4><p>เหมาะกับนักพัฒนาเว็บที่อยากใส่ AI ลงในหน้าเว็บโดยตรง หลักการเดียวกัน แต่เขียนคนละภาษา</p></div>
+ </div>
+ <p class="lead" style="margin-top:16px">หน้าตาโค้ด LangChain ด้วย Python ที่เราจะเขียนได้ภายใน EP03 สั้นแค่นี้:</p>
+ <div class="code"><div class="bar"><span>main.py · ตัวอย่างล่วงหน้า (ยังไม่ต้องพิมพ์ตาม)</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+
+llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>)
+answer = llm.<span class="f">invoke</span>(<span class="s">"อธิบายยา Metformin ให้ผู้ป่วยเบาหวานเข้าใจใน 3 บรรทัด"</span>)
+<span class="f">print</span>(answer.content)</pre></div>
+</div>
+</section>
+
+<!-- ===== Part 2 ===== -->
+<section class="slide divider" data-group="2 · ใช้ในงานเภสัช" data-key="p2" data-title="ช่วงที่ 2 เอาไปใช้อะไรในงานเภสัช">
+<div class="wrap">
+ <div>
+  <div class="num">2</div>
+  <h2>เอาไปใช้อะไรในงานเภสัช</h2>
+  <p class="one">แอป LLM ที่พบบ่อยมี 3 แบบ เรามาดูว่าแต่ละแบบเข้ากับงานไหนของเรา</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">สรุปเอกสาร</span><span class="chip">แชตบอตถามตอบ</span><span class="chip">แปลภาษา</span><span class="chip">ขั้นตอนการทำงานของแอป</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="2 · ใช้ในงานเภสัช" data-title="3 แอปยอดนิยม ในบริบทเภสัช">
+<div class="wrap">
+ <p class="eyebrow">แอปแบบที่พบบ่อย</p>
+ <h2 class="st">3 แบบหลักของแอป LLM เมื่อนำมาใช้กับงานเภสัชกรรม</h2>
+ <div class="rule"></div>
+ <div class="g3">
+  <div class="card"><div class="ic r">{{i:doc}}</div><h4>1. สรุปเอกสาร</h4><p>สรุป Drug Safety Alert ของ อย./FDA/EMA, สรุป monograph ยาใหม่เพื่อเสนอเข้าบัญชียา, ย่อบทความวิจัยสำหรับ journal club</p></div>
+  <div class="card"><div class="ic g">{{i:chat}}</div><h4>2. แชตบอตถามตอบ</h4><p>ตอบคำถามพยาบาลเรื่องการผสมยาฉีด การเก็บรักษายา หรือยา high-alert จากคู่มือของโรงพยาบาลเอง</p></div>
+  <div class="card"><div class="ic">{{i:globe}}</div><h4>3. แปลภาษา</h4><p>แปลคำแนะนำการใช้ยาให้ผู้ป่วยต่างชาติ (อังกฤษ เมียนมา จีน) โดยคงศัพท์ยาและขนาดยาให้ถูกต้อง</p></div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} ข้อควรระวัง</b>งานแปลคำแนะนำการใช้ยา ต้องให้เภสัชกรหรือผู้รู้ภาษาตรวจทานก่อนส่งถึงผู้ป่วยทุกครั้ง ความผิดพลาดเรื่องขนาดยาหรือความถี่เป็นอันตรายโดยตรง</div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ใช้ในงานเภสัช" data-title="แอป LLM ทำงานอย่างไร (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">ขั้นตอนการทำงานของแอป</p>
+ <h2 class="st">ทุกแอปที่เราจะสร้าง เดินตามเส้นทางเดียวกันนี้</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>ผู้ใช้ป้อนคำถาม</h4><p>เช่น "Vancomycin ผสมแล้วเก็บได้กี่ชั่วโมง"</p></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>แอปเติม prompt</h4><p>ใส่บทบาท ข้อกำหนด และเอกสารอ้างอิง</p><kbd>PromptTemplate</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>ส่งไปที่ LLM</h4><p>ผ่าน API ของผู้ให้บริการ</p><kbd>ChatOpenAI</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">4</span><h4>จัดรูปคำตอบ</h4><p>เป็นข้อความ ตาราง หรือ JSON</p><kbd>OutputParser</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">5</span><h4>เภสัชกรตรวจ แล้วใช้</h4><p>คนตรวจก่อนถึงผู้ป่วยเสมอ</p></div>
+ </div>
+ <div class="loop">{{i:refresh}} ถ้าคำตอบยังไม่ดี กลับไปปรับ prompt ที่ขั้น 2 แล้วรันใหม่ วนจนได้มาตรฐานที่ทีมยอมรับ</div>
+ <p class="small" style="margin-top:12px">ชื่อในกรอบ <kbd>…</kbd> คือเครื่องมือของ LangChain ที่เราจะเรียนในบทต่อ ๆ ไป</p>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ใช้ในงานเภสัช" data-title="แต่ละงาน เรียนที่ EP ไหน">
+<div class="wrap">
+ <p class="eyebrow">จับคู่งานกับบทเรียน</p>
+ <h2 class="st">อยากทำงานแบบไหน ต้องผ่านบทไหนบ้าง</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>งานที่อยากทำ</th><th>ตัวอย่างในงานเภสัช</th><th>บทที่เกี่ยวข้อง</th></tr></thead>
+  <tbody>
+   <tr><td>คุยกับโมเดลจากโค้ด</td><td>ถามข้อมูลยาทั่วไป</td><td>EP02–EP05</td></tr>
+   <tr><td>prompt มาตรฐานใช้ซ้ำ</td><td>แบบฟอร์มสรุป safety alert</td><td>EP06–EP07</td></tr>
+   <tr><td>คำตอบเป็นโครงสร้าง</td><td>ดึงชื่อยา ขนาด ความถี่ ออกมาเป็นตาราง</td><td>EP08</td></tr>
+   <tr><td>ข้อมูลล่าสุดจากเว็บ</td><td>ค้นประกาศเรียกคืนยาล่าสุด</td><td>EP09</td></tr>
+   <tr><td>ตอบจากเอกสารของเรา</td><td>บอตตอบจากคู่มือยา high-alert ของโรงพยาบาล</td><td>EP10–EP14</td></tr>
+  </tbody>
+ </table>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ใช้ในงานเภสัช" data-title="prompt ที่แอปส่งให้โมเดล">
+<div class="wrap">
+ <p class="eyebrow">เบื้องหลังแอป</p>
+ <h2 class="st">หัวใจของแอปคือ prompt ที่ดี ซึ่งเราเขียนครั้งเดียวแล้วฝังไว้ในแอป</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context บริบท</span><span><i style="background:#ffd479"></i>Task งานที่สั่ง</span><span><i style="background:#b6f09c"></i>Format รูปแบบคำตอบ</span></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">แบบอ่อน</b></p>
+   <div class="prompt"><div class="bar"><span>prompt แบบอ่อน</span><button class="cp">คัดลอก</button></div><pre>สรุปประกาศนี้ให้หน่อย</pre></div>
+   <p class="small">ได้คำตอบยาวบ้าง สั้นบ้าง แต่ละคนได้ผลไม่เหมือนกัน และไม่บอกว่าหน่วยงานต้องทำอะไร</p>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แบบมีโครง</b></p>
+   <div class="prompt"><div class="bar"><span>prompt สรุป Drug Safety Alert</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">คุณเป็นเภสัชกรฝ่ายเฝ้าระวังความปลอดภัยด้านยาของโรงพยาบาลรัฐ ผู้อ่านคือคณะกรรมการ PTC</span>
+<span class="tsk">สรุปประกาศความปลอดภัยด้านยาที่แนบมา ระบุยาที่เกี่ยวข้อง ปัญหาที่พบ และสิ่งที่โรงพยาบาลควรทำ</span>
+<span class="fmt">ตอบเป็นตาราง 3 คอลัมน์ (ยา · ปัญหา · ข้อเสนอ) ไม่เกิน 5 แถว ตามด้วยข้อความสรุป 1 บรรทัด</span></pre></div>
+  </div>
+ </div>
+ <div class="hw"><b class="t">ลองทำ:</b> นำ prompt แบบมีโครงไปลองใน ChatGPT กับประกาศจริงของ อย. 1 ฉบับ แล้วเทียบผลกับแบบอ่อน</div>
+</div>
+</section>
+
+<!-- ===== Part 3 ===== -->
+<section class="slide divider" data-group="3 · พื้นฐานที่ต้องมี" data-key="p3" data-title="ช่วงที่ 3 พื้นฐานที่ต้องมี">
+<div class="wrap">
+ <div>
+  <div class="num">3</div>
+  <h2>พื้นฐานที่ต้องมี</h2>
+  <p class="one">3 ทักษะที่ช่วยให้เรียนต่อได้ราบรื่น ไม่ต้องเป็นโปรแกรมเมอร์ก็เริ่มได้</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Python เบื้องต้น</span><span class="chip">VS Code</span><span class="chip">Prompt Engineering</span><span class="chip">ศัพท์ที่ต้องรู้</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="3 · พื้นฐานที่ต้องมี" data-title="3 พื้นฐานที่ต้องมี">
+<div class="wrap">
+ <p class="eyebrow">พื้นฐาน 3 อย่าง</p>
+ <h2 class="st">ต้องอ่านโค้ด Python ออก ใช้ VS Code เป็น และเขียน prompt ได้</h2>
+ <div class="rule"></div>
+ <div class="g3">
+  <div class="card big"><div class="ic r">{{i:code}}</div><h4>1. Python เบื้องต้น</h4><p>รู้จักตัวแปร ข้อความ (string) รายการ (list) ฟังก์ชัน และการ import library</p><p class="small" style="margin-top:8px">ระดับที่พอ: อ่านโค้ด 10 บรรทัดแล้วเดาได้ว่าทำอะไร</p></div>
+  <div class="card big"><div class="ic">{{i:terminal}}</div><h4>2. VS Code</h4><p>โปรแกรมเขียนโค้ดฟรีของ Microsoft สร้างไฟล์ เปิด Terminal และกดรันโค้ด</p><p class="small" style="margin-top:8px">จะใช้โปรแกรมอื่นก็ได้ ขอแค่รัน Python ได้</p></div>
+  <div class="card big"><div class="ic g">{{i:chat}}</div><h4>3. Prompt Engineering</h4><p>เข้าใจองค์ประกอบของคำสั่ง AI ที่ดี เช่น บริบท งาน และรูปแบบคำตอบ</p><p class="small" style="margin-top:8px">ทักษะนี้เภสัชกรหลายคนมีอยู่แล้วจากการใช้ ChatGPT</p></div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>ถ้ายังไม่เคยเขียน Python เลย ใช้เวลาเรียนพื้นฐานสัก 3–4 ชั่วโมงก่อนเข้า EP03 ก็เพียงพอแล้วครับ</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · พื้นฐานที่ต้องมี" data-title="ศัพท์ที่ต้องรู้ เทียบกับงานเภสัช">
+<div class="wrap">
+ <p class="eyebrow">พจนานุกรมฉบับเภสัชกร</p>
+ <h2 class="st">ศัพท์โปรแกรมมิ่งที่จะเจอบ่อย เทียบกับสิ่งที่เราคุ้นเคย</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>คำศัพท์</th><th>ความหมาย</th><th>เทียบกับงานเภสัช</th></tr></thead>
+  <tbody>
+   <tr><td><b>Library / Package</b></td><td>ชุดโค้ดสำเร็จรูปที่คนอื่นเขียนไว้ให้ใช้</td><td>ยาสำเร็จรูปจากบริษัท ไม่ต้องผสมเอง</td></tr>
+   <tr><td><b>pip</b></td><td>โปรแกรมดาวน์โหลดและติดตั้ง package</td><td>ระบบเบิกยาจากคลัง</td></tr>
+   <tr><td><b>Terminal</b></td><td>หน้าจอพิมพ์คำสั่งเป็นข้อความ</td><td>การสั่งงานด้วยใบสั่ง แทนการชี้นิ้ว</td></tr>
+   <tr><td><b>Version</b></td><td>เลขรุ่นของ package เช่น 0.3.22</td><td>ฉบับปรับปรุงของตำรา/บัญชียา</td></tr>
+   <tr><td><b>API</b></td><td>ช่องทางให้โปรแกรมคุยกับบริการภายนอก</td><td>ช่องรับใบสั่งยาที่มีแบบฟอร์มตายตัว</td></tr>
+   <tr><td><b>Framework</b></td><td>โครงสร้างและเครื่องมือสำหรับสร้างแอป</td><td>SOP + อุปกรณ์มาตรฐานของห้องเตรียมยา</td></tr>
+  </tbody>
+ </table>
+</div>
+</section>
+
+<!-- ===== Part 4 ===== -->
+<section class="slide divider" data-group="4 · ติดตั้งเครื่องมือ" data-key="p4" data-title="ช่วงที่ 4 ติดตั้งเครื่องมือ">
+<div class="wrap">
+ <div>
+  <div class="num">4</div>
+  <h2>ติดตั้งเครื่องมือ</h2>
+  <p class="one">ทำตามทีละขั้น จนเครื่องของเรามี Python, VS Code และ LangChain พร้อมใช้</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">python --version</span><span class="chip">pip install langchain</span><span class="chip">pip list</span><span class="chip">แก้ปัญหาที่พบบ่อย</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="4 · ติดตั้งเครื่องมือ" data-title="ขั้นตอนติดตั้ง (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมการติดตั้ง</p>
+ <h2 class="st">6 ขั้นตอน ใช้เวลาประมาณ 20–30 นาที</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>ติดตั้ง Python</h4><p>ดาวน์โหลดจาก python.org</p><kbd>Download</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>ติดตั้ง VS Code</h4><p>code.visualstudio.com</p><kbd>Download</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">3</span><h4>เปิด Terminal</h4><p>ใน VS Code</p><kbd>Ctrl + `</kbd></div>
+ </div>
+ <div class="flow">
+  <div class="node"><span class="n">4</span><h4>ตรวจ Python</h4><p>ต้องเห็นเลขเวอร์ชัน</p><kbd>python --version</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">5</span><h4>ติดตั้ง LangChain</h4><p>ต้องต่ออินเทอร์เน็ต</p><kbd>pip install langchain</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">6</span><h4>ตรวจเวอร์ชัน</h4><p>หา langchain ในรายการ</p><kbd>pip list</kbd></div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} Windows: จุดที่พลาดบ่อยที่สุด</b>ตอนติดตั้ง Python ให้ติ๊กช่อง <b>"Add python.exe to PATH"</b> ที่หน้าแรกของตัวติดตั้งก่อนกด Install Now ถ้าลืม Terminal จะไม่รู้จักคำสั่ง python</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ติดตั้งเครื่องมือ" data-title="จอจำลอง: ตัวติดตั้ง Python">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 1 · จอจำลอง</p>
+ <h2 class="st">หน้าแรกของตัวติดตั้ง Python บน Windows ติ๊ก 2 จุดนี้ก่อนกดติดตั้ง</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Python 3.13 (64-bit) Setup</span></div>
+   <div class="mock">
+    <p style="font-size:20px;font-weight:700;margin-bottom:4px">Install Python 3.13 (64-bit)</p>
+    <p class="small">Select Install Now to install Python with default settings, or choose Customize to enable or disable features.</p>
+    <p style="margin:12px 0 6px"><span class="btn">➜ Install Now</span></p>
+    <p class="small" style="margin-bottom:14px">C:\Users\...\AppData\Local\Programs\Python\Python313</p>
+    <p style="margin:4px 0"><span class="ring" style="padding:2px 6px">☑ Use admin privileges when installing py.exe</span> <span class="pin">1</span></p>
+    <p style="margin:10px 0 0"><span class="ring" style="padding:2px 6px">☑ Add python.exe to PATH</span> <span class="pin">2</span></p>
+   </div>
+  </div>
+  <div>
+   <ol class="steps">
+    <li>เข้า <b>python.org</b> → เมนู <kbd>Downloads</kbd> → เลือกเวอร์ชันล่าสุดของระบบเรา</li>
+    <li>เปิดไฟล์ที่ดาวน์โหลดมา</li>
+    <li>ติ๊ก <span class="pin">2</span> <b>Add python.exe to PATH</b> สำคัญที่สุด</li>
+    <li>กด <kbd>Install Now</kbd> รอจนขึ้น Setup was successful</li>
+   </ol>
+   <div class="callout tip"><b class="t">{{i:bulb}} macOS</b>ดาวน์โหลดไฟล์ .pkg แล้วกด Continue ไปจนจบ ไม่มีช่อง PATH ให้ติ๊ก บน Mac ให้ใช้คำสั่ง <code class="i">python3</code> และ <code class="i">pip3</code></div>
+   <p class="small">หลักสูตรนี้ใช้ Python 3.13 หน้าตาตัวติดตั้งอาจต่างไปเล็กน้อย ณ ธันวาคม 2569</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ติดตั้งเครื่องมือ" data-title="จอจำลอง: เปิด Terminal ใน VS Code">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 2–3 · จอจำลอง</p>
+ <h2 class="st">สร้างโฟลเดอร์โปรเจกต์ เปิดใน VS Code แล้วเปิด Terminal ด้านล่าง</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">pharm-langchain — Visual Studio Code</span></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div class="on">&nbsp;&nbsp;main.py</div><div>&nbsp;&nbsp;notes.txt</div><div style="margin-top:14px;color:#F4CD00">Terminal ▸ New Terminal</div></div>
+   <div class="ed"><span class="ln">1</span><span class="c"># แอป LLM แรกของเรา (จะเริ่มเขียนใน EP03)</span>
+<span class="ln">2</span><span class="k">print</span>(<span class="s">"สวัสดี LangChain"</span>)
+<span class="ln">3</span></div>
+  </div>
+  <div class="term"><pre><span class="o">TERMINAL</span>
+<span class="ps">PS C:\pharm-langchain&gt;</span> <span class="hi">▌</span></pre></div>
+ </div>
+ <div class="g3">
+  <div class="card"><h4><span class="pin">1</span>สร้างโฟลเดอร์</h4><p>เช่น <code class="i">pharm-langchain</code> บน Desktop</p></div>
+  <div class="card"><h4><span class="pin">2</span>เปิดใน VS Code</h4><p>เมนู <kbd>File</kbd> → <kbd>Open Folder…</kbd></p></div>
+  <div class="card"><h4><span class="pin">3</span>เปิด Terminal</h4><p>เมนู <kbd>Terminal</kbd> → <kbd>New Terminal</kbd> หรือ <kbd>Ctrl</kbd>+<kbd>`</kbd></p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ติดตั้งเครื่องมือ" data-title="ตรวจ Python และติดตั้ง LangChain">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 4–5 · พิมพ์คำสั่งใน Terminal</p>
+ <h2 class="st">ตรวจว่ามี Python แล้วใช้ pip ติดตั้ง LangChain ด้วยคำสั่งเดียว</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python --version
+<span class="o">Python 3.13.2</span>
+
+<span class="ps">&gt;</span> pip install langchain
+<span class="o">Collecting langchain
+  Downloading langchain-0.3.22-py3-none-any.whl
+Collecting langchain-core ...
+Collecting pydantic ...
+...</span>
+<span class="hi">Successfully installed langchain-0.3.22 ...</span></pre></div>
+  <div>
+   <div class="code"><div class="bar"><span>คำสั่ง (Windows)</span><button class="cp">คัดลอก</button></div><pre>python --version
+pip install langchain</pre></div>
+   <div class="code"><div class="bar"><span>คำสั่ง (macOS)</span><button class="cp">คัดลอก</button></div><pre>python3 --version
+pip3 install langchain</pre></div>
+   <ul class="tick">
+    <li><code class="i">--version</code> มีขีด 2 ตัวติดกัน</li>
+    <li>pip จะดาวน์โหลด package เสริมมาด้วยหลายตัว เป็นเรื่องปกติ</li>
+    <li>ต้องต่ออินเทอร์เน็ตตลอดการติดตั้ง</li>
+   </ul>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ติดตั้งเครื่องมือ" data-title="ตรวจเวอร์ชันด้วย pip list">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 6 · ตรวจผลการติดตั้ง</p>
+ <h2 class="st">ใช้ pip list ดูรายชื่อ package แล้วหาบรรทัด langchain</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> pip list
+<span class="o">Package                  Version
+------------------------ -------
+annotated-types          0.7.0
+certifi                  2025.1.31
+httpx                    0.28.1</span>
+<span class="hi">langchain                0.3.22   ◀ ตัวนี้</span>
+<span class="o">langchain-core           0.3.49
+langchain-text-splitters 0.3.7
+langsmith                0.3.24
+pydantic                 2.11.1
+...</span></pre></div>
+  <div>
+   <p>บรรทัดที่ต้องเห็นคือ <b>langchain</b> พร้อมเลขเวอร์ชัน แปลว่าติดตั้งสำเร็จ</p>
+   <div class="card" style="margin:10px 0"><div class="ic y">{{i:layers}}</div><h4>ทำไมมีหลายตัว</h4><p><code class="i">langchain-core</code> คือแกนกลาง <code class="i">langchain-text-splitters</code> ใช้ตัดเอกสาร (EP12) ตัวอื่นเป็น package ที่ LangChain ต้องพึ่งพา</p></div>
+   <p class="small">ตัวเลขในจอจำลองเป็นตัวอย่าง เวอร์ชันในเครื่องเราอาจต่างออกไป</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ติดตั้งเครื่องมือ" data-title="ปัญหาที่พบบ่อยและวิธีแก้">
+<div class="wrap">
+ <p class="eyebrow">แก้ปัญหา</p>
+ <h2 class="st">ข้อความ error ที่มือใหม่เจอบ่อย และวิธีแก้</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>อาการที่เห็น</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+  <tbody>
+   <tr><td><code class="i">'python' is not recognized…</code></td><td>ไม่ได้ติ๊ก Add to PATH</td><td>รันตัวติดตั้งใหม่ → Modify → ติ๊ก Add to PATH แล้วปิดเปิด VS Code</td></tr>
+   <tr><td><code class="i">command not found: pip</code> (Mac)</td><td>บน Mac ชื่อคำสั่งคือ pip3</td><td>ใช้ <code class="i">pip3</code> หรือ <code class="i">python3 -m pip install langchain</code></td></tr>
+   <tr><td><code class="i">Could not find a version…</code></td><td>ไม่ได้ต่ออินเทอร์เน็ต หรือเครือข่ายโรงพยาบาลบล็อก</td><td>ลองเน็ตมือถือ หรือขอ IT เปิดสิทธิ์</td></tr>
+   <tr><td>ติดตั้งแล้วแต่ VS Code หาไม่เจอ</td><td>มี Python หลายตัวในเครื่อง</td><td>กด <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> → Python: Select Interpreter เลือกตัวที่ติดตั้ง</td></tr>
+  </tbody>
+ </table>
+ <div class="callout info"><b class="t">{{i:hospital}} เครื่องของโรงพยาบาล</b>เครื่องในหน่วยงานมักติดตั้งโปรแกรมเองไม่ได้ แนะนำให้ฝึกบนเครื่องส่วนตัว หรือขอ IT ติดตั้งให้</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ติดตั้งเครื่องมือ" data-title="prompt ให้ AI ช่วยแก้ error">
+<div class="wrap">
+ <p class="eyebrow">ให้ AI เป็นผู้ช่วยสอน</p>
+ <h2 class="st">ติด error ตรงไหน คัดลอกข้อความ error ไปถาม AI ด้วย prompt นี้</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context</span><span><i style="background:#ffd479"></i>Task</span><span><i style="background:#b6f09c"></i>Format</span></div>
+ <div class="prompt"><div class="bar"><span>prompt ขอความช่วยเหลือเรื่องติดตั้ง</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">ฉันเป็นเภสัชกร ไม่เคยเขียนโปรแกรมมาก่อน ใช้ Windows 11 กำลังติดตั้ง LangChain ด้วย pip ใน Terminal ของ VS Code</span>
+<span class="ctx">ข้อความ error ที่ได้คือ: [วางข้อความ error ทั้งหมดตรงนี้]</span>
+<span class="tsk">อธิบายว่า error นี้เกิดจากอะไร และบอกวิธีแก้ทีละขั้นแบบคนไม่มีพื้นฐาน</span>
+<span class="fmt">ตอบเป็นข้อ ๆ ไม่เกิน 5 ข้อ ใส่คำสั่งที่ต้องพิมพ์ในกล่องโค้ด และบอกว่าผลที่ถูกต้องควรเห็นอะไร</span></pre></div>
+ <div class="callout"><b class="t">{{i:warn}} ก่อนวางข้อความ error</b>ตรวจว่าไม่มีชื่อผู้ใช้ รหัสผ่าน หรือ API key ติดไปด้วย บางครั้งข้อความ error แสดงชื่อโฟลเดอร์ที่มีชื่อจริงของเรา ลบออกก่อนได้</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ติดตั้งเครื่องมือ" data-title="เรื่องเวอร์ชันของ LangChain">
+<div class="wrap">
+ <p class="eyebrow">ข้อควรรู้เรื่องเวอร์ชัน</p>
+ <h2 class="st">LangChain อัปเดตเร็ว คำสั่งบางตัวเปลี่ยนหรือถูกถอดออกระหว่างเวอร์ชัน</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <p>หลักสูตรนี้เขียนโค้ดบน <b>LangChain 0.3.x</b> และ <b>Python 3.13</b> ถ้าเครื่องเราติดตั้งได้เวอร์ชันใหม่กว่า โค้ดส่วนใหญ่ยังใช้ได้ เพราะเราเรียนคำสั่งมาตรฐาน แต่บางคำสั่งอาจเปลี่ยนชื่อหรือย้ายที่</p>
+   <ul class="tick">
+    <li>ถ้าโค้ดไม่ทำงาน ให้เปิดเอกสาร LangChain Docs เทียบ</li>
+    <li>อยากได้ผลตรงกับเอกสารนี้ทุกบรรทัด ให้ติดตั้งเวอร์ชันเดียวกัน</li>
+   </ul>
+   <div class="code"><div class="bar"><span>ติดตั้งแบบระบุเวอร์ชัน</span><button class="cp">คัดลอก</button></div><pre>pip install <span class="s">"langchain==0.3.22"</span></pre></div>
+  </div>
+  <div class="card">
+   <div class="ic r">{{i:book}}</div>
+   <h4>เปรียบเทียบ</h4>
+   <p>เหมือนแนวทางเวชปฏิบัติที่ออกฉบับปรับปรุงทุกปี หลักการส่วนใหญ่เหมือนเดิม แต่บางคำแนะนำถูกปรับ เราจึงต้องรู้ว่ากำลังอ่าน "ฉบับไหน" อยู่เสมอ</p>
+   <p class="small" style="margin-top:10px">ข้อมูลเวอร์ชัน ณ ธันวาคม 2569 อาจมีเวอร์ชันใหม่กว่านี้แล้ว</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ติดตั้งเครื่องมือ" data-title="ทางเลือก: virtual environment">
+<div class="wrap">
+ <p class="eyebrow">เสริมสำหรับคนที่อยากทำให้เป็นระเบียบ</p>
+ <h2 class="st">แยกห้องให้แต่ละโปรเจกต์ด้วย virtual environment (ไม่บังคับ)</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div>
+   <p><b>virtual environment</b> คือการสร้างที่เก็บ package แยกเฉพาะโปรเจกต์ ติดตั้งเวอร์ชันไหนก็ไม่กระทบโปรเจกต์อื่น</p>
+   <div class="code"><div class="bar"><span>Windows</span><button class="cp">คัดลอก</button></div><pre>python -m venv .venv
+.venv\Scripts\activate
+pip install langchain</pre></div>
+   <div class="code"><div class="bar"><span>macOS</span><button class="cp">คัดลอก</button></div><pre>python3 -m venv .venv
+source .venv/bin/activate
+pip install langchain</pre></div>
+  </div>
+  <div>
+   <div class="card"><div class="ic g">{{i:flask}}</div><h4>เปรียบเทียบ</h4><p>เหมือนแยกตู้เย็นเก็บวัคซีนออกจากตู้เก็บยาทั่วไป ของแต่ละตู้ไม่ปนกัน ถ้าตู้หนึ่งมีปัญหา ตู้อื่นยังปลอดภัย</p></div>
+   <div class="win term" style="margin-top:12px"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="hi">(.venv)</span> <span class="ps">PS C:\pharm-langchain&gt;</span></pre></div>
+   <p class="small">เห็น <code class="i">(.venv)</code> หน้าบรรทัด แปลว่าอยู่ในห้องของโปรเจกต์แล้ว</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="สรุป EP01 และการบ้าน">
+<div class="wrap">
+ <p class="eyebrow">สรุปบทนี้</p>
+ <h2 class="st">ตอนนี้เรารู้แล้วว่า LangChain คืออะไร และเครื่องพร้อมสำหรับบทถัดไป</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>เข้าใจ LLM</h4><p>สมองที่อ่านมามาก แต่ไม่รู้บริบทเรา</p></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>เข้าใจ LangChain</h4><p>ชุดเครื่องมือเชื่อมแอปกับ LLM</p></div><i class="arr"></i>
+  <div class="node"><span class="n">3</span><h4>เห็นงานที่ใช้ได้</h4><p>สรุป · ถามตอบ · แปล</p></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>เครื่องพร้อม</h4><p>Python + VS Code + LangChain</p></div>
+ </div>
+ <div class="g2">
+  <div class="hw"><b class="t">การบ้าน EP01</b>
+   <ol class="steps">
+    <li>ติดตั้งให้ครบ แล้วถ่ายภาพผล <code class="i">pip list</code> ที่เห็นบรรทัด langchain</li>
+    <li>เขียนงานในหน่วยงานของเรา 1 งาน ที่อยากให้ AI ช่วย และบอกว่าเป็นแบบ "สรุป / ถามตอบ / แปล"</li>
+   </ol>
+  </div>
+  <div class="callout info" style="margin:0"><b class="t">{{i:key}} บทถัดไป EP02</b>สมัครใช้บริการ API ของ OpenAI สร้าง API key และเติมเครดิต เพื่อให้แอปของเราเรียกใช้โมเดล GPT ได้</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ผู้จัดทำและคำถามชวนคิด">
+<div class="wrap">
+ <p class="eyebrow">ปิดท้าย</p>
+ <h2 class="st">คำถามชวนคิดก่อนเข้าบทถัดไป</h2>
+ <div class="rule"></div>
+ <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี ชวนคิด</b><span style="font-size:20px">ถ้าห้องยาของเรามีผู้ช่วย AI ที่ "อ่านเอกสารของหน่วยงานเราได้ทั้งหมด" เราอยากให้มันช่วยงานไหนเป็นอันดับแรก และงานไหนที่เราจะไม่ยอมให้มันตัดสินใจแทนเด็ดขาด</span></div></div>
+ <div class="callout info"><b class="t">{{i:clock}} ข้อมูลที่อาจเปลี่ยน</b>เลขเวอร์ชันของ Python และ LangChain, หน้าตาตัวติดตั้ง และชื่อรุ่นโมเดล อ้างอิง ณ ธันวาคม 2569</div>
+ {{CREDIT}}
+</div>
+</section>

@@ -1,0 +1,677 @@
+<!--META {"title":"EP05 รู้จักกับค่า Temperature","deck":"LangChain สำหรับเภสัชกร · EP05 รู้จักกับค่า Temperature","sub":"บรรยายโดย อ.หมี · ดร.ภก.วิรุณ เวชศิริ","out":"EP05-Temperature.html"} -->
+
+<section class="slide hero" data-group="เริ่มต้น" data-title="หน้าเปิด">
+<div class="wrap">
+ <div>
+  <span class="tag">หลักสูตร LangChain สำหรับเภสัชกร · EP05 / 14</span>
+  <h1>รู้จักกับค่า Temperature<br>ปุ่มปรับ "แม่นยำ" หรือ "สร้างสรรค์"</h1>
+  <p class="sub">ตั้งค่าเดียว เปลี่ยนนิสัยการตอบของโมเดล ให้เหมาะกับงานยาแต่ละแบบ</p>
+  <div class="goldline"></div>
+  <p class="who">บรรยายโดย <b>อ.หมี</b> · ดร.ภก.วิรุณ เวชศิริ<br>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์</p>
+  <p class="hint">เลื่อนหน้าด้วย <kbd>←</kbd> <kbd>→</kbd> หรือปุ่มด้านล่าง · กด <kbd>F</kbd> เพื่อเต็มจอ</p>
+ </div>
+ <img class="m" alt="อ.หมี ผู้บรรยาย">
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้เราจะเรียนอะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม EP05</p>
+ <h2 class="st">บทนี้มี 4 ช่วง กดที่หัวข้อเพื่อข้ามไปได้เลย</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="map">
+   <a data-go="p1" href="#"><span class="n">1</span><div><h4>Temperature คืออะไร</h4><p>โมเดลเลือกคำตอบอย่างไร และค่านี้ไปปรับตรงไหน</p></div></a>
+   <a data-go="p2" href="#"><span class="n">2</span><div><h4>ช่วงค่า 0 ถึง 2</h4><p>ต่ำ · กลาง · สูง ให้คำตอบต่างกันอย่างไร</p></div></a>
+   <a data-go="p3" href="#"><span class="n">3</span><div><h4>ลงมือปรับค่าในโค้ด</h4><p>ใส่ temperature ใน ChatOpenAI ทดลองค่า 0, -1, 2, 2.1</p></div></a>
+   <a data-go="p4" href="#"><span class="n">4</span><div><h4>เลือกค่าให้เหมาะกับงานเภสัช</h4><p>ตารางแนวทาง จากงานตอบข้อมูลยา ถึงงานคิดคำขวัญ</p></div></a>
+  </div>
+  <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บทนี้สั้นแต่สำคัญมากครับ เพราะงานยาส่วนใหญ่ต้องการคำตอบที่ "นิ่งและแม่น" ส่วนงานรณรงค์ต้องการ "ไอเดียใหม่" ค่า temperature คือปุ่มที่สลับสองโหมดนี้</div></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="แผนที่หลักสูตร 14 ตอน">
+<div class="wrap">
+ <p class="eyebrow">แผนที่หลักสูตร</p>
+ <h2 class="st">EP05 คือบทสุดท้ายของชุดพื้นฐาน "คุยกับโมเดลจากโค้ด"</h2>
+ <div class="rule"></div>
+ {{ROADMAP:5}}
+ <div class="callout info"><b class="t">{{i:link}} ต่อจากบทที่แล้ว</b>EP04 เราเก็บ API key ไว้ในไฟล์ <code class="i">.env</code> แล้ว บทนี้ใช้โค้ดชุดเดิม เพิ่มพารามิเตอร์ <code class="i">temperature</code> เข้าไปใน <code class="i">ChatOpenAI</code> อีกเพียงตัวเดียว</div>
+</div>
+</section>
+
+<!-- ===== Part 1 ===== -->
+<section class="slide divider" data-group="1 · Temperature คืออะไร" data-key="p1" data-title="ช่วงที่ 1 Temperature คืออะไร">
+<div class="wrap">
+ <div>
+  <div class="num">1</div>
+  <h2>Temperature คืออะไร</h2>
+  <p class="one">เข้าใจว่าโมเดล "เลือกคำ" อย่างไร แล้วค่า temperature เข้าไปปรับตรงจุดไหน</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">พารามิเตอร์</span><span class="chip">การสุ่มคำตอบ</span><span class="chip">ความน่าจะเป็นของคำถัดไป</span><span class="chip">แม่นยำ กับ สร้างสรรค์</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="1 · Temperature คืออะไร" data-title="นิยามของ Temperature">
+<div class="wrap">
+ <p class="eyebrow">นิยาม</p>
+ <h2 class="st">Temperature คือพารามิเตอร์ที่ควบคุม "ระดับการสุ่ม" ในคำตอบของโมเดล</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <p><b>พารามิเตอร์</b> <span class="en">(parameter)</span> คือค่าตั้งที่เราส่งให้โมเดลตอนสร้าง เหมือนการตั้งค่าเครื่องปั่นยาก่อนกดเริ่ม</p>
+   <p><b>Temperature</b> กำหนดว่าโมเดลจะตอบแบบ "เลือกทางที่มั่นใจที่สุด" หรือ "กล้าลองทางใหม่" มากแค่ไหน</p>
+   <ul class="tick">
+    <li>ค่าอยู่ในช่วง <b>0 ถึง 2</b></li>
+    <li><b>ค่าต่ำ</b> → คำตอบแน่นอน คาดเดาได้ เหมาะกับงานที่ต้องแม่นยำ</li>
+    <li><b>ค่าสูง</b> → คำตอบหลากหลาย คาดเดาไม่ได้ เหมาะกับงานสร้างสรรค์</li>
+    <li>ตั้งค่าตอนสร้างโมเดลด้วย <code class="i">ChatOpenAI(..., temperature=0.7)</code></li>
+   </ul>
+  </div>
+  <div class="card">
+   <div class="ic r">{{i:thermo}}</div>
+   <h4>ทำไมเรียกว่า "อุณหภูมิ"</h4>
+   <p>ลองนึกถึงโมเลกุลในสารละลาย อุณหภูมิต่ำ โมเลกุลเคลื่อนที่น้อย อยู่ในที่ของมัน อุณหภูมิสูง โมเลกุลวิ่งกระจายไปทุกทิศ</p>
+   <p style="margin-top:8px">คำตอบของโมเดลก็เช่นกัน ค่าต่ำคำตอบ "นิ่ง" ค่าสูงคำตอบ "กระจาย" ออกไปหลายทาง</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Temperature คืออะไร" data-title="โมเดลเลือกคำถัดไปอย่างไร">
+<div class="wrap">
+ <p class="eyebrow">เบื้องหลังการตอบ</p>
+ <h2 class="st">โมเดลเดาคำถัดไปจากความน่าจะเป็น temperature เปลี่ยน "รูปร่าง" ของความน่าจะเป็นนั้น</h2>
+ <div class="rule"></div>
+ <p class="lead" style="margin-bottom:6px">ประโยค: <b>"Paracetamol ใช้บรรเทาอาการ ___"</b> โมเดลมีคำให้เลือกหลายคำ แต่ละคำมีโอกาสถูกเลือกไม่เท่ากัน</p>
+ <svg class="dia" viewBox="0 0 1000 330" role="img" aria-label="กราฟแท่งเปรียบเทียบโอกาสเลือกคำถัดไปที่ temperature 0.2, 1.0 และ 1.8">
+  <rect x="10" y="10" width="320" height="300" rx="14" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <rect x="340" y="10" width="320" height="300" rx="14" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <rect x="670" y="10" width="320" height="300" rx="14" fill="#FBEFEF" stroke="#C8102E" stroke-width="2"/>
+  <text x="170" y="44" text-anchor="middle" font-size="20" font-weight="800" style="fill:#1D2D5F">Temperature 0.2 (ต่ำ)</text>
+  <text x="500" y="44" text-anchor="middle" font-size="20" font-weight="800" style="fill:#006838">Temperature 1.0 (กลาง)</text>
+  <text x="830" y="44" text-anchor="middle" font-size="20" font-weight="800" style="fill:#C8102E">Temperature 1.8 (สูงมาก)</text>
+  <g font-size="15">
+   <text x="105" y="88" text-anchor="end" style="fill:#2C2C2C">ปวดและไข้</text><rect x="112" y="72" width="162" height="22" rx="4" fill="#1D2D5F"/><text x="280" y="88" font-size="13" style="fill:#2C2C2C">95%</text>
+   <text x="105" y="126" text-anchor="end" style="fill:#2C2C2C">ปวดศีรษะ</text><rect x="112" y="110" width="7" height="22" rx="3" fill="#1D2D5F"/><text x="124" y="126" font-size="13" style="fill:#2C2C2C">4%</text>
+   <text x="105" y="164" text-anchor="end" style="fill:#2C2C2C">ไข้หวัด</text><rect x="112" y="148" width="3" height="22" rx="1" fill="#1D2D5F"/><text x="120" y="164" font-size="13" style="fill:#2C2C2C">1%</text>
+   <text x="105" y="202" text-anchor="end" style="fill:#2C2C2C">ปวดฟัน</text><text x="116" y="202" font-size="13" style="fill:#6b6b6b">~0%</text>
+   <text x="105" y="240" text-anchor="end" style="fill:#C8102E">นอนไม่หลับ</text><text x="116" y="240" font-size="13" style="fill:#6b6b6b">~0%</text>
+   <text x="435" y="88" text-anchor="end" style="fill:#2C2C2C">ปวดและไข้</text><rect x="442" y="72" width="94" height="22" rx="4" fill="#006838"/><text x="542" y="88" font-size="13" style="fill:#2C2C2C">55%</text>
+   <text x="435" y="126" text-anchor="end" style="fill:#2C2C2C">ปวดศีรษะ</text><rect x="442" y="110" width="43" height="22" rx="4" fill="#006838"/><text x="491" y="126" font-size="13" style="fill:#2C2C2C">25%</text>
+   <text x="435" y="164" text-anchor="end" style="fill:#2C2C2C">ไข้หวัด</text><rect x="442" y="148" width="20" height="22" rx="4" fill="#006838"/><text x="468" y="164" font-size="13" style="fill:#2C2C2C">12%</text>
+   <text x="435" y="202" text-anchor="end" style="fill:#2C2C2C">ปวดฟัน</text><rect x="442" y="186" width="10" height="22" rx="3" fill="#006838"/><text x="458" y="202" font-size="13" style="fill:#2C2C2C">6%</text>
+   <text x="435" y="240" text-anchor="end" style="fill:#C8102E">นอนไม่หลับ</text><rect x="442" y="224" width="4" height="22" rx="2" fill="#C8102E"/><text x="452" y="240" font-size="13" style="fill:#2C2C2C">2%</text>
+   <text x="765" y="88" text-anchor="end" style="fill:#2C2C2C">ปวดและไข้</text><rect x="772" y="72" width="54" height="22" rx="4" fill="#8B0000"/><text x="832" y="88" font-size="13" style="fill:#2C2C2C">32%</text>
+   <text x="765" y="126" text-anchor="end" style="fill:#2C2C2C">ปวดศีรษะ</text><rect x="772" y="110" width="41" height="22" rx="4" fill="#8B0000"/><text x="819" y="126" font-size="13" style="fill:#2C2C2C">24%</text>
+   <text x="765" y="164" text-anchor="end" style="fill:#2C2C2C">ไข้หวัด</text><rect x="772" y="148" width="31" height="22" rx="4" fill="#8B0000"/><text x="809" y="164" font-size="13" style="fill:#2C2C2C">18%</text>
+   <text x="765" y="202" text-anchor="end" style="fill:#2C2C2C">ปวดฟัน</text><rect x="772" y="186" width="24" height="22" rx="4" fill="#8B0000"/><text x="802" y="202" font-size="13" style="fill:#2C2C2C">14%</text>
+   <text x="765" y="240" text-anchor="end" style="fill:#C8102E">นอนไม่หลับ</text><rect x="772" y="224" width="20" height="22" rx="4" fill="#C8102E"/><text x="798" y="240" font-size="13" style="fill:#C8102E">12%</text>
+  </g>
+  <text x="170" y="284" text-anchor="middle" font-size="15" style="fill:#1D2D5F">เลือกคำอันดับ 1 แทบทุกครั้ง</text>
+  <text x="500" y="284" text-anchor="middle" font-size="15" style="fill:#006838">ส่วนใหญ่อันดับ 1 บางครั้งคำรอง</text>
+  <text x="830" y="284" text-anchor="middle" font-size="15" style="fill:#C8102E">คำที่ผิดก็มีโอกาสถูกเลือก</text>
+ </svg>
+ <p class="small">ตัวเลขเป็นภาพจำลองเพื่อให้เห็นหลักการ ไม่ใช่ค่าที่วัดจากโมเดลจริง</p>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Temperature คืออะไร" data-title="เปรียบเทียบกับงานในห้องยา">
+<div class="wrap">
+ <p class="eyebrow">เปรียบเทียบให้เห็นภาพ</p>
+ <h2 class="st">ค่าต่ำเหมือนตอบตาม SOP ค่าสูงเหมือนห้องประชุมระดมสมอง</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="good" style="border-color:var(--navy);background:var(--nsoft)">
+   <h4>{{i:clipboard}} Temperature ต่ำ</h4>
+   <p>เหมือน <b>เภสัชกรเวรห้องยา</b> ตอบพยาบาลเรื่องการผสมยาฉีดตามคู่มือ ใครถามกี่ครั้งก็ตอบเหมือนเดิม</p>
+   <ul class="tick">
+    <li>คำตอบซ้ำได้ ตรวจสอบง่าย</li>
+    <li>ตรงประเด็น ไม่เพิ่มเรื่องอื่น</li>
+    <li>ภาษาอาจดูแข็ง ซ้ำซาก</li>
+   </ul>
+  </div>
+  <div class="good" style="border-color:var(--gold);background:var(--ysoft)">
+   <h4>{{i:bulb}} Temperature สูง</h4>
+   <p>เหมือน <b>ทีมเภสัชกรระดมไอเดีย</b> คิดชื่อโครงการรณรงค์ใช้ยาปฏิชีวนะ ยิ่งคิดหลายรอบยิ่งได้ไอเดียแปลกใหม่</p>
+   <ul class="tick g">
+    <li>ทุกรอบได้คำตอบใหม่</li>
+    <li>ภาษามีสีสัน น่าสนใจ</li>
+    <li>ถ้าสูงเกินไป เริ่มหลุดประเด็น</li>
+   </ul>
+  </div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>ไม่มีค่าไหน "ดีที่สุด" ครับ มีแต่ค่าที่ "เหมาะกับงาน" เหมือนเราไม่ใช้น้ำเสียงเดียวกันตอนให้คำแนะนำยา กับตอนแต่งคำขวัญวันเภสัชกร</div></div>
+</div>
+</section>
+
+<!-- ===== Part 2 ===== -->
+<section class="slide divider" data-group="2 · ช่วงค่า 0 ถึง 2" data-key="p2" data-title="ช่วงที่ 2 ช่วงค่า 0 ถึง 2">
+<div class="wrap">
+ <div>
+  <div class="num">2</div>
+  <h2>ช่วงค่า 0 ถึง 2</h2>
+  <p class="one">แบ่งเป็น 3 ระดับ ต่ำ กลาง สูง แต่ละระดับให้คำตอบนิสัยต่างกันชัดเจน</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">0.0–0.3 แม่นยำ</span><span class="chip">0.4–0.7 สมดุล</span><span class="chip">0.8–2.0 สร้างสรรค์</span><span class="chip">เกิน 1.5 เสี่ยงหลุดประเด็น</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="2 · ช่วงค่า 0 ถึง 2" data-title="มาตรวัด Temperature 0 ถึง 2">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมทั้งช่วง</p>
+ <h2 class="st">มาตรวัด temperature: ยิ่งเลื่อนไปทางขวา คำตอบยิ่งหลากหลายและคาดเดายาก</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 380" role="img" aria-label="มาตรวัด temperature จาก 0 ถึง 2 แบ่งเป็นโซนต่ำ กลาง สูง และโซนเสี่ยง">
+  <defs><marker id="t5a" markerWidth="10" markerHeight="10" refX="5" refY="8" orient="auto"><path d="M0 0L10 0L5 10z" fill="#2C2C2C"/></marker></defs>
+  <rect x="10" y="118" width="62" height="54" rx="8" fill="#EEEEEE" stroke="#9E9E9E" stroke-dasharray="5 4"/>
+  <text x="41" y="142" text-anchor="middle" font-size="13" style="fill:#6b6b6b">ติดลบ</text>
+  <text x="41" y="160" text-anchor="middle" font-size="13" font-weight="700" style="fill:#C8102E">error</text>
+  <rect x="928" y="118" width="62" height="54" rx="8" fill="#EEEEEE" stroke="#9E9E9E" stroke-dasharray="5 4"/>
+  <text x="959" y="142" text-anchor="middle" font-size="13" style="fill:#6b6b6b">เกิน 2</text>
+  <text x="959" y="160" text-anchor="middle" font-size="13" font-weight="700" style="fill:#C8102E">error</text>
+  <rect x="80" y="118" width="147" height="54" fill="#1D2D5F"/>
+  <rect x="227" y="118" width="168" height="54" fill="#006838"/>
+  <rect x="395" y="118" width="315" height="54" fill="#F4CD00"/>
+  <rect x="710" y="118" width="210" height="54" fill="#C8102E"/>
+  <rect x="80" y="118" width="840" height="54" rx="0" fill="none" stroke="#2C2C2C" stroke-width="2"/>
+  <text x="153" y="152" text-anchor="middle" font-size="19" font-weight="800" style="fill:#FFFFFF">ต่ำ</text>
+  <text x="311" y="152" text-anchor="middle" font-size="19" font-weight="800" style="fill:#FFFFFF">กลาง</text>
+  <text x="552" y="152" text-anchor="middle" font-size="19" font-weight="800" style="fill:#2C2C2C">สูง (สร้างสรรค์)</text>
+  <text x="815" y="152" text-anchor="middle" font-size="19" font-weight="800" style="fill:#FFFFFF">เสี่ยงหลุดประเด็น</text>
+  <g font-size="15" font-weight="700" style="fill:#2C2C2C">
+   <path d="M80 172V184M290 172V184M500 172V184M710 172V184M920 172V184" stroke="#2C2C2C" stroke-width="2"/>
+   <text x="80" y="204" text-anchor="middle">0</text><text x="290" y="204" text-anchor="middle">0.5</text><text x="500" y="204" text-anchor="middle">1.0</text><text x="710" y="204" text-anchor="middle">1.5</text><text x="920" y="204" text-anchor="middle">2.0</text>
+  </g>
+  <path d="M374 64V112" stroke="#2C2C2C" stroke-width="2" marker-end="url(#t5a)"/>
+  <rect x="294" y="28" width="160" height="36" rx="18" fill="#FFFFFF" stroke="#006838" stroke-width="2"/>
+  <text x="374" y="52" text-anchor="middle" font-size="15" font-weight="700" style="fill:#006838">0.7 ค่าที่บทนี้ใช้</text>
+  <path d="M500 64V112" stroke="#2C2C2C" stroke-width="2" marker-end="url(#t5a)"/>
+  <rect x="470" y="28" width="210" height="36" rx="18" fill="#FFFFFF" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="575" y="52" text-anchor="middle" font-size="15" font-weight="700" style="fill:#1D2D5F">1.0 ค่าเริ่มต้นของ OpenAI</text>
+  <rect x="500" y="76" width="210" height="10" rx="5" fill="#F4CD00" opacity=".55"/>
+  <text x="605" y="102" text-anchor="middle" font-size="13" style="fill:#6b6b6b">ช่วงที่นิยม 1–1.5</text>
+  <rect x="80" y="228" width="200" height="130" rx="12" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="180" y="254" text-anchor="middle" font-size="16" font-weight="800" style="fill:#1D2D5F">0.0–0.3</text>
+  <text x="180" y="280" text-anchor="middle" font-size="14" style="fill:#1D2D5F">แน่นอน คาดเดาได้</text>
+  <text x="180" y="304" text-anchor="middle" font-size="14" style="fill:#1D2D5F">ข้อมูลยา · คำนวณ</text>
+  <text x="180" y="326" text-anchor="middle" font-size="14" style="fill:#1D2D5F">ดึงข้อมูลเป็นตาราง</text>
+  <rect x="295" y="228" width="200" height="130" rx="12" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="395" y="254" text-anchor="middle" font-size="16" font-weight="800" style="fill:#006838">0.4–0.7</text>
+  <text x="395" y="280" text-anchor="middle" font-size="14" style="fill:#006838">หลากหลาย แต่ยังแม่น</text>
+  <text x="395" y="304" text-anchor="middle" font-size="14" style="fill:#006838">สรุปเนื้อหา · บทสนทนา</text>
+  <text x="395" y="326" text-anchor="middle" font-size="14" style="fill:#006838">คำแนะนำทั่วไป</text>
+  <rect x="510" y="228" width="200" height="130" rx="12" fill="#FFF7CC" stroke="#C9A800" stroke-width="2"/>
+  <text x="610" y="254" text-anchor="middle" font-size="16" font-weight="800" style="fill:#5a4a00">0.8–1.5</text>
+  <text x="610" y="280" text-anchor="middle" font-size="14" style="fill:#5a4a00">หลากหลาย คาดเดาไม่ได้</text>
+  <text x="610" y="304" text-anchor="middle" font-size="14" style="fill:#5a4a00">คำขวัญ · ชื่อโครงการ</text>
+  <text x="610" y="326" text-anchor="middle" font-size="14" style="fill:#5a4a00">ไอเดียกิจกรรม</text>
+  <rect x="725" y="228" width="195" height="130" rx="12" fill="#FBEFEF" stroke="#C8102E" stroke-width="2"/>
+  <text x="822" y="254" text-anchor="middle" font-size="16" font-weight="800" style="fill:#C8102E">1.5–2.0</text>
+  <text x="822" y="280" text-anchor="middle" font-size="14" style="fill:#C8102E">อาจตอบนอกบริบท</text>
+  <text x="822" y="304" text-anchor="middle" font-size="14" style="fill:#C8102E">ความน่าเชื่อถือต่ำ</text>
+  <text x="822" y="326" text-anchor="middle" font-size="14" style="fill:#C8102E">ห้ามใช้กับเนื้อหายา</text>
+ </svg>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ช่วงค่า 0 ถึง 2" data-title="3 ระดับ: ต่ำ กลาง สูง">
+<div class="wrap">
+ <p class="eyebrow">รายละเอียดแต่ละระดับ</p>
+ <h2 class="st">3 ระดับของ temperature ลักษณะคำตอบและงานที่เหมาะ</h2>
+ <div class="rule"></div>
+ <div class="g3">
+  <div class="card big"><div class="ic">{{i:target}}</div><h4>ต่ำ 0.0–0.3</h4><p>คำตอบแน่นอน คาดเดาได้ ตรงประเด็น</p><p class="small" style="margin-top:8px">งานทั่วไป: คำนวณ เขียนโค้ด ตอบคำถามวิชาการ</p><p style="margin-top:8px"><b>งานเภสัช:</b> ตอบคำถามข้อมูลยา ตรวจ interaction ดึงชื่อยาจากใบสั่งเป็นตาราง</p></div>
+  <div class="card big"><div class="ic g">{{i:chat}}</div><h4>กลาง 0.4–0.7</h4><p>หลากหลายขึ้น แต่ยังคงความแม่นยำ ค่าที่นิยมคือ 0.7</p><p class="small" style="margin-top:8px">งานทั่วไป: บทสนทนา สรุปเนื้อหา คำแนะนำทั่วไป</p><p style="margin-top:8px"><b>งานเภสัช:</b> สรุป safety alert เขียนเอกสารแนะนำผู้ป่วยภาษาง่าย</p></div>
+  <div class="card big"><div class="ic y">{{i:bulb}}</div><h4>สูง 0.8–2.0</h4><p>หลากหลาย คาดเดาไม่ได้ ค่าที่นิยมคือ 1–1.5</p><p class="small" style="margin-top:8px">งานทั่วไป: ศิลปะ แต่งกลอน แต่งเรื่องสั้น</p><p style="margin-top:8px"><b>งานเภสัช:</b> คำขวัญรณรงค์ ชื่อโครงการ ไอเดียเกม in-service</p></div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} ระวังค่าที่สูงกว่า 1.5</b>โมเดลอาจตอบไม่เกี่ยวกับบริบทที่ให้ไป คำตอบไม่ค่อยน่าเชื่อถือ ใช้ได้เฉพาะงานสร้างสรรค์ล้วน ๆ ไม่ใช้กับงานที่มีข้อมูลยาเด็ดขาด</div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ช่วงค่า 0 ถึง 2" data-title="ข้อมูลยา: ค่าต่ำชนะ">
+<div class="wrap">
+ <p class="eyebrow">ถามคำถามเดิม 3 รอบ · งานข้อมูลยา</p>
+ <h2 class="st">คำถามข้อมูลยา ค่าต่ำได้คำตอบเดิมทุกรอบ ค่าสูงมากเริ่มแต่งเรื่องเพิ่ม</h2>
+ <div class="rule"></div>
+ <div class="prompt"><div class="bar"><span>คำถามที่ส่งให้โมเดล (เหมือนกันทั้งสองฝั่ง)</span><button class="cp">คัดลอก</button></div><pre>ผู้ป่วยใช้ Warfarin อยู่ ถ้าซื้อ Ibuprofen มากินเอง มีความเสี่ยงอะไร ตอบสั้น ๆ 1 ประโยค</pre></div>
+ <div class="g2">
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">temperature=0</span></div><pre><span class="o">รอบ 1:</span> เพิ่มความเสี่ยงเลือดออก เพราะ NSAIDs
+       ยับยั้งเกล็ดเลือดและระคายกระเพาะ
+<span class="o">รอบ 2:</span> เพิ่มความเสี่ยงเลือดออก เพราะ NSAIDs
+       ยับยั้งเกล็ดเลือดและระคายกระเพาะ
+<span class="o">รอบ 3:</span> เพิ่มความเสี่ยงเลือดออก เพราะ NSAIDs
+       ยับยั้งเกล็ดเลือดและระคายกระเพาะ
+<span class="hi">✓ ซ้ำเดิม ตรวจทานครั้งเดียวใช้ได้ทุกครั้ง</span></pre></div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">temperature=1.8</span></div><pre><span class="o">รอบ 1:</span> อาจเลือดออกง่ายขึ้น ควรปรึกษาเภสัชกร
+<span class="o">รอบ 2:</span> เสี่ยงเลือดออก แนะนำดื่มน้ำมาก ๆ
+       และเลี่ยงผักใบเขียวทุกชนิดถาวร
+<span class="o">รอบ 3:</span> ไม่ค่อยมีปัญหา ถ้ากินหลังอาหาร
+       พร้อมนมอุ่น ๆ ความเสี่ยงจะหายไป
+<span class="hi">✗ ไม่นิ่ง มีคำแนะนำที่ไม่มีหลักฐาน</span></pre></div>
+ </div>
+ <p class="small">ผลลัพธ์ในจอจำลองเป็นตัวอย่างประกอบการสอน คำตอบจริงจะต่างออกไปในแต่ละครั้ง</p>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ช่วงค่า 0 ถึง 2" data-title="งานสร้างสรรค์: ค่าสูงชนะ">
+<div class="wrap">
+ <p class="eyebrow">ถามคำถามเดิม 3 รอบ · งานรณรงค์</p>
+ <h2 class="st">งานคิดคำขวัญ ค่าต่ำได้คำเดิมซ้ำ ๆ ค่าสูงได้ตัวเลือกใหม่ทุกรอบ</h2>
+ <div class="rule"></div>
+ <div class="prompt"><div class="bar"><span>คำถามที่ส่งให้โมเดล (เหมือนกันทั้งสองฝั่ง)</span><button class="cp">คัดลอก</button></div><pre>เขียนคำขวัญโปสเตอร์สัปดาห์รณรงค์ใช้ยาปฏิชีวนะอย่างสมเหตุผล สำหรับติดหน้าห้องยา 1 ประโยค ไม่เกิน 12 คำ</pre></div>
+ <div class="g2">
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">temperature=0</span></div><pre><span class="o">รอบ 1:</span> ใช้ยาปฏิชีวนะอย่างรู้คุณค่า ไม่ใช่ทุกโรค
+       ต้องพึ่งยา
+<span class="o">รอบ 2:</span> ใช้ยาปฏิชีวนะอย่างรู้คุณค่า ไม่ใช่ทุกโรค
+       ต้องพึ่งยา
+<span class="o">รอบ 3:</span> ใช้ยาปฏิชีวนะอย่างรู้คุณค่า ไม่ใช่ทุกโรค
+       ต้องพึ่งยา
+<span class="hi">✗ อยากได้หลายตัวเลือก แต่ได้แค่หนึ่ง</span></pre></div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">temperature=1.2</span></div><pre><span class="o">รอบ 1:</span> หวัดเจ็บคอส่วนใหญ่หายเองได้
+       ยาปฏิชีวนะไม่ใช่คำตอบ
+<span class="o">รอบ 2:</span> เก็บยาปฏิชีวนะไว้ให้วันที่จำเป็นจริง
+       เชื้อดื้อยาไม่รอใคร
+<span class="o">รอบ 3:</span> ถามเภสัชกรก่อน ก่อนยาจะไม่เหลือ
+       ให้ลูกหลานใช้
+<span class="hi">✓ ได้ 3 ตัวเลือก นำไปโหวตในทีมได้</span></pre></div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:check}} ถึงเป็นงานสร้างสรรค์ ก็ต้องตรวจเนื้อหา</b>คำขวัญต้องไม่สื่อสารผิด เช่น ไม่ชวนให้หยุดยาเองเมื่ออาการดีขึ้น เภสัชกรอ่านทุกข้อก่อนพิมพ์โปสเตอร์</div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ช่วงค่า 0 ถึง 2" data-title="ต่ำ กับ สูง ต่างกันอย่างไร (ตาราง)">
+<div class="wrap">
+ <p class="eyebrow">เปรียบเทียบหลายมิติ</p>
+ <h2 class="st">ค่าต่ำแลกความหลากหลายด้วยความนิ่ง ค่าสูงแลกความนิ่งด้วยไอเดีย</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>มิติ</th><th>ต่ำ (0–0.3)</th><th>กลาง (0.4–0.7)</th><th>สูง (0.8–2.0)</th></tr></thead>
+  <tbody>
+   <tr><td data-l="มิติ">รันซ้ำแล้วได้ผลเดิมไหม</td><td data-l="ต่ำ">เกือบเหมือนเดิมทุกครั้ง</td><td data-l="กลาง">ใจความเดิม ถ้อยคำต่าง</td><td data-l="สูง">ต่างกันทุกครั้ง</td></tr>
+   <tr><td data-l="มิติ">ความตรงประเด็น</td><td data-l="ต่ำ">สูงมาก</td><td data-l="กลาง">สูง</td><td data-l="สูง">ลดลง เมื่อเกิน 1.5 อาจหลุดบริบท</td></tr>
+   <tr><td data-l="มิติ">สำนวนภาษา</td><td data-l="ต่ำ">เรียบ ทางการ ซ้ำซาก</td><td data-l="กลาง">เป็นธรรมชาติ</td><td data-l="สูง">มีสีสัน แปลกใหม่</td></tr>
+   <tr><td data-l="มิติ">การตรวจทาน</td><td data-l="ต่ำ">ตรวจครั้งเดียว ใช้ซ้ำได้</td><td data-l="กลาง">ตรวจทุกครั้งที่สร้างใหม่</td><td data-l="สูง">ตรวจละเอียดทุกข้อ</td></tr>
+   <tr><td data-l="มิติ">ตัวอย่างงานเภสัช</td><td data-l="ต่ำ">DI · interaction · ดึงข้อมูล</td><td data-l="กลาง">สรุปเอกสาร · แนะนำผู้ป่วย</td><td data-l="สูง">คำขวัญ · ชื่อโครงการ · เกม</td></tr>
+  </tbody>
+ </table>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>จำง่าย ๆ ครับ งานที่ "ผิดแล้วเป็นอันตราย" ใช้ค่าต่ำ งานที่ "ซ้ำแล้วน่าเบื่อ" ใช้ค่าสูง</div></div>
+</div>
+</section>
+
+<!-- ===== Part 3 ===== -->
+<section class="slide divider" data-group="3 · ลงมือปรับค่าในโค้ด" data-key="p3" data-title="ช่วงที่ 3 ลงมือปรับค่าในโค้ด">
+<div class="wrap">
+ <div>
+  <div class="num">3</div>
+  <h2>ลงมือปรับค่าในโค้ด</h2>
+  <p class="one">เพิ่ม temperature เข้าไปใน ChatOpenAI แล้วทดลองค่าขอบล่างและขอบบนว่าเกิดอะไรขึ้น</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">ChatOpenAI(temperature=...)</span><span class="chip">ลองค่า 0</span><span class="chip">ลองค่า -1 และ 2.1</span><span class="chip">รันซ้ำหลายรอบ</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือปรับค่าในโค้ด" data-title="ขั้นตอนการทดลอง (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมการทดลอง</p>
+ <h2 class="st">5 ขั้น: ใส่ค่า รัน แล้วลองเปลี่ยนค่าจนเห็นขอบเขตของมัน</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>เปิดไฟล์เดิม</h4><p>main.py จาก EP04 ที่โหลด .env แล้ว</p><kbd>main.py</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>เพิ่มพารามิเตอร์</h4><p>ต่อท้ายชื่อรุ่นโมเดล</p><kbd>temperature=0.7</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">3</span><h4>รันและอ่านผล</h4><p>ส่งคำถามข้อมูลยา</p><kbd>python main.py</kbd></div>
+ </div>
+ <div class="flow">
+  <div class="node"><span class="n">4</span><h4>ลองค่าในช่วง</h4><p>0 และ 2 ทำงานได้</p><kbd>temperature=0</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">5</span><h4>ลองค่านอกช่วง</h4><p>-1 และ 2.1 เกิด error</p><kbd>temperature=-1</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">6</span><h4>เลือกค่าใช้งานจริง</h4><p>ตามชนิดงาน (ช่วงที่ 4)</p></div>
+ </div>
+ <div class="loop">{{i:refresh}} ทุกครั้งที่เปลี่ยนค่า ให้รันคำถามเดิมซ้ำ 2–3 รอบ จะเห็นความต่างชัดกว่ารันรอบเดียว</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือปรับค่าในโค้ด" data-title="จอจำลอง: ใส่ temperature ใน VS Code">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 1–2 · จอจำลอง</p>
+ <h2 class="st">ใส่ temperature เป็นพารามิเตอร์ตัวถัดจาก model ใน ChatOpenAI</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">main.py — pharm-langchain — Visual Studio Code</span></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;⚙ .env</div><div>&nbsp;&nbsp;.gitignore</div><div class="on">&nbsp;&nbsp;main.py</div></div>
+   <div class="ed"><span class="ln">1</span><span class="k">from</span> dotenv <span class="k">import</span> <span class="f">load_dotenv</span>
+<span class="ln">2</span><span class="k">from</span> langchain_openai <span class="k">import</span> <span class="f">ChatOpenAI</span>
+<span class="ln">3</span>
+<span class="ln">4</span><span class="f">load_dotenv</span>()  <span class="c"># โหลด OPENAI_API_KEY จากไฟล์ .env (EP04)</span>
+<span class="ln">5</span>
+<span class="ln">6</span>llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o"</span>, <span class="hl" style="color:#2C2C2C">temperature=<span class="v" style="color:#006838">0.7</span></span>)  <span class="pin">1</span>
+<span class="ln">7</span>
+<span class="ln">8</span>result = llm.<span class="f">invoke</span>(<span class="s">"ผู้ป่วยใช้ Warfarin อยู่ ถ้าซื้อ Ibuprofen มากินเอง มีความเสี่ยงอะไร"</span>)
+<span class="ln">9</span><span class="f">print</span>(result.content)  <span class="pin">2</span></div>
+  </div>
+ </div>
+ <div class="g2">
+  <div class="card"><h4><span class="pin">1</span>เพิ่มพารามิเตอร์</h4><p>พิมพ์ <code class="i">, temperature=0.7</code> ต่อจาก <code class="i">model="gpt-4o"</code> คั่นด้วยเครื่องหมายจุลภาค ค่าเป็นตัวเลข ไม่ต้องใส่เครื่องหมายคำพูด</p></div>
+  <div class="card"><h4><span class="pin">2</span>รันเหมือนเดิม</h4><p>คลิกขวาในไฟล์ → <kbd>Run Python File in Terminal</kbd> หรือพิมพ์ <kbd>python main.py</kbd> ใน Terminal</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือปรับค่าในโค้ด" data-title="โค้ดฉบับเต็มและผลลัพธ์">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 3 · โค้ดและผลที่ได้</p>
+ <h2 class="st">โค้ดเหมือน EP04 ทุกบรรทัด เพิ่มแค่ temperature=0.7</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>main.py</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+
+<span class="f">load_dotenv</span>()
+
+<span class="c"># temperature 0.7 = สมดุล: หลากหลายเล็กน้อย แต่ยังแม่นยำ</span>
+llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o"</span>, temperature=<span class="v">0.7</span>)
+
+result = llm.<span class="f">invoke</span>(
+    <span class="s">"ผู้ป่วยใช้ Warfarin อยู่ ถ้าซื้อ Ibuprofen มากินเอง มีความเสี่ยงอะไร"</span>
+)
+<span class="f">print</span>(result.content)</pre></div>
+   <div class="callout"><b class="t">{{i:shield}} ข้อมูลออกนอกโรงพยาบาล</b>ทุกครั้งที่กดรัน คำถามจะถูกส่งไปเซิร์ฟเวอร์ของ OpenAI ใช้กรณีสมมติเท่านั้น ห้ามใส่ชื่อ HN หรือข้อมูลที่ระบุตัวผู้ป่วย</div>
+  </div>
+  <div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">การใช้ Ibuprofen ร่วมกับ Warfarin เพิ่ม
+ความเสี่ยงเลือดออก โดยเฉพาะทางเดินอาหาร
+เพราะ NSAIDs ยับยั้งการทำงานของเกล็ดเลือด
+และระคายเคืองเยื่อบุกระเพาะ ควรเลี่ยงและ
+ปรึกษาแพทย์หรือเภสัชกรเพื่อเลือกยาแก้ปวด
+ที่เหมาะสมกว่า เช่น Paracetamol ในขนาดที่
+เหมาะสม</span></pre></div>
+   <div class="callout info"><b class="t">{{i:clock}} คำตอบมาจากข้อมูลที่ใช้ฝึกโมเดล</b>โมเดลไม่ได้ค้นข้อมูลล่าสุด ความรู้หยุดอยู่ที่ช่วงเวลาที่ฝึก ประกาศ อย. ฉบับใหม่ ๆ จะไม่รู้ (การค้นเว็บอยู่ใน EP09)</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือปรับค่าในโค้ด" data-title="ทดลองค่าขอบ: 0, -1, 2, 2.1">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 4–5 · ทดลองขอบเขต</p>
+ <h2 class="st">ค่า 0 ถึง 2 รันได้ทั้งหมด ค่าต่ำกว่า 0 หรือเกิน 2 ระบบปฏิเสธทันที</h2>
+ <div class="rule"></div>
+ <div class="g4">
+  <div class="card big"><div class="ic g">{{i:check}}</div><h4><code class="i">temperature=0</code></h4><p>รันได้ปกติ อยู่ในช่วงที่อนุญาต คำตอบนิ่งที่สุด</p></div>
+  <div class="card big"><div class="ic r">{{i:x}}</div><h4><code class="i">temperature=-1</code></h4><p>error: ค่าต่ำสุด <b>ต้องมากกว่าหรือเท่ากับ 0</b></p></div>
+  <div class="card big"><div class="ic y">{{i:clock}}</div><h4><code class="i">temperature=2</code></h4><p>รันได้ เพราะ 2 คือค่าสูงสุด แต่ประมวลผลนาน คำตอบยาวและเพี้ยน</p></div>
+  <div class="card big"><div class="ic r">{{i:x}}</div><h4><code class="i">temperature=2.1</code></h4><p>error: ค่าสูงสุด <b>ต้องน้อยกว่าหรือเท่ากับ 2</b></p></div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:bulb}} ทำไมต้องลองค่าที่ผิด</b>การรู้ว่า error หน้าตาเป็นอย่างไร ช่วยให้เราอ่าน error ออกเองเมื่อเจอในงานจริง เหมือนการรู้จักอาการ ADR ที่พบบ่อย ก่อนเจอผู้ป่วยจริง</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือปรับค่าในโค้ด" data-title="จอจำลอง: error เมื่อค่าเกินช่วง">
+<div class="wrap">
+ <p class="eyebrow">อ่าน error ให้ออก · ข้อความจำลองตามรูปแบบของ OpenAI ณ ธันวาคม 2569</p>
+ <h2 class="st">error บอกชัดว่าพารามิเตอร์ไหนผิด และค่าที่ยอมรับคือเท่าไร</h2>
+ <div class="rule"></div>
+ <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal · temperature=-1</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">Traceback (most recent call last): ...</span>
+openai.BadRequestError: Error code: 400 - {'error': {'message': "Invalid
+'<span class="hi">temperature</span>': decimal below minimum value. <span class="hi">Expected a value &gt;= 0</span>,
+but got -1 instead.", 'type': 'invalid_request_error', 'param': 'temperature',
+'code': 'decimal_below_min_value'}}</pre></div>
+ <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal · temperature=2.1</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">Traceback (most recent call last): ...</span>
+openai.BadRequestError: Error code: 400 - {'error': {'message': "Invalid
+'<span class="hi">temperature</span>': decimal above maximum value. <span class="hi">Expected a value &lt;= 2</span>,
+but got 2.1 instead.", 'type': 'invalid_request_error', 'param': 'temperature',
+'code': 'decimal_above_max_value'}}</pre></div>
+ <div class="g3">
+  <div class="card"><h4>{{i:search}} ดูบรรทัดสุดท้ายก่อน</h4><p>ข้อความสำคัญอยู่ท้าย Traceback เสมอ</p></div>
+  <div class="card"><h4>{{i:tag}} หา param</h4><p><code class="i">'param': 'temperature'</code> บอกจุดที่ต้องแก้</p></div>
+  <div class="card"><h4>{{i:target}} อ่านค่าที่ยอมรับ</h4><p><code class="i">&gt;= 0</code> และ <code class="i">&lt;= 2</code> คือขอบล่างและขอบบน</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือปรับค่าในโค้ด" data-title="เสริม: รันซ้ำหลายรอบเพื่อเทียบ">
+<div class="wrap">
+ <p class="eyebrow">เสริม · ทดลองให้เห็นกับตา</p>
+ <h2 class="st">วนลูปเรียกโมเดลคำถามเดิม 3 รอบ ที่ temperature 2 ค่า แล้ววางผลเทียบกัน</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>compare_temperature.py</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+
+<span class="f">load_dotenv</span>()
+
+question = (
+    <span class="s">"เขียนคำขวัญโปสเตอร์รณรงค์ใช้ยาปฏิชีวนะ"</span>
+    <span class="s">"อย่างสมเหตุผล 1 ประโยค ไม่เกิน 12 คำ"</span>
+)
+
+<span class="k">for</span> t <span class="k">in</span> [<span class="v">0</span>, <span class="v">1.2</span>]:
+    llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o"</span>, temperature=t)
+    <span class="f">print</span>(<span class="s">f"--- temperature = {t} ---"</span>)
+    <span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(<span class="v">3</span>):
+        result = llm.<span class="f">invoke</span>(question)
+        <span class="f">print</span>(<span class="s">f"รอบที่ {i + 1}: {result.content}"</span>)</pre></div>
+  <div>
+   <ul class="tick">
+    <li><code class="i">for t in [0, 1.2]</code> วนสร้างโมเดล 2 ตัว ค่าต่ำและค่าสูง</li>
+    <li><code class="i">for i in range(3)</code> ถามคำถามเดิมซ้ำ 3 รอบ</li>
+    <li><code class="i">f"..."</code> คือข้อความที่แทรกค่าตัวแปรใน <code class="i">{ }</code> ได้</li>
+    <li>ระวังการย่อหน้า (indent) ต้องตรงตามตัวอย่าง</li>
+   </ul>
+   <div class="callout"><b class="t">{{i:money}} ค่าใช้จ่าย</b>โค้ดนี้เรียก API 6 ครั้งต่อการรันหนึ่งรอบ ใช้คำถามสั้น ๆ และอย่ารันวนซ้ำโดยไม่จำเป็น</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือปรับค่าในโค้ด" data-title="ผลการรันซ้ำ: นิ่ง กับ หลากหลาย">
+<div class="wrap">
+ <p class="eyebrow">ผลลัพธ์ · จอจำลอง</p>
+ <h2 class="st">ค่า 0 ได้ประโยคเดียวกัน 3 รอบ ค่า 1.2 ได้ 3 ประโยคที่ต่างกัน</h2>
+ <div class="rule"></div>
+ <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python compare_temperature.py
+<span class="hi">--- temperature = 0 ---</span>
+<span class="o">รอบที่ 1: ใช้ยาปฏิชีวนะอย่างรู้คุณค่า ไม่ใช่ทุกโรคต้องพึ่งยา
+รอบที่ 2: ใช้ยาปฏิชีวนะอย่างรู้คุณค่า ไม่ใช่ทุกโรคต้องพึ่งยา
+รอบที่ 3: ใช้ยาปฏิชีวนะอย่างรู้คุณค่า ไม่ใช่ทุกโรคต้องพึ่งยา</span>
+<span class="hi">--- temperature = 1.2 ---</span>
+<span class="o">รอบที่ 1: หวัดเจ็บคอส่วนใหญ่หายเองได้ ยาปฏิชีวนะไม่ใช่คำตอบ
+รอบที่ 2: เก็บยาปฏิชีวนะไว้ให้วันที่จำเป็นจริง เชื้อดื้อยาไม่รอใคร
+รอบที่ 3: ถามเภสัชกรก่อน ก่อนยาจะไม่เหลือให้ลูกหลานใช้</span></pre></div>
+ <div class="g2">
+  <div class="callout info" style="margin:0"><b class="t">{{i:eye}} สังเกต</b>ค่า 0 ไม่ได้รับประกันว่าเหมือนกัน 100% ทุกครั้ง บางครั้งอาจต่างกันเล็กน้อย แต่จะใกล้เคียงกันมาก</div>
+  <div class="callout tip" style="margin:0"><b class="t">{{i:bulb}} ใช้งานจริง</b>งานคิดคำขวัญ ใช้ค่าสูงแล้วรันหลายรอบ เก็บตัวเลือกทั้งหมดไปให้ทีมเลือก</div>
+ </div>
+ <p class="small" style="margin-top:10px">ผลลัพธ์ในจอจำลองเป็นตัวอย่างประกอบการสอน ไม่ใช่ผลจากการรันจริง</p>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือปรับค่าในโค้ด" data-title="ปัญหาที่พบบ่อยและวิธีแก้">
+<div class="wrap">
+ <p class="eyebrow">แก้ปัญหา</p>
+ <h2 class="st">อาการที่พบบ่อยเมื่อปรับ temperature และวิธีแก้</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>อาการที่เห็น</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+  <tbody>
+   <tr><td data-l="อาการ"><code class="i">decimal below minimum value</code></td><td data-l="สาเหตุ">ใส่ค่าติดลบ</td><td data-l="วิธีแก้">ใช้ค่าตั้งแต่ 0 ขึ้นไป</td></tr>
+   <tr><td data-l="อาการ"><code class="i">decimal above maximum value</code></td><td data-l="สาเหตุ">ใส่ค่าเกิน 2</td><td data-l="วิธีแก้">ใช้ค่าไม่เกิน 2 (งานยาไม่ควรเกิน 1)</td></tr>
+   <tr><td data-l="อาการ"><code class="i">SyntaxError: invalid syntax</code></td><td data-l="สาเหตุ">ลืมจุลภาคคั่นระหว่าง <code class="i">model</code> กับ <code class="i">temperature</code></td><td data-l="วิธีแก้">เขียนเป็น <code class="i">model="gpt-4o", temperature=0.7</code></td></tr>
+   <tr><td data-l="อาการ">ใส่ <code class="i">"0.7"</code> แบบมีเครื่องหมายคำพูด</td><td data-l="สาเหตุ">ค่าควรเป็นตัวเลข ไม่ใช่ข้อความ</td><td data-l="วิธีแก้">ลบเครื่องหมายคำพูดออก ให้เป็น <code class="i">0.7</code></td></tr>
+   <tr><td data-l="อาการ">รันนานมาก คำตอบยาวและวกวน</td><td data-l="สาเหตุ">ตั้งค่าสูงใกล้ 2</td><td data-l="วิธีแก้">ลดลงมาที่ 0.7–1.2 ตามชนิดงาน</td></tr>
+   <tr><td data-l="อาการ">เปลี่ยนค่าแล้วคำตอบไม่ต่างเลย</td><td data-l="สาเหตุ">คำถามสั้นและชัดมาก คำตอบมีทางเดียว</td><td data-l="วิธีแก้">ลองกับงานปลายเปิด เช่น คิดคำขวัญ แล้วรันหลายรอบ</td></tr>
+  </tbody>
+ </table>
+ <div class="callout info"><b class="t">{{i:robot}} บางรุ่นโมเดลไม่รับค่านี้</b>โมเดลกลุ่มที่ "คิดก่อนตอบ" (reasoning model) บางรุ่นรับเฉพาะค่าเริ่มต้น ถ้าเจอ error เรื่อง temperature กับรุ่นใหม่ ให้ตรวจเอกสารของรุ่นนั้น ณ ธันวาคม 2569</div>
+</div>
+</section>
+
+<!-- ===== Part 4 ===== -->
+<section class="slide divider" data-group="4 · เลือกค่าให้เหมาะกับงาน" data-key="p4" data-title="ช่วงที่ 4 เลือกค่าให้เหมาะกับงานเภสัช">
+<div class="wrap">
+ <div>
+  <div class="num">4</div>
+  <h2>เลือกค่าให้เหมาะกับงานเภสัช</h2>
+  <p class="one">จับคู่งานในหน่วยงานของเรากับช่วง temperature ที่เหมาะ และรู้ข้อจำกัดของมัน</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">ตารางแนวทาง</span><span class="chip">ค่าเริ่มต้น 1 กับ 0.7</span><span class="chip">แยกโมเดลตามงาน</span><span class="chip">ค่าต่ำ ไม่ได้แปลว่าถูก</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="4 · เลือกค่าให้เหมาะกับงาน" data-title="ตารางแนวทาง: งานไหนใช้ค่าเท่าไร">
+<div class="wrap">
+ <p class="eyebrow">ตารางแนวทางของ อ.หมี</p>
+ <h2 class="st">งานยิ่งมีผลต่อผู้ป่วยโดยตรง ยิ่งต้องใช้ค่าต่ำ</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>งานในหน่วยงาน</th><th>ตัวอย่าง</th><th>ช่วงแนะนำ</th></tr></thead>
+  <tbody>
+   <tr><td data-l="งาน">ดึงข้อมูลเป็นโครงสร้าง</td><td data-l="ตัวอย่าง">ดึงชื่อยา ราคา จำนวน จากใบเสนอราคายาเป็นตาราง</td><td data-l="ช่วง"><b>0</b></td></tr>
+   <tr><td data-l="งาน">ตอบข้อมูลยา (DI)</td><td data-l="ตัวอย่าง">interaction ความคงตัวยาผสม ยา LASA ยา high-alert</td><td data-l="ช่วง"><b>0–0.2</b></td></tr>
+   <tr><td data-l="งาน">จัดหมวด/คัดกรอง</td><td data-l="ตัวอย่าง">จัดกลุ่มรายงาน ADR ตามระบบอวัยวะ คัดใบสั่งยาเข้าเกณฑ์ DUE</td><td data-l="ช่วง"><b>0–0.2</b></td></tr>
+   <tr><td data-l="งาน">สรุปเอกสาร</td><td data-l="ตัวอย่าง">สรุป safety alert อย./FDA/EMA ให้ PTC สรุปบทความ journal club</td><td data-l="ช่วง"><b>0.2–0.5</b></td></tr>
+   <tr><td data-l="งาน">เขียนสื่อสารผู้ป่วย</td><td data-l="ตัวอย่าง">เอกสารแนะนำการใช้ยาพ่นภาษาง่าย ร่างบท counselling</td><td data-l="ช่วง"><b>0.4–0.7</b></td></tr>
+   <tr><td data-l="งาน">สร้างสื่อการสอน</td><td data-l="ตัวอย่าง">ออกข้อสอบ in-service กรณีศึกษาจำลองสำหรับนักศึกษาฝึกงาน</td><td data-l="ช่วง"><b>0.7–1.0</b></td></tr>
+   <tr><td data-l="งาน">งานสร้างสรรค์</td><td data-l="ตัวอย่าง">คำขวัญรณรงค์ AMR ชื่อโครงการ ไอเดียบูธวันเภสัชกร</td><td data-l="ช่วง"><b>1.0–1.3</b></td></tr>
+  </tbody>
+ </table>
+ <p class="small" style="margin-top:8px">เป็นค่าเริ่มต้นสำหรับทดลอง ไม่ใช่มาตรฐานตายตัว ปรับตามผลที่ทีมตรวจแล้ว</p>
+</div>
+</section>
+
+<section class="slide" data-group="4 · เลือกค่าให้เหมาะกับงาน" data-title="ค่าเริ่มต้น 1 กับค่าที่เราเลือก 0.7">
+<div class="wrap">
+ <p class="eyebrow">ถ้าไม่ใส่ temperature จะได้ค่าอะไร</p>
+ <h2 class="st">ถ้าไม่ระบุ OpenAI จะใช้ค่า 1 เราจึงลดมาที่ 0.7 เพื่อรักษาความแม่นยำไว้</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div class="card big"><div class="stat">1.0</div><h4>ค่าเริ่มต้นของ OpenAI</h4><p>เมื่อไม่ส่ง temperature ไป ผู้ให้บริการจะใช้ค่านี้ บางคนจึงมองว่า 1 คือ "ค่ากลาง"</p></div>
+  <div class="card big"><div class="stat" style="color:var(--hgreen)">0.7</div><h4>ค่าที่บทนี้เลือก</h4><p>ลดหลั่นลงมาเล็กน้อย ให้คำตอบยังเป็นธรรมชาติ แต่น่าเชื่อถือมากขึ้น เหมาะกับคำถามทั่วไป</p></div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:pill}} หลักการเดียวกับการปรับขนาดยา</b>ค่าเริ่มต้นเหมือน "ขนาดยามาตรฐานผู้ใหญ่" ใช้ได้กับคนทั่วไป แต่งานเฉพาะทางต้องปรับขนาดให้เหมาะกับผู้ป่วยแต่ละราย งานยาที่ต้องแม่นยำจึงควรระบุค่าเองทุกครั้ง ไม่ปล่อยให้เป็นค่าเริ่มต้น</div>
+ <p class="small">ค่าเริ่มต้นของผู้ให้บริการอาจเปลี่ยนได้ ข้อมูล ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<section class="slide" data-group="4 · เลือกค่าให้เหมาะกับงาน" data-title="เสริม: แยกโมเดล 2 ตัวตามชนิดงาน">
+<div class="wrap">
+ <p class="eyebrow">เสริม · ใช้ในแอปจริง</p>
+ <h2 class="st">แอปเดียวสร้างโมเดลได้หลายตัว ตัวหนึ่งไว้ตอบข้อมูลยา อีกตัวไว้คิดไอเดีย</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>two_models.py</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+
+<span class="f">load_dotenv</span>()
+
+<span class="c"># โมเดลสำหรับงานที่ต้องแม่นยำ</span>
+llm_precise = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o"</span>, temperature=<span class="v">0</span>)
+
+<span class="c"># โมเดลสำหรับงานสร้างสรรค์</span>
+llm_creative = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o"</span>, temperature=<span class="v">1.2</span>)
+
+answer = llm_precise.<span class="f">invoke</span>(
+    <span class="s">"Vancomycin ควรเจือจางในสารละลายใดได้บ้าง ตอบเป็นข้อ ๆ"</span>
+)
+idea = llm_creative.<span class="f">invoke</span>(
+    <span class="s">"เสนอชื่อโครงการรณรงค์ใช้ยาปฏิชีวนะในโรงพยาบาล 5 ชื่อ"</span>
+)
+
+<span class="f">print</span>(answer.content)
+<span class="f">print</span>(idea.content)</pre></div>
+  <div>
+   <div class="card"><div class="ic">{{i:layers}}</div><h4>ทำไมแยก 2 ตัว</h4><p>เหมือนห้องยามีทั้ง "ตู้ยาเวรฉุกเฉิน" ที่จัดเหมือนเดิมทุกวัน และ "มุมจัดบอร์ดความรู้" ที่เปลี่ยนไอเดียได้ทุกเดือน แต่ละที่มีกติกาของตัวเอง</p></div>
+   <ul class="tick" style="margin-top:12px">
+    <li>ตั้งชื่อตัวแปรให้บอกหน้าที่ <code class="i">llm_precise</code>, <code class="i">llm_creative</code></li>
+    <li>คนในทีมอ่านโค้ดแล้วรู้ทันทีว่าตัวไหนใช้กับงานอะไร</li>
+   </ul>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · เลือกค่าให้เหมาะกับงาน" data-title="ค่าต่ำ ไม่ได้แปลว่าถูกเสมอ">
+<div class="wrap">
+ <p class="eyebrow">ข้อจำกัดสำคัญ</p>
+ <h2 class="st">temperature ต่ำทำให้คำตอบ "นิ่ง" แต่ไม่ได้ทำให้ "ถูก" ถ้าผิดก็จะผิดเหมือนเดิมทุกครั้ง</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context บริบท</span><span><i style="background:#ffd479"></i>Task งานที่สั่ง</span><span><i style="background:#b6f09c"></i>Format รูปแบบคำตอบ</span></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">แบบอ่อน · ถึงตั้ง temperature=0 ก็ยังเสี่ยง</b></p>
+   <div class="prompt"><div class="bar"><span>prompt แบบอ่อน</span><button class="cp">คัดลอก</button></div><pre>Vancomycin ผสมแล้วเก็บได้นานเท่าไร</pre></div>
+   <p class="small">ไม่บอกสารละลาย ความเข้มข้น อุณหภูมิ ไม่ขอแหล่งอ้างอิง โมเดลอาจตอบตัวเลขเดียวอย่างมั่นใจ และตอบตัวเลขนั้นซ้ำทุกครั้ง</p>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แบบมีโครง · ใช้คู่กับ temperature=0</b></p>
+   <div class="prompt"><div class="bar"><span>prompt ข้อมูลความคงตัวยาผสม</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">คุณเป็นเภสัชกรหน่วยข้อมูลยา ผู้ถามคือพยาบาลหอผู้ป่วยใน ยาคือ Vancomycin 1 g ผสมใน NSS 200 mL</span>
+<span class="tsk">บอกระยะเวลาความคงตัวที่อุณหภูมิห้องและในตู้เย็น ถ้าไม่แน่ใจให้บอกว่าไม่แน่ใจ</span>
+<span class="fmt">ตอบเป็นตาราง 2 แถว (อุณหภูมิ · ระยะเวลา) ตามด้วยบรรทัด "ควรตรวจสอบกับ" ระบุแหล่งข้อมูลที่ควรเปิดยืนยัน</span></pre></div>
+  </div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} เภสัชกรตรวจเสมอ</b>ข้อมูลความคงตัว ขนาดยา และ interaction ต้องยืนยันกับเอกสารกำกับยาหรือแหล่งอ้างอิงมาตรฐานของหน่วยงานก่อนตอบผู้ถามทุกครั้ง</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · เลือกค่าให้เหมาะกับงาน" data-title="ตัดสินใจเลือกค่า (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">คำถาม 3 ข้อก่อนตั้งค่า</p>
+ <h2 class="st">ถามตัวเอง 3 ข้อ แล้วจะรู้ว่างานนี้ควรใช้ temperature ช่วงไหน</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node key"><span class="n">1</span><h4>ผิดแล้วกระทบผู้ป่วยไหม</h4><p>ใช่ → <b>0–0.2</b> จบ</p><p>ไม่ → ไปข้อ 2</p></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>ต้องการคำตอบเดิมทุกครั้งไหม</h4><p>ใช่ (ดึงข้อมูล สรุป) → <b>0–0.5</b></p><p>ไม่ → ไปข้อ 3</p></div><i class="arr"></i>
+  <div class="node"><span class="n">3</span><h4>ต้องการหลายไอเดียไหม</h4><p>ใช่ → <b>1.0–1.3</b> รันหลายรอบ</p><p>ไม่ → <b>0.7</b></p></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>ทดลองและตรวจ</h4><p>รันซ้ำ 3 รอบ ให้เภสัชกรตรวจผล แล้วจดค่าที่ใช้ได้ไว้</p></div>
+ </div>
+ <div class="loop">{{i:refresh}} ถ้าผลยังไม่ดี ปรับ prompt ก่อน แล้วค่อยปรับ temperature ทีละ 0.2</div>
+ <div class="hw"><b class="t">ลองทำ:</b> เลือกงาน 3 งานในหน่วยงานของเรา ใช้คำถาม 3 ข้อนี้กำหนดค่า temperature แล้วรันโค้ด <code class="i">compare_temperature.py</code> เพื่อตรวจว่าค่าที่เลือกเหมาะจริง</div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="สรุป EP05 และการบ้าน">
+<div class="wrap">
+ <p class="eyebrow">สรุปบทนี้</p>
+ <h2 class="st">temperature คือปุ่มเดียวที่สลับโมเดลระหว่างโหมด "แม่นยำ" กับโหมด "สร้างสรรค์"</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>รู้ช่วงค่า</h4><p>0 ถึง 2 นอกช่วงเกิด error</p></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>ใส่ในโค้ด</h4><p><code class="i">ChatOpenAI(model=..., temperature=0.7)</code></p></div><i class="arr"></i>
+  <div class="node"><span class="n">3</span><h4>เลือกตามงาน</h4><p>ต่ำ = ข้อมูลยา · สูง = ไอเดีย</p></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>ตรวจผลเสมอ</h4><p>ค่าต่ำไม่ได้แปลว่าถูก</p></div>
+ </div>
+ <div class="g2">
+  <div class="hw"><b class="t">การบ้าน EP05</b>
+   <ol class="steps">
+    <li>รัน <code class="i">main.py</code> ด้วยค่า 0, 0.7 และ 1.5 คำถามข้อมูลยาเดียวกัน จดว่าคำตอบต่างกันอย่างไร</li>
+    <li>รัน <code class="i">compare_temperature.py</code> ให้ได้คำขวัญรณรงค์ 3 ประโยค เลือกประโยคที่ดีที่สุด 1 ประโยค</li>
+    <li>ลองใส่ค่า -1 และ 2.1 แล้วอ่าน error ให้ออกว่าระบบบอกอะไร</li>
+   </ol>
+  </div>
+  <div class="callout info" style="margin:0"><b class="t">{{i:chain}} บทถัดไป EP06</b>Prompt Template และ Chain: เขียน prompt มาตรฐานแบบเว้นช่องให้เติม แล้วร้อยต่อกับโมเดลเป็นขั้นตอนเดียว ใช้ซ้ำได้กับยาทุกตัว</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ผู้จัดทำและคำถามชวนคิด">
+<div class="wrap">
+ <p class="eyebrow">ปิดท้าย</p>
+ <h2 class="st">คำถามชวนคิดก่อนเข้าบทถัดไป</h2>
+ <div class="rule"></div>
+ <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี ชวนคิด</b><span style="font-size:20px">ถ้าเราสร้างแชตบอตตอบคำถามพยาบาลเรื่องยา แต่บางครั้งพยาบาลก็ขอ "ไอเดียทำบอร์ดความรู้" ด้วย เราจะออกแบบแอปอย่างไร ให้แต่ละคำถามได้ temperature ที่เหมาะสม โดยไม่เสี่ยงกับคำถามด้านยา</span></div></div>
+ <div class="callout info"><b class="t">{{i:clock}} ข้อมูลที่อาจเปลี่ยน</b>ช่วงค่าที่อนุญาต (0–2), ค่าเริ่มต้นของผู้ให้บริการ, ชื่อรุ่นโมเดล (gpt-4o), รุ่นที่ไม่รองรับ temperature และข้อความ error อ้างอิง ณ ธันวาคม 2569</div>
+ {{CREDIT}}
+</div>
+</section>

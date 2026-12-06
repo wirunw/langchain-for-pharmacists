@@ -1,0 +1,658 @@
+<!--META {"title":"EP13 Embeddings และ Vector Stores","deck":"LangChain สำหรับเภสัชกร · EP13 Embeddings และ Vector Stores","sub":"บรรยายโดย อ.หมี · ดร.ภก.วิรุณ เวชศิริ","out":"EP13-Embeddings-Vector-Stores.html"} -->
+
+<section class="slide hero" data-group="เริ่มต้น" data-title="หน้าเปิด">
+<div class="wrap">
+ <div>
+  <span class="tag">หลักสูตร LangChain สำหรับเภสัชกร · EP13 / 14</span>
+  <h1>Embeddings และ Vector Stores<br>แปลงความหมายเป็นตัวเลข แล้วจัดเก็บให้ค้นเจอ</h1>
+  <p class="sub">จัดชั้นยาตามกลุ่มการรักษา ให้ AI หยิบเอกสารที่ "ความหมายใกล้กัน" ได้ถูกชิ้น</p>
+  <div class="goldline"></div>
+  <p class="who">บรรยายโดย <b>อ.หมี</b> · ดร.ภก.วิรุณ เวชศิริ<br>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์</p>
+  <p class="hint">เลื่อนหน้าด้วย <kbd>←</kbd> <kbd>→</kbd> หรือปุ่มด้านล่าง · กด <kbd>F</kbd> เพื่อเต็มจอ</p>
+ </div>
+ <img class="m" alt="อ.หมี ผู้บรรยาย">
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้เราจะเรียนอะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม EP13</p>
+ <h2 class="st">บทนี้มี 4 ช่วง จากความเข้าใจเรื่องเวกเตอร์ ไปจนถึงดึงข้อมูลออกมาใช้</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="map">
+   <a data-go="p1" href="#"><span class="n">1</span><div><h4>Embedding คืออะไร</h4><p>แปลงข้อความเป็นตัวเลขหลายมิติ · แผนที่ความหมาย</p></div></a>
+   <a data-go="p2" href="#"><span class="n">2</span><div><h4>สร้างตัวแปลงด้วย OpenAIEmbeddings</h4><p>embed_documents · หน้าตาเวกเตอร์ · ค่าใช้จ่ายและความปลอดภัย</p></div></a>
+   <a data-go="p3" href="#"><span class="n">3</span><div><h4>เก็บลง Vector Store ด้วย FAISS</h4><p>pip install faiss-cpu · FAISS.from_documents</p></div></a>
+   <a data-go="p4" href="#"><span class="n">4</span><div><h4>ดึงข้อมูลด้วย Retriever</h4><p>as_retriever · การค้นหาความคล้ายคลึง · แก้ปัญหา</p></div></a>
+  </div>
+  <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี</b>EP12 เราหั่นเอกสารเป็นชิ้นเล็ก (chunk) ไว้แล้ว บทนี้เราจะทำให้แต่ละชิ้น "มีพิกัดความหมาย" แล้วเก็บไว้ในคลังที่ค้นหาตามความหมายได้ครับ</div></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="แผนที่หลักสูตร 14 ตอน">
+<div class="wrap">
+ <p class="eyebrow">แผนที่หลักสูตร</p>
+ <h2 class="st">EP13 คือขั้น "แปลง" และ "เก็บ" ของระบบ RAG ก่อนต่อเป็นแชตบอตใน EP14</h2>
+ <div class="rule"></div>
+ {{ROADMAP:13}}
+ <div class="callout info"><b class="t">{{i:link}} ต่อจากบทที่แล้ว</b>EP11 โหลดเอกสาร · EP12 แบ่งเป็น chunk · <b>EP13 แปลงเป็นเวกเตอร์และเก็บลงคลัง</b> · EP14 นำคลังนี้ไปต่อกับ chain เพื่อตอบคำถามจากเอกสารของหน่วยงาน</div>
+</div>
+</section>
+
+<!-- ===== Part 1 ===== -->
+<section class="slide divider" data-group="1 · Embedding คืออะไร" data-key="p1" data-title="ช่วงที่ 1 Embedding คืออะไร">
+<div class="wrap">
+ <div>
+  <div class="num">1</div>
+  <h2>Embedding คืออะไร</h2>
+  <p class="one">ทำไม AI ต้องเปลี่ยนข้อความเป็นตัวเลข และตัวเลขพวกนั้นบอก "ความหมาย" ได้อย่างไร</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Embedding</span><span class="chip">Vector</span><span class="chip">แผนที่ความหมาย</span><span class="chip">จำนวนมิติ</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="1 · Embedding คืออะไร" data-title="ทำไมต้องแปลงเป็นตัวเลข">
+<div class="wrap">
+ <p class="eyebrow">จุดเริ่มต้น</p>
+ <h2 class="st">คอมพิวเตอร์เปรียบเทียบ "ความหมาย" ของข้อความตรง ๆ ไม่ได้ ต้องแปลงเป็นตัวเลขก่อน</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <p><b>Embedding</b> <span class="en">(การฝังความหมาย)</span> คือกระบวนการแปลงข้อความหนึ่งก้อน ให้เป็นชุดตัวเลขยาว ๆ ชุดหนึ่ง เรียกว่า <b>เวกเตอร์</b> <span class="en">(vector)</span></p>
+   <ul class="tick" style="margin-top:10px">
+    <li>ข้อความที่ความหมายใกล้กัน จะได้ตัวเลขที่ใกล้กัน แม้ใช้คำต่างกัน</li>
+    <li>เช่น "ยาละลายลิ่มเลือด" กับ "anticoagulant" จะได้พิกัดใกล้กัน</li>
+    <li>ส่วน "ยาปฏิชีวนะ" จะอยู่ห่างออกไป</li>
+   </ul>
+   <div class="callout info"><b class="t">{{i:search}} ต่างจากการค้นด้วยคำ</b>Ctrl+F หาได้เฉพาะคำที่ตรงตัว ถ้าเอกสารเขียน "Warfarin" แต่เราถาม "ยากันเลือดแข็ง" ก็หาไม่เจอ การค้นด้วยเวกเตอร์หาจากความหมายแทน</div>
+  </div>
+  <div class="card big">
+   <div class="ic">{{i:vector}}</div>
+   <h4>ข้อความ → ตัวเลข</h4>
+   <p style="margin:8px 0"><code class="i">"Warfarin ต้องติดตามค่า INR"</code></p>
+   <p style="font-size:26px;text-align:center;color:var(--hred)">↓ embedding</p>
+   <p><code class="i">[0.012, -0.034, 0.051, … ]</code></p>
+   <p class="small" style="margin-top:8px">ตัวเลขชุดนี้ยาวกว่าพันค่า แต่ละค่าคือ "มิติ" หนึ่งของความหมาย</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Embedding คืออะไร" data-title="แผนที่ความหมาย (meaning map)">
+<div class="wrap">
+ <p class="eyebrow">ภาพจำลองแบบ 2 มิติ</p>
+ <h2 class="st">ถ้ามองเวกเตอร์เป็นจุดบนแผนที่ ข้อความเรื่องเดียวกันจะจับกลุ่มอยู่ใกล้กัน</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 420" role="img" aria-label="แผนที่ความหมาย ยาต้านการแข็งตัวของเลือดจับกลุ่มทางซ้าย ยาปฏิชีวนะจับกลุ่มทางขวา ยาเบาหวานอยู่ด้านล่าง">
+  <rect x="10" y="10" width="980" height="400" rx="16" fill="#FAFAF7" stroke="#D9D9D9"/>
+  <ellipse cx="230" cy="150" rx="190" ry="110" fill="#FBEFEF" stroke="#C8102E" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="230" y="62" text-anchor="middle" font-size="18" font-weight="700" style="fill:#C8102E">กลุ่มยาต้านการแข็งตัวของเลือด</text>
+  <circle cx="150" cy="120" r="9" fill="#C8102E"/><text x="165" y="126" font-size="16" style="fill:#2C2C2C">Warfarin · ติดตาม INR</text>
+  <circle cx="200" cy="175" r="9" fill="#C8102E"/><text x="215" y="181" font-size="16" style="fill:#2C2C2C">Enoxaparin · ฉีดใต้ผิวหนัง</text>
+  <circle cx="110" cy="210" r="9" fill="#C8102E"/><text x="125" y="216" font-size="16" style="fill:#2C2C2C">Heparin · high-alert</text>
+  <circle cx="290" cy="225" r="9" fill="#C8102E"/><text x="305" y="231" font-size="16" style="fill:#2C2C2C">Rivaroxaban</text>
+  <ellipse cx="760" cy="150" rx="200" ry="110" fill="#E7F3EC" stroke="#006838" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="760" y="62" text-anchor="middle" font-size="18" font-weight="700" style="fill:#006838">กลุ่มยาปฏิชีวนะ</text>
+  <circle cx="660" cy="115" r="9" fill="#006838"/><text x="675" y="121" font-size="16" style="fill:#2C2C2C">Amoxicillin · ถามประวัติแพ้</text>
+  <circle cx="720" cy="170" r="9" fill="#006838"/><text x="735" y="176" font-size="16" style="fill:#2C2C2C">Ceftriaxone · ยาฉีด</text>
+  <circle cx="640" cy="215" r="9" fill="#006838"/><text x="655" y="221" font-size="16" style="fill:#2C2C2C">Vancomycin · วัดระดับยา</text>
+  <circle cx="820" cy="225" r="9" fill="#006838"/><text x="835" y="231" font-size="16" style="fill:#2C2C2C">Azithromycin</text>
+  <ellipse cx="500" cy="345" rx="170" ry="52" fill="#FFF8D6" stroke="#B38F00" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="500" y="312" text-anchor="middle" font-size="18" font-weight="700" style="fill:#8A6D00">กลุ่มยาเบาหวาน</text>
+  <circle cx="430" cy="352" r="9" fill="#B38F00"/><text x="445" y="358" font-size="16" style="fill:#2C2C2C">Metformin</text>
+  <circle cx="560" cy="362" r="9" fill="#B38F00"/><text x="575" y="368" font-size="16" style="fill:#2C2C2C">Insulin glargine</text>
+  <text x="975" y="400" text-anchor="end" font-size="13" style="fill:#7A7A7A">ภาพจำลอง: ของจริงมีกว่าพันมิติ เราย่อมาให้เห็นเป็น 2 มิติ</text>
+ </svg>
+ <div class="callout tip"><b class="t">{{i:bulb}} สังเกต</b>ไม่มีใครบอกโมเดลว่า Heparin กับ Warfarin "กลุ่มเดียวกัน" โมเดลเรียนรู้เองจากข้อความจำนวนมหาศาล ว่าสองคำนี้มักถูกพูดถึงในบริบทเดียวกัน</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Embedding คืออะไร" data-title="เปรียบเทียบ: จัดชั้นยาตามกลุ่มการรักษา">
+<div class="wrap">
+ <p class="eyebrow">เปรียบเทียบกับห้องยา</p>
+ <h2 class="st">Embedding เหมือนการจัดชั้นยาตามกลุ่มการรักษา ของที่คล้ายกันจึงอยู่ใกล้กัน</h2>
+ <div class="rule"></div>
+ <div class="g3">
+  <div class="card big"><div class="ic r">{{i:pill}}</div><h4>1. ให้ "พิกัด" กับยาทุกตัว</h4><p>ห้องยาจัดชั้นตามกลุ่ม ยากันเลือดแข็งอยู่ชั้นหนึ่ง ยาปฏิชีวนะอีกชั้น embedding ก็ให้พิกัดกับข้อความทุกชิ้นแบบเดียวกัน</p></div>
+  <div class="card big"><div class="ic g">{{i:layers}}</div><h4>2. วางของคล้ายกันไว้ใกล้กัน</h4><p>ชิ้นเอกสารที่พูดเรื่อง INR, Enoxaparin, การเฝ้าระวังเลือดออก จะถูกวางไว้ "ชั้นเดียวกัน" ในคลังเวกเตอร์</p></div>
+  <div class="card big"><div class="ic y">{{i:search}}</div><h4>3. หยิบจากชั้นที่ใกล้คำขอ</h4><p>พยาบาลถามเรื่องยากันเลือดแข็ง เราเดินไปที่ชั้นนั้นทันที ไม่ต้องไล่อ่านทุกกล่องในห้องยา</p></div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>ข้อต่างคือ ชั้นยาจริงมีแค่ "กลุ่มการรักษา" มิติเดียว แต่เวกเตอร์มีกว่าพันมิติ ข้อความหนึ่งจึงอยู่ใกล้หลายกลุ่มพร้อมกันได้ เช่น Heparin ใกล้ทั้งกลุ่มยากันเลือดแข็งและกลุ่มยา high-alert</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Embedding คืออะไร" data-title="เวกเตอร์ยาวแค่ไหน">
+<div class="wrap">
+ <p class="eyebrow">ความยาวของเวกเตอร์</p>
+ <h2 class="st">ทุกข้อความได้เวกเตอร์ยาวเท่ากันเสมอ ไม่ว่าข้อความจะสั้นหรือยาว</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <table class="tbl stack">
+    <thead><tr><th>ข้อความที่ส่งเข้าไป</th><th>ความยาวเวกเตอร์</th></tr></thead>
+    <tbody>
+     <tr><td>"วาร์ฟาริน" (คำเดียว)</td><td>1,536 ตัวเลข</td></tr>
+     <tr><td>"Ceftriaxone ห้ามผสมกับสารละลายที่มีแคลเซียม"</td><td>1,536 ตัวเลข</td></tr>
+     <tr><td>chunk ยาว 100 ตัวอักษรจาก EP12</td><td>1,536 ตัวเลข</td></tr>
+    </tbody>
+   </table>
+   <p class="small" style="margin-top:8px">1,536 คือจำนวนมิติของโมเดล embedding ของ OpenAI ที่ใช้ในบทนี้ (ค่าเริ่มต้น) โมเดลอื่นอาจเป็น 768, 1,024 หรือ 3,072 ณ ธันวาคม 2569</p>
+  </div>
+  <div class="card">
+   <div class="stat">1,536</div>
+   <h4 style="margin-top:6px">มิติ = แง่มุมของความหมาย</h4>
+   <p>นึกถึงบัตรข้อมูลยาที่มีช่องให้กรอก 1,536 ช่อง แต่ละช่องจับลักษณะบางอย่างของข้อความ</p>
+   <p style="margin-top:8px">ต่างจากบัตรยาจริงตรงที่ <b>เราอ่านชื่อช่องไม่ออก</b> มิติที่ 37 ไม่ได้แปลว่า "ทางให้ยา" ตรง ๆ โมเดลเป็นผู้กำหนดเอง</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<!-- ===== Part 2 ===== -->
+<section class="slide divider" data-group="2 · OpenAIEmbeddings" data-key="p2" data-title="ช่วงที่ 2 สร้างตัวแปลงด้วย OpenAIEmbeddings">
+<div class="wrap">
+ <div>
+  <div class="num">2</div>
+  <h2>สร้างตัวแปลงด้วย OpenAIEmbeddings</h2>
+  <p class="one">ใช้บริการ embedding ของ OpenAI แปลงข้อความเป็นเวกเตอร์ และดูหน้าตาเวกเตอร์ของจริง</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">โหลด แบ่ง แปลง เก็บ ดึง</span><span class="chip">OpenAIEmbeddings</span><span class="chip">embed_documents</span><span class="chip">ข้อมูลออกนอกเครื่อง</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="2 · OpenAIEmbeddings" data-title="5 ขั้น: โหลด แบ่ง แปลง เก็บ ดึง (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">ลำดับขั้นตอนในไฟล์ main.py</p>
+ <h2 class="st">จำสั้น ๆ 5 คำ: โหลด → แบ่ง → แปลง → เก็บ → ดึง บทนี้เพิ่มขั้น 3–5</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>โหลดเอกสาร</h4><p>อ่าน data.txt (EP11)</p><kbd>TextLoader</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>แบ่งเป็น chunk</h4><p>ชิ้นละไม่เกิน 100 ตัวอักษร (EP12)</p><kbd>RecursiveCharacterTextSplitter</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>แปลงเป็นเวกเตอร์</h4><p>สร้างตัวแปลงข้อมูล</p><kbd>OpenAIEmbeddings</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">4</span><h4>เก็บลงคลัง</h4><p>แปลงทุก chunk แล้วเก็บ</p><kbd>FAISS.from_documents</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">5</span><h4>ดึงไปใช้</h4><p>ค้นชิ้นที่ใกล้คำถาม</p><kbd>as_retriever()</kbd></div>
+ </div>
+ <div class="callout info"><b class="t">{{i:clipboard}} เทียบกับงานห้องยา</b>รับยาเข้าคลัง (โหลด) → แยกกล่องเป็นหน่วยย่อย (แบ่ง) → ติดรหัสตำแหน่ง (แปลง) → วางขึ้นชั้น (เก็บ) → หยิบตามใบเบิก (ดึง)</div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · OpenAIEmbeddings" data-title="จอจำลอง: ไฟล์ data.txt ของเรา">
+<div class="wrap">
+ <p class="eyebrow">เอกสารตัวอย่าง · ข้อมูลสมมติ</p>
+ <h2 class="st">เอกสารที่เราจะแปลงคือบันทึกบัญชียาของโรงพยาบาลสมมติ ในไฟล์ data.txt</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">data.txt — pharm-langchain — Visual Studio Code</span></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;.env</div><div class="on">&nbsp;&nbsp;data.txt</div><div>&nbsp;&nbsp;main.py</div></div>
+   <div class="ed"><span class="ln">1</span>บัญชียาโรงพยาบาลตัวอย่าง (ข้อมูลสมมติเพื่อการเรียน)
+<span class="ln">2</span>Warfarin 3 mg: ยาต้านการแข็งตัวของเลือด ติดตามค่า INR เป้าหมาย 2-3
+<span class="ln">3</span>Enoxaparin 40 mg/0.4 mL: ยาต้านการแข็งตัวของเลือดชนิดฉีดใต้ผิวหนัง ปรับขนาดตามการทำงานของไต
+<span class="ln">4</span>Heparin 5,000 unit/mL: ยา high-alert ต้องตรวจสอบซ้ำโดยเภสัชกร 2 คน
+<span class="ln">5</span>Amoxicillin 500 mg: ยาปฏิชีวนะกลุ่ม penicillin ถามประวัติแพ้ยาก่อนจ่าย
+<span class="ln">6</span>Ceftriaxone 1 g: ยาปฏิชีวนะชนิดฉีด ห้ามผสมกับสารละลายที่มีแคลเซียม
+<span class="ln">7</span>Vancomycin 500 mg: ยาปฏิชีวนะควบคุม ต้องติดตามระดับยาในเลือด
+<span class="ln">8</span>Metformin 500 mg: ยาลดน้ำตาลในเลือด รับประทานพร้อมอาหาร
+<span class="ln">9</span>ติดต่อห้องยาผู้ป่วยใน โทรภายใน 1234</div>
+  </div>
+ </div>
+ <p class="small">ข้อมูลทั้งหมดเป็นตัวอย่างเพื่อการเรียน ไม่ใช่บัญชียาของโรงพยาบาลจริง ขนาดยาและข้อควรระวังให้ตรวจสอบจากแหล่งอ้างอิงของหน่วยงานเสมอ</p>
+</div>
+</section>
+
+<section class="slide" data-group="2 · OpenAIEmbeddings" data-title="สร้างตัวแปลง OpenAIEmbeddings">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 3 · แปลงเป็นเวกเตอร์</p>
+ <h2 class="st">import OpenAIEmbeddings แล้วสร้างตัวแปลงเก็บในตัวแปร embedding</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>main.py · ส่วนต้นไฟล์</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="k">from</span> langchain_community.document_loaders <span class="k">import</span> <span class="f">TextLoader</span>
+<span class="k">from</span> langchain.text_splitter <span class="k">import</span> <span class="f">RecursiveCharacterTextSplitter</span>
+<span class="k">from</span> langchain_openai <span class="k">import</span> <span class="f">OpenAIEmbeddings</span>
+
+<span class="f">load_dotenv</span>()  <span class="c"># อ่าน OPENAI_API_KEY จากไฟล์ .env</span>
+
+<span class="c"># 1. โหลดเอกสาร</span>
+loader = <span class="f">TextLoader</span>(<span class="s">"data.txt"</span>, encoding=<span class="s">"utf-8"</span>)
+documents = loader.<span class="f">load</span>()
+
+<span class="c"># 2. แบ่งข้อมูลออกเป็นชิ้นส่วนย่อย</span>
+text_splitter = <span class="f">RecursiveCharacterTextSplitter</span>(chunk_size=<span class="v">100</span>, chunk_overlap=<span class="v">20</span>)
+chunks = text_splitter.<span class="f">split_documents</span>(documents)
+
+<span class="c"># 3. แปลงเป็นเวกเตอร์ (สร้างตัวแปลงข้อมูล)</span>
+embedding = <span class="f">OpenAIEmbeddings</span>()</pre></div>
+  <div>
+   <ul class="tick">
+    <li><code class="i">OpenAIEmbeddings</code> อยู่ใน package <code class="i">langchain_openai</code> ตัวเดียวกับ <code class="i">ChatOpenAI</code> ที่ติดตั้งไว้แล้ว</li>
+    <li>ต้องใช้ API key เพราะเป็นบริการของ OpenAI จึงต้องมี <code class="i">load_dotenv()</code> (EP04) ไม่งั้นแปลงไม่ได้</li>
+    <li>บรรทัดนี้แค่ "สร้างตัวแปลง" ยังไม่ได้แปลงอะไร และยังไม่เสียเงิน</li>
+   </ul>
+   <div class="callout tip"><b class="t">{{i:gear}} เสริม: ระบุรุ่นโมเดลเอง</b>ถ้าไม่ระบุ LangChain จะเลือกรุ่นเริ่มต้นให้ ถ้าอยากกำหนดชัด ๆ เขียน <code class="i">OpenAIEmbeddings(model="text-embedding-3-small")</code> ชื่อรุ่นอ้างอิง ณ ธันวาคม 2569</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · OpenAIEmbeddings" data-title="ทดลองดูหน้าตาเวกเตอร์">
+<div class="wrap">
+ <p class="eyebrow">ทดลองแปลงก่อนของจริง</p>
+ <h2 class="st">ใช้ embed_documents แปลงรายการข้อความ แล้ว print ดูว่าเวกเตอร์หน้าตาเป็นอย่างไร</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>main.py · ทดลองชั่วคราว</span><button class="cp">คัดลอก</button></div><pre><span class="c"># ทดลอง: แปลงรายการข้อความ 2 คำเป็นเวกเตอร์</span>
+data = embedding.<span class="f">embed_documents</span>([<span class="s">"วาร์ฟาริน"</span>, <span class="s">"อะม็อกซีซิลลิน"</span>])
+<span class="f">print</span>(data)</pre></div>
+   <ul class="tick">
+    <li><code class="i">embed_documents</code> รับ <b>รายการ</b> (list) ของข้อความ ส่งกลับเป็นรายการของเวกเตอร์</li>
+    <li>ส่งไป 2 คำ ได้เวกเตอร์ 2 ชุด ชุดละ 1,536 ตัวเลข</li>
+    <li>ดูเสร็จแล้วลบหรือ comment ทิ้ง เพราะไม่ใช่ขั้นตอนหลัก</li>
+   </ul>
+  </div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">[[</span><span class="hi">-0.01873</span><span class="o">, 0.00412, -0.02265, 0.01198,
+  -0.00731, 0.03054, -0.01642, 0.00087,
+  0.02419, -0.00956, 0.01733, -0.02871,
+  ... (ยาวต่ออีกกว่าพันค่า) ...
+  0.00564, -0.01120, 0.00938],
+ [</span><span class="hi">0.00927</span><span class="o">, -0.01584, 0.00266, -0.03317,
+  0.01845, -0.00473, 0.02109, -0.00692,
+  ... (ยาวต่ออีกกว่าพันค่า) ...
+  -0.00318, 0.01477, -0.02036]]</span></pre></div>
+ </div>
+ <p class="small">ตัวเลขในจอจำลองเป็นตัวอย่างและถูกตัดให้สั้น ของจริงจะยาวเต็มจอหลายหน้า</p>
+</div>
+</section>
+
+<section class="slide" data-group="2 · OpenAIEmbeddings" data-title="embed_documents กับ embed_query">
+<div class="wrap">
+ <p class="eyebrow">เสริม · 2 คำสั่งของตัวแปลง</p>
+ <h2 class="st">embed_documents ใช้กับเอกสารหลายชิ้น ส่วน embed_query ใช้กับคำถามหนึ่งข้อ</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="good">
+   <h4>{{i:doc}} embed_documents</h4>
+   <ul class="tick g">
+    <li>รับ list ของข้อความ เช่น chunk ทั้งหมดจากบัญชียา</li>
+    <li>ส่งกลับ list ของเวกเตอร์ (เวกเตอร์ซ้อนเวกเตอร์)</li>
+    <li>ใช้ตอนสร้างคลัง <code class="i">FAISS.from_documents</code> เรียกให้เราอัตโนมัติ</li>
+   </ul>
+  </div>
+  <div class="good">
+   <h4>{{i:search}} embed_query</h4>
+   <ul class="tick g">
+    <li>รับข้อความเดียว เช่น คำถามของพยาบาล</li>
+    <li>ส่งกลับเวกเตอร์ 1 ชุด</li>
+    <li>ใช้ตอนค้นหา retriever เรียกให้เราอัตโนมัติ</li>
+   </ul>
+  </div>
+ </div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>เสริม · ตรวจความยาวเวกเตอร์</span><button class="cp">คัดลอก</button></div><pre>q = embedding.<span class="f">embed_query</span>(<span class="s">"ยาที่ต้องติดตามค่า INR"</span>)
+<span class="f">print</span>(<span class="f">len</span>(data), <span class="f">len</span>(data[<span class="v">0</span>]))  <span class="c"># จำนวนชุด, ความยาว</span>
+<span class="f">print</span>(<span class="f">len</span>(q))</pre></div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">2</span> <span class="hi">1536</span>
+<span class="hi">1536</span></pre></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · OpenAIEmbeddings" data-title="ข้อมูลออกนอกเครื่องและค่าใช้จ่าย">
+<div class="wrap">
+ <p class="eyebrow">ความปลอดภัยและค่าใช้จ่าย</p>
+ <h2 class="st">ทุกครั้งที่แปลง ข้อความในเอกสารถูกส่งไปที่ OpenAI และมีค่าใช้จ่ายตามปริมาณข้อความ</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 220" role="img" aria-label="chunk ในเครื่องเราถูกส่งไปยังบริการ embedding ของ OpenAI แล้วได้เวกเตอร์กลับมาเก็บใน FAISS บนเครื่องเรา">
+  <defs><marker id="e1" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C8102E"/></marker><marker id="e2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#006838"/></marker></defs>
+  <rect x="20" y="20" width="560" height="180" rx="16" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="300" y="50" text-anchor="middle" font-size="18" font-weight="700" style="fill:#1D2D5F">เครื่องของเรา</text>
+  <rect x="50" y="75" width="200" height="100" rx="12" fill="#FFFFFF" stroke="#1D2D5F"/>
+  <text x="150" y="118" text-anchor="middle" font-size="17" font-weight="700" style="fill:#1D2D5F">chunks</text>
+  <text x="150" y="145" text-anchor="middle" font-size="14" style="fill:#2C2C2C">ข้อความจาก data.txt</text>
+  <rect x="340" y="75" width="210" height="100" rx="12" fill="#FFFFFF" stroke="#006838" stroke-width="2"/>
+  <text x="445" y="118" text-anchor="middle" font-size="17" font-weight="700" style="fill:#006838">FAISS</text>
+  <text x="445" y="145" text-anchor="middle" font-size="14" style="fill:#2C2C2C">เก็บเวกเตอร์ในเครื่อง</text>
+  <rect x="740" y="55" width="240" height="120" rx="16" fill="#FBEFEF" stroke="#C8102E" stroke-width="2"/>
+  <text x="860" y="100" text-anchor="middle" font-size="18" font-weight="700" style="fill:#C8102E">OpenAI</text>
+  <text x="860" y="128" text-anchor="middle" font-size="14" style="fill:#2C2C2C">บริการ embedding</text>
+  <text x="860" y="150" text-anchor="middle" font-size="13" style="fill:#2C2C2C">(เซิร์ฟเวอร์ภายนอก)</text>
+  <path d="M250 95 C450 20 640 30 736 90" stroke="#C8102E" stroke-width="3" fill="none" marker-end="url(#e1)"/>
+  <text x="560" y="40" text-anchor="middle" font-size="14" style="fill:#C8102E">ข้อความออกนอกเครื่อง</text>
+  <path d="M736 150 C680 200 600 200 554 155" stroke="#006838" stroke-width="3" fill="none" marker-end="url(#e2)"/>
+  <text x="660" y="212" text-anchor="middle" font-size="14" style="fill:#006838">เวกเตอร์กลับมา</text>
+ </svg>
+ <div class="g2">
+  <div class="callout" style="margin:0"><b class="t">{{i:lock}} ห้ามส่งข้อมูลผู้ป่วย</b>FAISS อยู่ในเครื่องเราก็จริง แต่ข้อความถูกส่งไปแปลงที่ OpenAI ก่อน เอกสารที่มีชื่อ HN หรือข้อมูลระบุตัวผู้ป่วย ต้องลบออกก่อน หรือขออนุมัติตามนโยบาย PDPA ของหน่วยงาน</div>
+  <div class="callout info" style="margin:0"><b class="t">{{i:money}} ค่าใช้จ่าย</b>คิดตามจำนวน token ที่ส่งไปแปลง ราคาถูกกว่าโมเดลแชตมาก แต่ไม่ฟรี และ <b>รันไฟล์ใหม่ทุกครั้ง = แปลงเอกสารใหม่ทั้งหมด</b> เอกสารใหญ่จึงควรบันทึกคลังเก็บไว้ (ดูช่วงที่ 4) ราคา ณ ธันวาคม 2569</div>
+ </div>
+</div>
+</section>
+
+<!-- ===== Part 3 ===== -->
+<section class="slide divider" data-group="3 · Vector Store (FAISS)" data-key="p3" data-title="ช่วงที่ 3 เก็บลง Vector Store ด้วย FAISS">
+<div class="wrap">
+ <div>
+  <div class="num">3</div>
+  <h2>เก็บลง Vector Store ด้วย FAISS</h2>
+  <p class="one">ติดตั้ง FAISS แล้วใช้คำสั่งเดียวแปลงทุก chunk และเก็บลงคลังเวกเตอร์</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Vector Store</span><span class="chip">faiss-cpu / faiss-gpu</span><span class="chip">FAISS.from_documents</span><span class="chip">โค้ดเต็ม</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="3 · Vector Store (FAISS)" data-title="Vector Store คืออะไร">
+<div class="wrap">
+ <p class="eyebrow">ฐานข้อมูลแบบใหม่</p>
+ <h2 class="st">Vector Store คือฐานข้อมูลที่เก็บเวกเตอร์ และค้นหา "ตัวที่ใกล้ที่สุด" ได้เร็ว</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>มุมมอง</th><th>ฐานข้อมูลทั่วไป (เช่น ระบบ HIS / Excel)</th><th>Vector Store (เช่น FAISS)</th></tr></thead>
+  <tbody>
+   <tr><td>เก็บอะไร</td><td>ข้อความ ตัวเลข เป็นแถวและคอลัมน์</td><td>เวกเตอร์ + ข้อความต้นฉบับของแต่ละ chunk</td></tr>
+   <tr><td>ค้นอย่างไร</td><td>ตรงตัว เช่น รหัสยา = "WAR3"</td><td>ใกล้เคียงความหมาย เช่น "ยากันเลือดแข็ง"</td></tr>
+   <tr><td>ผลลัพธ์</td><td>เจอ หรือ ไม่เจอ</td><td>เรียงจากใกล้ที่สุดไปไกลที่สุด</td></tr>
+   <tr><td>เปรียบกับห้องยา</td><td>หาจากรหัสบนฉลาก</td><td>หาจากชั้นยาที่อยู่ใกล้คำขอ</td></tr>
+  </tbody>
+ </table>
+ <div class="g2" style="margin-top:12px">
+  <div class="card"><div class="ic">{{i:db}}</div><h4>FAISS คืออะไร</h4><p><b>FAISS</b> <span class="en">(Facebook AI Similarity Search)</span> เป็น library ฟรีของ Meta สำหรับค้นหาเวกเตอร์ที่คล้ายกัน ทำงานบนเครื่องเรา ไม่ต้องสมัครบริการเพิ่ม</p></div>
+  <div class="card"><div class="ic y">{{i:layers}}</div><h4>มีตัวเลือกอื่นอีก</h4><p>LangChain รองรับ vector store หลายเจ้า เช่น Chroma, Pinecone หลักการเดียวกัน บทนี้ใช้ FAISS ตามบทเรียน</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · Vector Store (FAISS)" data-title="ติดตั้ง faiss-cpu หรือ faiss-gpu">
+<div class="wrap">
+ <p class="eyebrow">ติดตั้ง package เสริม</p>
+ <h2 class="st">การเก็บเวกเตอร์ต้องประมวลผล เลือกติดตั้งแบบ CPU หรือ GPU ตามเครื่องของเรา</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="good">
+   <h4>{{i:cpu}} faiss-cpu ← หลักสูตรนี้</h4>
+   <ul class="tick g">
+    <li>ใช้หน่วยประมวลผลกลาง (CPU) ที่ทุกเครื่องมีอยู่แล้ว</li>
+    <li>ติดตั้งง่าย ใช้ได้ทั้ง Windows และ Mac</li>
+    <li>เร็วพอสำหรับเอกสารหน่วยงานหลายพันชิ้น</li>
+   </ul>
+  </div>
+  <div class="bad">
+   <h4>{{i:bolt}} faiss-gpu</h4>
+   <ul class="tick">
+    <li>ใช้การ์ดจอ NVIDIA ที่รองรับ CUDA</li>
+    <li>เร็วกว่ามากเมื่อข้อมูลระดับล้านชิ้น</li>
+    <li>การ์ดจอต่างรุ่น ต่างยี่ห้อ (เช่น AMD) มักติดตั้งไม่ผ่าน</li>
+   </ul>
+  </div>
+ </div>
+ <div class="side">
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">PS C:\pharm-langchain&gt;</span> pip install faiss-cpu
+<span class="o">Collecting faiss-cpu
+  Downloading faiss_cpu-1.x.x-cp313-cp313-win_amd64.whl
+Requirement already satisfied: numpy ...</span>
+<span class="hi">Successfully installed faiss-cpu-1.x.x</span></pre></div>
+  <div class="code"><div class="bar"><span>คำสั่งติดตั้ง</span><button class="cp">คัดลอก</button></div><pre>pip install faiss-cpu
+<span class="c"># เครื่องมีการ์ด NVIDIA + CUDA ใช้แทนได้:</span>
+<span class="c"># pip install faiss-gpu</span></pre></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · Vector Store (FAISS)" data-title="FAISS.from_documents ทำอะไรบ้าง">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 4 · เก็บข้อมูลลง vector store</p>
+ <h2 class="st">คำสั่งเดียว FAISS.from_documents แปลงทุก chunk เป็นเวกเตอร์แล้วเก็บลงคลังให้</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>main.py · ต่อจากขั้นที่ 3</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain_community.vectorstores <span class="k">import</span> <span class="f">FAISS</span>
+
+<span class="c"># 4. เก็บข้อมูลลงใน vector store</span>
+vector_store = <span class="f">FAISS</span>.<span class="f">from_documents</span>(chunks, embedding)</pre></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>รับ chunks</h4><p>เอกสารที่แบ่งแล้วจาก EP12</p><kbd>chunks</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>ส่งให้ตัวแปลง</h4><p>เรียก embed_documents ให้อัตโนมัติ</p><kbd>embedding</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">3</span><h4>จัดทำดัชนี</h4><p>FAISS จัดเวกเตอร์ให้ค้นเร็ว</p><kbd>index</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>ได้คลังเวกเตอร์</h4><p>เวกเตอร์ + ข้อความต้นฉบับ</p><kbd>vector_store</kbd></div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>อาร์กิวเมนต์มี 2 ตัวเท่านั้นครับ ตัวแรกคือ "ของที่จะเก็บ" (chunks) ตัวที่สองคือ "วิธีติดรหัส" (embedding) เหมือนส่งกล่องยาพร้อมระบบรหัสตำแหน่งให้เจ้าหน้าที่คลังจัดขึ้นชั้น</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · Vector Store (FAISS)" data-title="จอจำลอง: โค้ดเต็มใน VS Code">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมโค้ดทั้งไฟล์</p>
+ <h2 class="st">โค้ดเต็มของบทนี้ เรียงตาม 5 ขั้น โหลด แบ่ง แปลง เก็บ ดึง</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">main.py — pharm-langchain — Visual Studio Code</span><button class="cp">คัดลอก</button></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;.env</div><div>&nbsp;&nbsp;data.txt</div><div class="on">&nbsp;&nbsp;main.py</div></div>
+   <div class="ed"><span class="ln">1</span><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="ln">2</span><span class="k">from</span> langchain_community.document_loaders <span class="k">import</span> <span class="f">TextLoader</span>
+<span class="ln">3</span><span class="k">from</span> langchain.text_splitter <span class="k">import</span> <span class="f">RecursiveCharacterTextSplitter</span>
+<span class="ln">4</span><span class="k">from</span> langchain_openai <span class="k">import</span> <span class="f">OpenAIEmbeddings</span>
+<span class="ln">5</span><span class="k">from</span> langchain_community.vectorstores <span class="k">import</span> <span class="f">FAISS</span>
+<span class="ln">6</span>
+<span class="ln">7</span><span class="f">load_dotenv</span>()
+<span class="ln">8</span><span class="c"># 1. โหลดเอกสาร</span>
+<span class="ln">9</span>loader = <span class="f">TextLoader</span>(<span class="s">"data.txt"</span>, encoding=<span class="s">"utf-8"</span>)
+<span class="ln">10</span>documents = loader.<span class="f">load</span>()
+<span class="ln">11</span><span class="c"># 2. แบ่งข้อมูลออกเป็นชิ้นส่วนย่อย</span>
+<span class="ln">12</span>text_splitter = <span class="f">RecursiveCharacterTextSplitter</span>(chunk_size=<span class="v">100</span>, chunk_overlap=<span class="v">20</span>)
+<span class="ln">13</span>chunks = text_splitter.<span class="f">split_documents</span>(documents)
+<span class="ln">14</span><span class="c"># 3. แปลงเป็นเวกเตอร์</span>
+<span class="ln">15</span>embedding = <span class="f">OpenAIEmbeddings</span>()
+<span class="ln">16</span><span class="c"># 4. เก็บข้อมูลลงใน vector store</span>
+<span class="ln">17</span>vector_store = <span class="f">FAISS</span>.<span class="f">from_documents</span>(chunks, embedding)
+<span class="ln">18</span><span class="c"># 5. ดึงข้อมูลจาก store ไปใช้งาน</span>
+<span class="ln">19</span>retriever = vector_store.<span class="f">as_retriever</span>()</div>
+  </div>
+ </div>
+ <p class="small">กดปุ่ม <b>คัดลอก</b> ที่แถบบนของหน้าต่าง จะได้โค้ดทั้งไฟล์โดยไม่มีเลขบรรทัด</p>
+</div>
+</section>
+
+<!-- ===== Part 4 ===== -->
+<section class="slide divider" data-group="4 · Retriever" data-key="p4" data-title="ช่วงที่ 4 ดึงข้อมูลด้วย Retriever">
+<div class="wrap">
+ <div>
+  <div class="num">4</div>
+  <h2>ดึงข้อมูลด้วย Retriever</h2>
+  <p class="one">สร้างตัวดึงข้อมูลจากคลัง ให้หยิบ chunk ที่ความหมายใกล้คำถามที่สุดออกมาใช้</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">as_retriever</span><span class="chip">similarity search</span><span class="chip">k</span><span class="chip">แก้ปัญหาที่พบบ่อย</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="4 · Retriever" data-title="การค้นหาความคล้ายคลึง">
+<div class="wrap">
+ <p class="eyebrow">เบื้องหลังการดึงข้อมูล</p>
+ <h2 class="st">คำถามถูกแปลงเป็นจุดบนแผนที่เดียวกัน แล้วหยิบ chunk ที่อยู่ใกล้ที่สุดออกมา</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 380" role="img" aria-label="คำถามเรื่องยาที่ต้องติดตาม INR ตกอยู่ในกลุ่มยาต้านการแข็งตัวของเลือด และเลือกเพื่อนบ้านที่ใกล้ที่สุด 2 จุด">
+  <rect x="10" y="10" width="980" height="360" rx="16" fill="#FAFAF7" stroke="#D9D9D9"/>
+  <circle cx="230" cy="170" r="120" fill="#FFF8D6" stroke="#B38F00" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="230" y="40" text-anchor="middle" font-size="16" font-weight="700" style="fill:#8A6D00">รัศมีค้นหา: หยิบ k ชิ้นที่ใกล้ที่สุด</text>
+  <circle cx="160" cy="130" r="10" fill="#C8102E"/><text x="120" y="112" font-size="15" style="fill:#2C2C2C">Warfarin · INR</text>
+  <circle cx="300" cy="200" r="10" fill="#C8102E"/><text x="250" y="235" font-size="15" style="fill:#2C2C2C">Enoxaparin · ไต</text>
+  <circle cx="180" cy="275" r="10" fill="#C8102E" opacity="0.5"/><text x="80" y="310" font-size="15" style="fill:#7A7A7A">Heparin · high-alert</text>
+  <path d="M230 165 L166 134" stroke="#1D2D5F" stroke-width="3" stroke-dasharray="5 4"/>
+  <path d="M230 165 L292 196" stroke="#1D2D5F" stroke-width="3" stroke-dasharray="5 4"/>
+  <polygon points="230,145 236,160 252,160 239,170 244,186 230,176 216,186 221,170 208,160 224,160" fill="#1D2D5F"/>
+  <rect x="420" y="70" width="250" height="54" rx="10" fill="#1D2D5F"/>
+  <text x="545" y="94" text-anchor="middle" font-size="15" font-weight="700" style="fill:#FFFFFF">คำถาม: "ยาที่ต้องติดตามค่า INR</text>
+  <text x="545" y="114" text-anchor="middle" font-size="15" font-weight="700" style="fill:#FFFFFF">มีวิธีดูแลอย่างไร"</text>
+  <path d="M420 100 L262 158" stroke="#1D2D5F" stroke-width="2"/>
+  <circle cx="760" cy="150" r="10" fill="#006838" opacity="0.5"/><text x="778" y="156" font-size="15" style="fill:#7A7A7A">Amoxicillin</text>
+  <circle cx="820" cy="215" r="10" fill="#006838" opacity="0.5"/><text x="838" y="221" font-size="15" style="fill:#7A7A7A">Ceftriaxone</text>
+  <circle cx="720" cy="270" r="10" fill="#006838" opacity="0.5"/><text x="738" y="276" font-size="15" style="fill:#7A7A7A">Vancomycin</text>
+  <circle cx="520" cy="320" r="10" fill="#B38F00" opacity="0.5"/><text x="538" y="326" font-size="15" style="fill:#7A7A7A">Metformin</text>
+  <text x="975" y="358" text-anchor="end" font-size="13" style="fill:#7A7A7A">จุดจาง = อยู่ไกล ไม่ถูกหยิบ (ตัวอย่าง k = 2)</text>
+ </svg>
+ <div class="callout info"><b class="t">{{i:target}} k คืออะไร</b><b>k</b> คือจำนวน chunk ที่ให้หยิบออกมา ค่าเริ่มต้นของ retriever คือ 4 ชิ้น หยิบน้อยไปอาจขาดข้อมูล หยิบมากไปจะมีเรื่องไม่เกี่ยวปนเข้ามา</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · Retriever" data-title="สร้าง retriever ด้วย as_retriever">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 5 · ดึงข้อมูลจาก store ไปใช้งาน</p>
+ <h2 class="st">แปลงคลังเวกเตอร์ให้เป็น retriever ด้วย as_retriever() เตรียมไว้ใช้กับ chain</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>main.py · ขั้นที่ 5</span><button class="cp">คัดลอก</button></div><pre><span class="c"># 5. ดึงข้อมูลจาก store ไปใช้งาน</span>
+retriever = vector_store.<span class="f">as_retriever</span>()</pre></div>
+   <ul class="tick">
+    <li><b>Retriever</b> <span class="en">(ตัวดึงข้อมูล)</span> คือ "เจ้าหน้าที่หยิบยา" ที่รับคำถาม แล้วไปหยิบ chunk ที่เกี่ยวข้องจากคลัง</li>
+    <li>บทนี้แค่ <b>สร้าง</b> retriever ไว้ ยังไม่ได้ถามอะไร</li>
+    <li>กดรันแล้วไม่มี error และไม่มีอะไรแสดงผล ถือว่าถูกต้อง</li>
+   </ul>
+  </div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">PS C:\pharm-langchain&gt;</span> python main.py
+<span class="ps">PS C:\pharm-langchain&gt;</span> <span class="hi">▌</span>
+<span class="o">
+(ไม่มีข้อความ error = สร้างคลัง
+ และ retriever สำเร็จ)</span></pre></div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:chain}} ใน EP14</b>เราจะนำ retriever ตัวนี้ไปใส่ใน chain คู่กับ ChatPromptTemplate ให้แอปรับคำถาม ดึง chunk ที่เกี่ยวข้อง แล้วให้ LLM ตอบจากบัญชียาของเรา</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · Retriever" data-title="เสริม: ทดสอบค้นด้วย similarity_search">
+<div class="wrap">
+ <p class="eyebrow">เสริม · ทดสอบว่าคลังค้นถูกไหม</p>
+ <h2 class="st">ก่อนต่อ chain ลองค้นตรงจากคลังด้วย similarity_search เพื่อดูว่าได้ chunk ที่ถูกต้อง</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>main.py · ทดสอบ (เสริม)</span><button class="cp">คัดลอก</button></div><pre>question = <span class="s">"ยาที่ต้องติดตามค่า INR มีวิธีดูแลอย่างไร"</span>
+
+<span class="c"># ค้นตรงจากคลัง ขอ 2 ชิ้นที่ใกล้ที่สุด</span>
+results = vector_store.<span class="f">similarity_search</span>(question, k=<span class="v">2</span>)
+<span class="k">for</span> i, doc <span class="k">in</span> <span class="f">enumerate</span>(results):
+    <span class="f">print</span>(<span class="s">f"ผลที่ </span>{i + <span class="v">1</span>}<span class="s">: </span>{doc.page_content}<span class="s">"</span>)
+
+<span class="c"># หรือเรียกผ่าน retriever (ได้ 4 ชิ้นตามค่าเริ่มต้น)</span>
+docs = retriever.<span class="f">invoke</span>(question)
+<span class="f">print</span>(<span class="f">len</span>(docs))</pre></div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="hi">ผลที่ 1: Warfarin 3 mg: ยาต้านการแข็งตัวของเลือด
+ติดตามค่า INR เป้าหมาย 2-3</span>
+<span class="o">ผลที่ 2: Enoxaparin 40 mg/0.4 mL: ยาต้านการ
+แข็งตัวของเลือดชนิดฉีดใต้ผิวหนัง ...</span>
+<span class="o">4</span></pre></div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:gear}} ปรับจำนวนชิ้นของ retriever</b>เขียน <code class="i">vector_store.as_retriever(search_kwargs={"k": 2})</code> ถ้าอยากให้ retriever หยิบ 2 ชิ้นแทน 4 ชิ้น ผลลัพธ์จริงอาจเรียงต่างจากจอจำลองเล็กน้อย</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · Retriever" data-title="คำถามแบบไหนค้นเจอง่าย">
+<div class="wrap">
+ <p class="eyebrow">เขียนคำถามให้ค้นเจอ</p>
+ <h2 class="st">คำถามที่มีบริบทและคำสำคัญชัด จะตกใกล้ chunk ที่ถูกต้องบนแผนที่ความหมาย</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context บริบท</span><span><i style="background:#ffd479"></i>Task สิ่งที่ถาม</span><span><i style="background:#b6f09c"></i>Format รูปแบบคำตอบ</span></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">แบบอ่อน</b></p>
+   <div class="prompt"><div class="bar"><span>คำถามแบบอ่อน</span><button class="cp">คัดลอก</button></div><pre>ยาตัวนี้ต้องระวังอะไร</pre></div>
+   <p class="small">"ยาตัวนี้" ไม่มีความหมายให้เทียบ จุดของคำถามจะลอยอยู่กลางแผนที่ หยิบ chunk ได้แบบสุ่ม ๆ</p>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แบบมีโครง</b></p>
+   <div class="prompt"><div class="bar"><span>คำถามถึงบอตบัญชียา</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">ผู้ป่วยในหอผู้ป่วยอายุรกรรมได้รับยาต้านการแข็งตัวของเลือด Enoxaparin และมีการทำงานของไตลดลง</span>
+<span class="tsk">ตามบัญชียาโรงพยาบาล ต้องปรับขนาดหรือเฝ้าระวังอะไรบ้าง</span>
+<span class="fmt">ตอบเป็นข้อ ๆ ไม่เกิน 3 ข้อ และบอกว่าอ้างอิงจากบรรทัดใดของเอกสาร</span></pre></div>
+  </div>
+ </div>
+ <div class="hw"><b class="t">ลองทำ:</b> เปลี่ยน <code class="i">question</code> ใน similarity_search เป็น 3 แบบ (ชื่อยา · กลุ่มยา · อาการ เช่น "ผู้ป่วยแพ้ penicillin") แล้วดูว่า chunk ที่ได้ตรงกับที่คาดไว้หรือไม่</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · Retriever" data-title="เสริม: บันทึกคลังไว้ใช้ซ้ำ">
+<div class="wrap">
+ <p class="eyebrow">เสริม · ประหยัดค่าแปลง</p>
+ <h2 class="st">บันทึกคลัง FAISS ลงโฟลเดอร์ แล้วโหลดกลับมาใช้ โดยไม่ต้องแปลงเอกสารใหม่ทุกครั้ง</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>เสริม · บันทึกและโหลดคลัง</span><button class="cp">คัดลอก</button></div><pre><span class="c"># บันทึกครั้งแรก หลังสร้าง vector_store</span>
+vector_store.<span class="f">save_local</span>(<span class="s">"faiss_formulary"</span>)
+
+<span class="c"># ครั้งต่อไป โหลดกลับมาใช้ (ยังต้องใช้ embedding ตัวเดิม)</span>
+vector_store = <span class="f">FAISS</span>.<span class="f">load_local</span>(
+    <span class="s">"faiss_formulary"</span>,
+    embedding,
+    allow_dangerous_deserialization=<span class="v">True</span>,
+)</pre></div>
+  <div>
+   <ul class="tick">
+    <li>ได้โฟลเดอร์ <code class="i">faiss_formulary</code> ที่มีไฟล์ดัชนีและข้อความต้นฉบับ</li>
+    <li>คำถามใหม่ยังต้องถูกแปลงด้วยโมเดลเดิม จึงต้องส่ง <code class="i">embedding</code> ตัวเดิมเข้าไป</li>
+    <li>เมื่อบัญชียาเปลี่ยน ต้องสร้างคลังใหม่ ไม่งั้นบอตจะตอบจากข้อมูลเก่า</li>
+   </ul>
+   <div class="callout"><b class="t">{{i:shield}} allow_dangerous_deserialization</b>เปิดค่านี้เฉพาะกับโฟลเดอร์ที่เราสร้างเอง ห้ามโหลดไฟล์คลังที่ได้มาจากแหล่งอื่น และโฟลเดอร์นี้มีข้อความเอกสารอยู่ข้างใน ต้องเก็บรักษาเหมือนเอกสารต้นฉบับ</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · Retriever" data-title="ปัญหาที่พบบ่อยและวิธีแก้">
+<div class="wrap">
+ <p class="eyebrow">แก้ปัญหา</p>
+ <h2 class="st">error ที่เจอบ่อยในบทนี้ และวิธีแก้</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>อาการที่เห็น</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+  <tbody>
+   <tr><td><code class="i">ImportError: Could not import faiss</code></td><td>ยังไม่ได้ติดตั้ง FAISS</td><td><code class="i">pip install faiss-cpu</code> แล้วรันใหม่</td></tr>
+   <tr><td><code class="i">ModuleNotFoundError: langchain_community</code></td><td>ยังไม่ได้ติดตั้ง package community (EP11)</td><td><code class="i">pip install langchain-community</code></td></tr>
+   <tr><td><code class="i">AuthenticationError</code> / ไม่พบ API key</td><td>ลืม <code class="i">load_dotenv()</code> หรือไฟล์ .env ผิดที่</td><td>ตรวจว่า .env อยู่โฟลเดอร์เดียวกับ main.py และเรียก load_dotenv() ก่อนสร้าง embedding</td></tr>
+   <tr><td><code class="i">RateLimitError</code> / insufficient_quota</td><td>เครดิต OpenAI หมด</td><td>เติมเครดิตตาม EP02 การแปลงเอกสารก็ใช้เครดิต</td></tr>
+   <tr><td><code class="i">UnicodeDecodeError</code></td><td>อ่านไฟล์ภาษาไทยโดยไม่ระบุ encoding</td><td>ใส่ <code class="i">encoding="utf-8"</code> ใน TextLoader</td></tr>
+   <tr><td>ติดตั้ง faiss-gpu ไม่ผ่าน</td><td>เครื่องไม่มีการ์ด NVIDIA/CUDA หรือเป็น Mac</td><td>ใช้ faiss-cpu แทน</td></tr>
+  </tbody>
+ </table>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="สรุป EP13 และการบ้าน">
+<div class="wrap">
+ <p class="eyebrow">สรุปบทนี้</p>
+ <h2 class="st">ตอนนี้บัญชียาของเรากลายเป็นคลังเวกเตอร์ที่ค้นตามความหมายได้แล้ว</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>chunks</h4><p>เอกสารที่แบ่งแล้ว</p></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>แปลง</h4><p>ข้อความ → เวกเตอร์ 1,536 มิติ</p><kbd>OpenAIEmbeddings</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>เก็บ</h4><p>คลังเวกเตอร์บนเครื่อง</p><kbd>FAISS.from_documents</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>ดึง</h4><p>หยิบชิ้นที่ใกล้คำถาม</p><kbd>as_retriever()</kbd></div>
+ </div>
+ <div class="g2">
+  <div class="hw"><b class="t">การบ้าน EP13</b>
+   <ol class="steps">
+    <li>เพิ่มยาอีก 5 รายการใน data.txt (ข้อมูลสมมติ) จาก 2 กลุ่มใหม่ เช่น ยาลดความดัน ยาแก้ปวด</li>
+    <li>รันโค้ดเต็ม แล้วลอง similarity_search ด้วยคำถามที่ไม่มีชื่อยาตรง ๆ เช่น "ยาที่ทำให้เลือดออกง่าย" ดูว่าหยิบชิ้นถูกกลุ่มไหม</li>
+   </ol>
+  </div>
+  <div class="callout info" style="margin:0"><b class="t">{{i:chain}} บทถัดไป EP14</b>นำ retriever ไปต่อกับ ChatPromptTemplate, LLM และ output parser เป็น RAG chain ให้บอตตอบคำถามจากบัญชียาของเราได้จริง</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ผู้จัดทำและคำถามชวนคิด">
+<div class="wrap">
+ <p class="eyebrow">ปิดท้าย</p>
+ <h2 class="st">คำถามชวนคิดก่อนเข้าบทถัดไป</h2>
+ <div class="rule"></div>
+ <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี ชวนคิด</b><span style="font-size:20px">ยา LASA อย่าง "Hydroxyzine" กับ "Hydralazine" ชื่อคล้ายกันมาก แต่คนละกลุ่มการรักษา บนแผนที่ความหมาย เราคิดว่าสองตัวนี้จะอยู่ใกล้หรือไกลกัน และถ้าบอตหยิบผิดชิ้น ใครควรเป็นคนจับได้ก่อนถึงผู้ป่วย</span></div></div>
+ <div class="callout info"><b class="t">{{i:clock}} ข้อมูลที่อาจเปลี่ยน</b>ชื่อรุ่นโมเดล embedding, จำนวนมิติ, ราคาต่อ token, เวอร์ชันของ faiss-cpu และ langchain-community อ้างอิง ณ ธันวาคม 2569</div>
+ {{CREDIT}}
+</div>
+</section>

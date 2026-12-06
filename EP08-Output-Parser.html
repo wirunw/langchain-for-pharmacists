@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EP08 Output Parser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: อาจารย์สอนเภสัชกรมือใหม่ — สุภาพ อบอุ่น ชัดเจน
+   IDEA: เอกสารประกอบการบรรยายของคณะ — ทีละหน้า เหมือนสไลด์บนจอห้องเรียน
+   PICTURE: flowchart, แผนภาพ, จอจำลอง (Terminal/VS Code/เว็บ) และ อ.หมี ผู้บรรยาย
+   COLOUR+TYPE: CI มธ. แดง #C8102E / แดงเข้ม / ทอง / เขียวเภสัช / กรมท่า บนพื้น parchment, Sarabun
+   LAYOUT: top bar แดง + เส้นทอง, เวทีสไลด์ 1080px ย่อขยายพอดีจอ, pager + footer */
+:root{color-scheme:light dark;
+ --red:#C8102E;--deep:#8B0000;--gold:#F4CD00;--green:#006838;--sage:#4CAF50;--navy:#1D2D5F;
+ --bg:light-dark(#FDF8EE,#17120f);--paper:light-dark(#FFFFFF,#231c18);--ink:light-dark(#2C2C2C,#EFE8DE);
+ --mute:light-dark(#6b6b6b,#b3a99c);--line:light-dark(#E8E8E8,#3a302a);--soft:light-dark(#FBEFEF,#3a1f22);
+ --gsoft:light-dark(#E7F3EC,#16301f);--nsoft:light-dark(#E9ECF5,#1d2438);--ysoft:light-dark(#FFF7CC,#3a3315);
+ --hred:light-dark(#C8102E,#ff6b7f);--hgreen:light-dark(#006838,#6fd39a);--hnavy:light-dark(#1D2D5F,#a9b8ea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Sarabun,"Noto Sans Thai",Tahoma,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto auto;height:100dvh}
+button{font:inherit;cursor:pointer}
+svg[aria-hidden]{width:1.2em;height:1.2em;flex:none;vertical-align:-.22em}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* top bar */
+.top{background:var(--red);color:#fff;border-bottom:4px solid var(--gold);display:flex;align-items:center;gap:12px;padding:8px 14px}
+.logo{background:#fff;border:2px solid var(--gold);border-radius:6px;padding:3px 10px;display:flex;align-items:center;gap:8px;color:#2C2C2C;flex:none}
+.logo b{font:800 24px/1 Sarabun;color:var(--red)}.logo span{font-size:12px;line-height:1.2;font-weight:600}
+.dtitle{flex:1;font-weight:700;font-size:16px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtitle small{display:block;font-weight:400;font-size:12.5px;opacity:.9}
+.tb{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:7px 12px;display:flex;align-items:center;gap:6px;min-height:40px;font-size:15px}
+.tb:hover{background:rgba(255,255,255,.26)}.tb svg{width:18px;height:18px}
+@media(max-width:620px){.logo span,.tb .tx{display:none}.dtitle small{display:none}}
+/* stage */
+.stage{position:relative;overflow:hidden}
+.slide{display:none;position:absolute;inset:0;overflow:auto;padding:26px 34px 26px 42px;border-left:8px solid var(--red)}
+.slide.on{display:flex;flex-direction:column}
+.wrap{width:100%;max-width:1080px;margin:auto}
+.fit .wrap{width:1080px;max-width:none;flex-shrink:0}
+@media(max-width:760px){.slide{padding:18px 16px 22px 18px;border-left-width:5px}}
+/* type */
+.eyebrow{color:var(--hred);font-weight:700;font-size:14px;margin:0 0 2px}
+h2.st{font-size:clamp(24px,3vw,34px);line-height:1.15;margin:0 0 6px;color:var(--hred);font-weight:800;text-wrap:balance}
+.fit h2.st{font-size:34px}
+.rule{height:3px;width:120px;background:var(--gold);border-radius:2px;margin:6px 0 16px}
+.lead{font-size:18px;margin:0 0 16px;max-width:70ch}
+p{margin:0 0 10px}
+.small{font-size:14px;color:var(--mute)}
+.en{font-style:normal;color:var(--mute);font-size:.9em}
+kbd,.kbd{font:600 13px/1 "JetBrains Mono",monospace;background:var(--paper);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:3px 7px;white-space:nowrap;color:var(--ink)}
+code.i{font:500 .88em "JetBrains Mono",monospace;background:var(--nsoft);color:var(--hnavy);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.hl{background:var(--ysoft);padding:0 4px;border-radius:4px}
+/* hero & divider */
+.slide.hero,.slide.divider{background:linear-gradient(135deg,var(--red),var(--deep));color:#fff;border-left-color:var(--gold)}
+.hero .wrap,.divider .wrap{display:grid;grid-template-columns:1.35fr .65fr;align-items:center;gap:24px}
+.hero h1{font-size:clamp(32px,5vw,54px);line-height:1.08;margin:8px 0 10px;font-weight:800;text-wrap:balance}
+.fit .hero h1{font-size:54px}
+.hero .sub{color:var(--gold);font-size:22px;font-weight:600;margin:0 0 6px}
+.hero .goldline,.divider .goldline{height:4px;width:160px;background:var(--gold);margin:14px 0}
+.hero .who{font-size:17px;opacity:.95}
+.hero .hint{margin-top:18px;font-size:14px;opacity:.85;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hero .hint kbd{color:#2C2C2C}
+.hero .tag{display:inline-block;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);border-radius:30px;padding:4px 14px;font-size:14px}
+.hero img.m,.divider img.m{width:100%;max-width:330px;justify-self:center;filter:drop-shadow(0 14px 24px rgba(0,0,0,.35))}
+.divider .num{font:800 clamp(80px,12vw,150px)/.9 Sarabun;color:var(--gold)}
+.fit .divider .num{font-size:150px}
+.divider h2{font-size:clamp(28px,4vw,46px);margin:4px 0 8px;line-height:1.1}
+.fit .divider h2{font-size:46px}
+.divider .one{font-size:19px;opacity:.95;max-width:46ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.45);border-radius:30px;padding:5px 14px;font-size:15px}
+.chip.l{background:var(--paper);border-color:var(--line);color:var(--ink)}
+@media(max-width:760px){.hero .wrap,.divider .wrap{grid-template-columns:1fr}.hero img.m,.divider img.m{max-width:200px;grid-row:1}}
+/* mascot bubble */
+.bear{display:flex;gap:14px;align-items:flex-end;margin-top:14px}
+.bear img.m{width:96px;flex:none}
+.bear .bub{position:relative;background:var(--paper);border:2px solid var(--gold);border-radius:16px;padding:12px 16px;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.bear .bub::before{content:"";position:absolute;left:-11px;bottom:22px;border:10px solid transparent;border-right-color:var(--gold);border-left:0}
+.bear .bub b.who{color:var(--hred);display:block;font-size:14px}
+.bear.big img.m{width:150px}
+/* grids & cards */
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.side{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:start}
+@media(max-width:860px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3,.side{grid-template-columns:1fr}}
+@media(max-width:600px){.g2,.g4{grid-template-columns:1fr}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.card h4{margin:8px 0 4px;font-size:18px;line-height:1.3}
+.card p{font-size:15.5px;margin:0}
+.ic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;flex:none}
+.ic svg{width:26px;height:26px}
+.ic.g{background:var(--green)}.ic.r{background:var(--red)}.ic.y{background:var(--gold);color:#2C2C2C}
+.card.big{text-align:center;padding:22px 16px}.card.big .ic{margin:0 auto;width:64px;height:64px}.card.big .ic svg{width:34px;height:34px}
+.stat{font:800 44px/1 Sarabun;color:var(--hred)}
+/* flowchart */
+.flow{display:flex;align-items:stretch;gap:0;margin:8px 0 14px}
+.node{flex:1;background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:12px 12px 10px;position:relative}
+.node .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;font-size:15px}
+.node h4{margin:6px 0 4px;font-size:16.5px;line-height:1.3}
+.node p{font-size:14.5px;margin:0 0 6px;color:var(--mute)}
+.node.key{border-color:var(--red);background:var(--soft)}.node.key .n{background:var(--red)}
+.node.out{border-color:var(--green);background:var(--gsoft)}.node.out .n{background:var(--green)}
+.arr{flex:0 0 30px;display:grid;place-items:center;color:var(--gold)}
+.arr::before{content:"";width:0;height:0;border:10px solid transparent;border-left:14px solid var(--gold);margin-left:8px}
+.loop{border:2px dashed var(--gold);border-radius:12px;padding:6px 12px;font-size:14.5px;text-align:center;margin-top:-4px;background:var(--ysoft)}
+@media(max-width:760px){.flow{flex-direction:column}.arr{flex-basis:26px}.arr::before{transform:rotate(90deg);margin:0}}
+/* tables */
+table.tbl{width:100%;border-collapse:collapse;background:var(--paper);border-radius:12px;overflow:hidden;font-size:15.5px}
+.tbl th{background:var(--navy);color:#fff;text-align:left;padding:9px 12px;font-weight:600}
+.tbl td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+.tbl tr:nth-child(even) td{background:light-dark(#fcfaf5,#1f1915)}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600;color:var(--hred)}}
+/* branch */
+.branch{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.branch>div{border-radius:14px;padding:16px;border:2px solid var(--line);background:var(--paper)}
+.branch .bad{border-color:#d9a3a3;background:var(--soft)}.branch .good{border-color:var(--green);background:var(--gsoft)}
+.branch h4{margin:0 0 8px;font-size:18px;display:flex;gap:8px;align-items:center}
+@media(max-width:700px){.branch{grid-template-columns:1fr}}
+/* callouts */
+.callout{border-left:5px solid var(--red);background:var(--soft);border-radius:0 12px 12px 0;padding:12px 16px;margin:12px 0;font-size:16px}
+.callout b.t{display:flex;gap:8px;align-items:center;color:var(--hred);margin-bottom:2px}
+.callout.tip{border-color:var(--green);background:var(--gsoft)}.callout.tip b.t{color:var(--hgreen)}
+.callout.info{border-color:var(--navy);background:var(--nsoft)}.callout.info b.t{color:var(--hnavy)}
+.callout svg{width:20px;height:20px;flex:none}
+.hw{border:2px dashed var(--gold);background:var(--ysoft);border-radius:14px;padding:12px 16px;margin-top:12px}
+.hw b.t{color:var(--hred)}
+ul.tick{list-style:none;padding:0;margin:0}
+ul.tick li{padding-left:26px;position:relative;margin:5px 0}
+ul.tick li::before{content:"";position:absolute;left:4px;top:.55em;width:10px;height:10px;border-radius:50%;background:var(--red)}
+ul.tick.g li::before{background:var(--green)}
+ol.steps{margin:0;padding-left:22px}ol.steps li{margin:5px 0}
+/* code, prompt, terminal, mock UIs */
+.code,.prompt{background:#1e1b26;color:#e9e6f0;border-radius:12px;overflow:hidden;margin:8px 0 12px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.code .bar,.prompt .bar{display:flex;align-items:center;justify-content:space-between;background:#2b2735;padding:6px 10px 6px 14px;font-size:13.5px;color:#cfc9dc;gap:10px}
+.cp{background:var(--gold);color:#2C2C2C;border:0;border-radius:7px;padding:5px 12px;font-weight:700;font-size:13.5px;min-height:32px}
+.cp.ok{background:var(--sage);color:#fff}
+.code pre,.prompt pre{margin:0;padding:12px 16px;font:14.5px/1.5 "JetBrains Mono",Sarabun,monospace;overflow-x:auto;white-space:pre}
+.prompt pre{font-family:Sarabun,sans-serif;font-size:16px;white-space:pre-wrap}
+.k{color:#ff8fa3}.s{color:#ffd479}.c{color:#8b93a7;font-style:italic}.f{color:#7fd1ff}.v{color:#b6f09c}
+.ctx{background:rgba(127,209,255,.18);border-bottom:2px solid #7fd1ff}.tsk{background:rgba(255,212,121,.18);border-bottom:2px solid #ffd479}.fmt{background:rgba(182,240,156,.18);border-bottom:2px solid #b6f09c}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:4px 0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.win{border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 28px rgba(0,0,0,.14);background:var(--paper);margin:6px 0 12px}
+.win .tbar{background:light-dark(#ececec,#2d2622);padding:7px 12px;display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute)}
+.dot{width:12px;height:12px;border-radius:50%;background:#ff5f57}.dot:nth-child(2){background:#febc2e}.dot:nth-child(3){background:#28c840}
+.win .tbar .ttl{margin-left:8px}
+.win .tbar .cp{margin-left:auto}
+.term pre{margin:0;background:#141217;color:#e5e5e5;padding:12px 16px;font:14px/1.5 "JetBrains Mono",monospace;overflow-x:auto;min-height:60px}
+.term .ps{color:#6fd39a}.term .o{color:#a8a8a8}.term .hi{color:#ffd479}
+.url{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:3px 14px;color:var(--mute);font-size:13px;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vsc{display:grid;grid-template-columns:190px 1fr;background:#1f1f1f;color:#ddd;font:13.5px/1.5 "JetBrains Mono",monospace}
+.vsc .tree{background:#181818;padding:10px;color:#bbb;border-right:1px solid #333}
+.vsc .tree div{padding:1px 4px;white-space:nowrap}.vsc .tree .on{background:#37373d;color:#fff;border-radius:4px}
+.vsc .ed{padding:10px 14px;overflow-x:auto;white-space:pre}
+.vsc .ed .ln{color:#6e7681;display:inline-block;width:24px}
+@media(max-width:600px){.vsc{grid-template-columns:1fr}.vsc .tree{display:none}}
+.mock{padding:16px;font-size:15px}
+.mock .btn{display:inline-block;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 14px;font-weight:600;font-size:14px}
+.mock .btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.mock .field{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--bg);margin:4px 0 10px;font-size:14px}
+.mock .lbl{font-size:13px;font-weight:600}
+.ring{outline:3px solid var(--red);outline-offset:3px;border-radius:8px;position:relative}
+.pin{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font:800 13px/1 Sarabun;vertical-align:middle;margin:0 4px}
+/* roadmap */
+.road{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.road a{display:block;text-decoration:none;color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:9px 10px;font-size:13.5px;line-height:1.3;min-height:84px}
+.road a b{display:block;color:var(--hred);font-size:14px}
+.road a.cur{border-color:var(--red);background:var(--red);color:#fff;box-shadow:0 6px 16px rgba(200,16,46,.3)}.road a.cur b{color:var(--gold)}
+.road .ph{grid-column:1/-1;font-weight:700;color:var(--hnavy);font-size:14px;margin-top:4px}
+@media(max-width:860px){.road{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.map{display:grid;gap:10px}
+.map a{display:flex;gap:14px;align-items:center;text-decoration:none;color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:10px 14px;transition:border-color .2s}
+.map a:hover{border-color:var(--red)}
+.map a .n{font:800 26px/1 Sarabun;color:var(--red);width:40px;text-align:center;flex:none}
+.map a h4{margin:0;font-size:17px}.map a p{margin:0;font-size:14.5px;color:var(--mute)}
+/* svg diagrams */
+.dia{width:100%;height:auto;display:block}
+.dia text{font-family:Sarabun,sans-serif;fill:var(--ink)}
+/* credit card */
+.credit{display:flex;gap:16px;align-items:center;background:var(--paper);border:2px solid var(--gold);border-radius:16px;padding:14px 18px}
+.credit img.m{width:90px}
+.credit h4{margin:0;font-size:18px;color:var(--hred)}
+.credit p{margin:0;font-size:14.5px}
+.credit .src{font-size:12.5px;color:var(--mute);margin-top:4px}
+/* pager & footer */
+.pager{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--paper);border-top:1px solid var(--line)}
+.pb{background:var(--red);color:#fff;border:0;border-radius:9px;padding:8px 16px;font-weight:700;min-height:42px;display:flex;align-items:center;gap:6px}
+.pb:disabled{opacity:.35;cursor:default}.pb svg{width:16px;height:16px}
+.prog{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--gold));width:0;transition:width .3s}
+.pn{font:600 14px "JetBrains Mono",monospace;color:var(--mute);min-width:62px;text-align:center}
+.foot{background:var(--deep);color:#fff;font-size:12.5px;text-align:center;padding:4px 10px}
+@media(max-width:520px){.pb .tx{display:none}}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,92vw);background:var(--paper);z-index:21;display:flex;flex-direction:column;box-shadow:-10px 0 30px rgba(0,0,0,.25)}
+.drawer header{background:var(--red);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--gold);font-weight:700}
+.drawer nav{overflow:auto;padding:8px 10px 20px}
+.drawer h5{margin:12px 6px 4px;color:var(--hred);font-size:14px}
+.drawer a{display:flex;gap:10px;padding:7px 10px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:15px;line-height:1.35}
+.drawer a span{color:var(--mute);font:500 12.5px "JetBrains Mono",monospace;min-width:24px;padding-top:2px}
+.drawer a:hover,.drawer a.cur{background:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="logo" aria-label="คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์"><b>℞</b><span>คณะเภสัชศาสตร์<br>มหาวิทยาลัยธรรมศาสตร์</span></div>
+ <div class="dtitle">LangChain สำหรับเภสัชกร · EP08 Output Parser<small>บรรยายโดย อ.หมี · ดร.ภก.วิรุณ เวชศิริ</small></div>
+ <button class="tb" id="tocBtn" aria-label="สารบัญ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="tx">สารบัญ</span></button>
+ <button class="tb" id="fsBtn" hidden aria-label="เต็มจอ"><svg id="fsIc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="tx" id="fsTx">เต็มจอ</span></button>
+</header>
+<main class="stage" id="stage">
+
+
+<section class="slide hero" data-group="เริ่มต้น" data-title="หน้าเปิด">
+<div class="wrap">
+ <div>
+  <span class="tag">หลักสูตร LangChain สำหรับเภสัชกร · EP08 / 14</span>
+  <h1>Output Parser<br>จัดรูปคำตอบของ AI ให้พร้อมใช้งานต่อ</h1>
+  <p class="sub">จากก้อน AIMessage ยาว ๆ สู่ข้อความสะอาด รายการ และข้อมูลโครงสร้าง</p>
+  <div class="goldline"></div>
+  <p class="who">บรรยายโดย <b>อ.หมี</b> · ดร.ภก.วิรุณ เวชศิริ<br>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์</p>
+  <p class="hint">เลื่อนหน้าด้วย <kbd>←</kbd> <kbd>→</kbd> หรือปุ่มด้านล่าง · กด <kbd>F</kbd> เพื่อเต็มจอ</p>
+ </div>
+ <img class="m" alt="อ.หมี ผู้บรรยาย">
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้เราจะเรียนอะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม EP08</p>
+ <h2 class="st">บทนี้มี 4 ช่วง กดที่หัวข้อเพื่อข้ามไปได้เลย</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="map">
+   <a data-go="p1" href="#"><span class="n">1</span><div><h4>Output Parser คืออะไร</h4><p>ทำไมคำตอบของโมเดลยังใช้ต่อไม่สะดวก และ parser เข้ามาช่วยตรงไหน</p></div></a>
+   <a data-go="p2" href="#"><span class="n">2</span><div><h4>StrOutputParser</h4><p>แปลง AIMessage ให้เหลือแค่ข้อความ (string)</p></div></a>
+   <a data-go="p3" href="#"><span class="n">3</span><div><h4>CommaSeparatedListOutputParser</h4><p>แปลงคำตอบเป็นรายการ (list) หยิบทีละข้อด้วยเลข index</p></div></a>
+   <a data-go="p4" href="#"><span class="n">4</span><div><h4>ต่อยอดและความปลอดภัย</h4><p>เสริม: ถอดคำสั่งใช้ยาเป็น JSON · ทำไมเภสัชกรต้องตรวจเสมอ</p></div></a>
+  </div>
+  <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บทนี้สั้นแต่ใช้บ่อยมากครับ เราจะเติมชิ้นส่วนเดียวต่อท้าย chain แล้วคำตอบจากโมเดลจะ "หยิบไปใช้ต่อ" ได้ทันที ไม่ต้องมานั่งแกะเอง</div></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="แผนที่หลักสูตร">
+<div class="wrap">
+ <p class="eyebrow">แผนที่หลักสูตร</p>
+ <h2 class="st">EP08 ปิดท้ายช่วงพื้นฐานของ chain ก่อนเราจะออกไปค้นเว็บใน EP09</h2>
+ <div class="rule"></div>
+ <div class="road"><div class="ph">ระยะที่ 1 · ตั้งเครื่องและคุยกับโมเดล</div><a><b>EP01</b>รู้จัก LangChain</a><a><b>EP02</b>สมัคร API ของ OpenAI</a><a><b>EP03</b>Chat Models</a><a><b>EP04</b>Environment Variable</a><a><b>EP05</b>ค่า Temperature</a><div class="ph">ระยะที่ 2 · ควบคุมคำสั่งและคำตอบ</div><a><b>EP06</b>Prompt Templates & Chain</a><a><b>EP07</b>Message Types</a><a class="cur" aria-current="step"><b>EP08</b>Output Parser</a><a><b>EP09</b>Web Search (Built-in Tools)</a><div class="ph">ระยะที่ 3 · ให้ AI ตอบจากเอกสารของเรา (RAG)</div><a><b>EP10</b>RAG</a><a><b>EP11</b>Document Loaders</a><a><b>EP12</b>Text Splitters (Chunks)</a><a><b>EP13</b>Embeddings & Vector Stores</a><a><b>EP14</b>Retrievers & Chains</a></div>
+ <div class="callout info"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="8" width="9" height="8" rx="4"/><rect x="13" y="8" width="9" height="8" rx="4"/><path d="M9 12h6"/></svg> บทนี้อยู่ตรงไหน</b>EP06 เราสร้าง chain แบบ <code class="i">prompt | llm</code> และ EP07 แยกข้อความเป็น system กับ human แล้ว บทนี้เราเติมชิ้นที่สามต่อท้าย กลายเป็น <code class="i">prompt | llm | parser</code></div>
+</div>
+</section>
+
+<!-- ===== Part 1 ===== -->
+<section class="slide divider" data-group="1 · Output Parser คืออะไร" data-key="p1" data-title="ช่วงที่ 1 Output Parser คืออะไร">
+<div class="wrap">
+ <div>
+  <div class="num">1</div>
+  <h2>Output Parser คืออะไร</h2>
+  <p class="one">เข้าใจว่าคำตอบที่โมเดลส่งกลับมาหน้าตาเป็นอย่างไร และทำไมต้องมีตัวแปลงรูป</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">AIMessage</span><span class="chip">string</span><span class="chip">list</span><span class="chip">prompt | llm | parser</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="1 · Output Parser คืออะไร" data-title="ปัญหา: คำตอบติดข้อมูลอื่นมาเยอะ">
+<div class="wrap">
+ <p class="eyebrow">ย้อนดูผลจาก EP07</p>
+ <h2 class="st">เมื่อรัน chain แบบเดิม เราได้ AIMessage ทั้งก้อน ไม่ใช่แค่ข้อความที่อยากได้</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal · ผลจาก print(response)</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">content=</span><span class="hi">'Potassium chloride ชนิดเข้มข้นต้องเจือจางก่อนให้ทางหลอดเลือดดำทุกครั้ง ห้ามฉีดเข้าหลอดเลือดโดยตรง'</span>
+<span class="o">additional_kwargs={'refusal': None}
+response_metadata={'token_usage': {'completion_tokens': 48,
+  'prompt_tokens': 61, 'total_tokens': 109, ...},
+  'model_name': 'gpt-4o-mini-2024-07-18',
+  'finish_reason': 'stop', ...}
+id='run-7c1e...-0'
+usage_metadata={'input_tokens': 61, 'output_tokens': 48, ...}</span></pre></div>
+  <div>
+   <p>สิ่งที่เราอยากได้มีแค่บรรทัด <b>content</b> ส่วนที่เหลือคือ <b>ข้อมูลประกอบ</b> <span class="en">(metadata)</span> เช่น จำนวน token ชื่อรุ่นโมเดล และรหัสการรัน</p>
+   <div class="card" style="margin-top:10px"><div class="ic y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V2h6v2M9 11h6M9 15h4"/></svg></div><h4>เทียบกับงานเรา</h4><p>เหมือนได้รับ "ใบสั่งยาฉบับเต็ม" ที่มีทั้งเลขที่ใบ วันที่ รหัสแพทย์ ทั้งที่ตอนจัดยาเราต้องการแค่บรรทัดรายการยา</p></div>
+   <p class="small" style="margin-top:8px">ตัวเลข token และชื่อรุ่นในจอจำลองเป็นตัวอย่าง ณ ธันวาคม 2569</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Output Parser คืออะไร" data-title="Output Parser ทำหน้าที่อะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมการทำงาน</p>
+ <h2 class="st">Output Parser คือตัวแปลงคำตอบดิบของโมเดล ให้อยู่ในรูปที่โปรแกรมนำไปใช้ต่อได้ทันที</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 330" role="img" aria-label="AIMessage ดิบเข้าสู่ Output Parser แล้วออกมาเป็นข้อความ รายการ หรือ JSON">
+  <defs><marker id="a8" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="20" y="40" width="300" height="250" rx="16" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="170" y="76" text-anchor="middle" font-size="22" font-weight="800" style="fill:#1D2D5F">AIMessage (คำตอบดิบ)</text>
+  <rect x="44" y="96" width="252" height="40" rx="8" fill="#FFF6CC" stroke="#F4CD00" stroke-width="2"/>
+  <text x="170" y="122" text-anchor="middle" font-size="17" font-weight="700" style="fill:#8B0000">content = "ข้อความคำตอบ"</text>
+  <text x="170" y="166" text-anchor="middle" font-size="16" style="fill:#5A5A5A">additional_kwargs</text>
+  <text x="170" y="194" text-anchor="middle" font-size="16" style="fill:#5A5A5A">response_metadata (token, รุ่นโมเดล)</text>
+  <text x="170" y="222" text-anchor="middle" font-size="16" style="fill:#5A5A5A">id</text>
+  <text x="170" y="250" text-anchor="middle" font-size="16" style="fill:#5A5A5A">usage_metadata</text>
+  <path d="M330 165H408" stroke="#F4CD00" stroke-width="4" marker-end="url(#a8)"/>
+  <path d="M420 85H600L560 165V250H460V165Z" fill="#FBEFEF" stroke="#C8102E" stroke-width="3"/>
+  <text x="510" y="122" text-anchor="middle" font-size="21" font-weight="800" style="fill:#C8102E">Output</text>
+  <text x="510" y="148" text-anchor="middle" font-size="21" font-weight="800" style="fill:#C8102E">Parser</text>
+  <text x="510" y="200" text-anchor="middle" font-size="15" style="fill:#2C2C2C">กรอง · แยก</text>
+  <text x="510" y="222" text-anchor="middle" font-size="15" style="fill:#2C2C2C">· แปลงชนิด</text>
+  <path d="M570 130L668 70" stroke="#F4CD00" stroke-width="4" marker-end="url(#a8)"/>
+  <path d="M572 168H668" stroke="#F4CD00" stroke-width="4" marker-end="url(#a8)"/>
+  <path d="M570 205L668 262" stroke="#9E9E9E" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#a8)"/>
+  <rect x="680" y="30" width="300" height="76" rx="14" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="830" y="60" text-anchor="middle" font-size="18" font-weight="800" style="fill:#006838">StrOutputParser → str</text>
+  <text x="830" y="88" text-anchor="middle" font-size="15" style="fill:#006838">"KCl เข้มข้นต้องเจือจางก่อน..."</text>
+  <rect x="680" y="128" width="300" height="76" rx="14" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="830" y="158" text-anchor="middle" font-size="18" font-weight="800" style="fill:#006838">CommaSeparatedList → list</text>
+  <text x="830" y="186" text-anchor="middle" font-size="15" style="fill:#006838">['Hydralazine/Hydroxyzine', ...]</text>
+  <rect x="680" y="226" width="300" height="76" rx="14" fill="#FFFFFF" stroke="#9E9E9E" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="830" y="256" text-anchor="middle" font-size="18" font-weight="800" style="fill:#5A5A5A">JsonOutputParser → dict (เสริม)</text>
+  <text x="830" y="284" text-anchor="middle" font-size="15" style="fill:#5A5A5A">{'drug': ..., 'dose': ...}</text>
+ </svg>
+ <div class="callout info"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg> เปรียบเทียบ</b>parser เหมือนเภสัชกรที่ "ถอด" ใบสั่งลายมือแพทย์ ลงช่องในระบบ: ช่องชื่อยา ช่องขนาด ช่องวิธีใช้ ข้อมูลเดิม แต่จัดให้อยู่ในรูปที่ระบบถัดไปอ่านได้</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Output Parser คืออะไร" data-title="parser 2 ตัวในบทนี้">
+<div class="wrap">
+ <p class="eyebrow">เครื่องมือที่เราจะใช้</p>
+ <h2 class="st">บทนี้ฝึก parser พื้นฐาน 2 ตัว แต่ละตัวคืนค่าคนละชนิด</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div class="card big"><div class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg></div><h4>StrOutputParser</h4><p>ดึงเฉพาะ <b>content</b> ออกมาเป็นข้อความ <span class="en">(string / str)</span> ทิ้งข้อมูลประกอบทั้งหมด</p><p class="small" style="margin-top:8px">ใช้เมื่อ: อยากได้ข้อความไปแสดงผล บันทึกไฟล์ หรือส่งต่อให้ขั้นถัดไป เช่น เอกสารแนะนำผู้ป่วย</p></div>
+  <div class="card big"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></div><h4>CommaSeparatedListOutputParser</h4><p>ตัดคำตอบตาม <b>เครื่องหมายจุลภาค</b> <span class="en">(comma ,)</span> แล้วคืนเป็นรายการ <span class="en">(list)</span></p><p class="small" style="margin-top:8px">ใช้เมื่อ: อยากหยิบทีละข้อ เช่น รายชื่อคู่ยา LASA แล้วนำแต่ละคู่ไปทำป้ายเตือน</p></div>
+ </div>
+ <table class="tbl" style="margin-top:14px">
+  <thead><tr><th>ไม่มี parser</th><th>StrOutputParser</th><th>CommaSeparatedListOutputParser</th></tr></thead>
+  <tbody><tr><td><code class="i">AIMessage</code></td><td><code class="i">str</code></td><td><code class="i">list</code> ของ str</td></tr></tbody>
+ </table>
+ <p class="small" style="margin-top:8px">ทั้งสองตัว import มาจาก <code class="i">langchain_core.output_parsers</code></p>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Output Parser คืออะไร" data-title="parser อยู่ตรงไหนใน chain">
+<div class="wrap">
+ <p class="eyebrow">ตำแหน่งใน chain</p>
+ <h2 class="st">parser ต่อท้าย chain ด้วยเครื่องหมาย | เป็นด่านสุดท้ายก่อนคำตอบถึงมือเรา</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>เติมข้อมูลลง prompt</h4><p>ใส่ตัวแปร เช่น ชื่อยา จำนวนรายการ</p><kbd>ChatPromptTemplate</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>ส่งให้โมเดลตอบ</h4><p>ได้ AIMessage กลับมา</p><kbd>ChatOpenAI</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>แปลงรูปคำตอบ</h4><p>เหลือแค่ข้อความ หรือแยกเป็นรายการ</p><kbd>OutputParser</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>ได้ผลพร้อมใช้</h4><p>str หรือ list เก็บในตัวแปร response</p></div>
+ </div>
+ <div class="code"><div class="bar"><span>รูปแบบ chain ของบทนี้</span><button class="cp">คัดลอก</button></div><pre>chain = prompt | llm | parser
+response = chain.<span class="f">invoke</span>({...})</pre></div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>เครื่องหมาย <code class="i">|</code> อ่านว่า "ส่งต่อให้" ครับ เหมือนสายงานจ่ายยา รับใบสั่ง → จัดยา → ติดฉลาก ผลของขั้นหนึ่งไหลไปเป็นวัตถุดิบของขั้นถัดไป</div></div>
+</div>
+</section>
+
+<!-- ===== Part 2 ===== -->
+<section class="slide divider" data-group="2 · StrOutputParser" data-key="p2" data-title="ช่วงที่ 2 StrOutputParser">
+<div class="wrap">
+ <div>
+  <div class="num">2</div>
+  <h2>StrOutputParser</h2>
+  <p class="one">parser ที่ง่ายที่สุด: ตัดข้อมูลประกอบทิ้ง เหลือแต่ข้อความคำตอบ</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">import</span><span class="chip">parser = StrOutputParser()</span><span class="chip">type(response)</span><span class="chip">&lt;class 'str'&gt;</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="2 · StrOutputParser" data-title="ขั้นตอนใช้ StrOutputParser">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมขั้นตอน</p>
+ <h2 class="st">4 ขั้น เปลี่ยนจาก response.content มาเป็นให้ parser จัดการให้</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>import</h4><p>นำ class เข้ามาใช้</p><kbd>from langchain_core.output_parsers import StrOutputParser</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>สร้างตัวแปร parser</h4><p>สะกด p-a-r-s-e-r ให้ถูก</p><kbd>parser = StrOutputParser()</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>ต่อท้าย chain</h4><p>เพิ่ม | parser</p><kbd>prompt | llm | parser</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>รันและตรวจชนิด</h4><p>ต้องได้ class str</p><kbd>type(response)</kbd></div>
+ </div>
+ <div class="branch">
+  <div class="bad"><h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg> วิธีเดิม</h4><p>รัน chain แล้วเขียน <code class="i">response.content</code> ทุกครั้งที่จะใช้ ลืมเมื่อไหร่ได้ก้อน AIMessage ทั้งก้อน</p></div>
+  <div class="good"><h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg> ใช้ parser</h4><p>chain คืนข้อความให้เลย <code class="i">print(response)</code> ได้ข้อความล้วน ส่งต่อให้ฟังก์ชันอื่นได้ทันที</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · StrOutputParser" data-title="จอจำลอง: โค้ดใน VS Code">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 1–3 · จอจำลอง</p>
+ <h2 class="st">เพิ่มโค้ดเพียง 3 จุดจากไฟล์ของ EP07 แล้ว chain จะคืนข้อความล้วน</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">main.py — pharm-langchain — Visual Studio Code</span></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;.env</div><div class="on">&nbsp;&nbsp;main.py</div><div style="margin-top:14px;color:#F4CD00">จุดที่เพิ่ม</div><div><span class="pin">1</span> import</div><div><span class="pin">2</span> parser</div><div><span class="pin">3</span> | parser</div></div>
+   <div class="ed"><span class="ln">1</span><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="ln">2</span><span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+<span class="ln">3</span><span class="k">from</span> langchain_core.prompts <span class="k">import</span> ChatPromptTemplate
+<span class="ln">4</span><span class="k">from</span> langchain_core.output_parsers <span class="k">import</span> <span class="f">StrOutputParser</span>  <span class="c"># 1</span>
+<span class="ln">5</span>
+<span class="ln">6</span><span class="f">load_dotenv</span>()
+<span class="ln">7</span>llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>)
+<span class="ln">8</span>prompt = ChatPromptTemplate.<span class="f">from_messages</span>([
+<span class="ln">9</span>    (<span class="s">"system"</span>, <span class="s">"คุณเป็นเภสัชกรผู้เชี่ยวชาญด้าน{field}"</span>),
+<span class="ln">10</span>    (<span class="s">"human"</span>, <span class="s">"อธิบายเกี่ยวกับ{topic} ให้พยาบาลเข้าใจง่ายใน {word} ประโยค"</span>),
+<span class="ln">11</span>])
+<span class="ln">12</span>parser = <span class="f">StrOutputParser</span>()                <span class="c"># 2</span>
+<span class="ln">13</span>chain = prompt | llm | parser              <span class="c"># 3</span>
+<span class="ln">14</span>response = chain.<span class="f">invoke</span>({<span class="s">"field"</span>: <span class="s">"ยาความเสี่ยงสูง"</span>,
+<span class="ln">15</span>    <span class="s">"topic"</span>: <span class="s">"Potassium chloride ชนิดฉีดเข้มข้น"</span>, <span class="s">"word"</span>: <span class="v">1</span>})
+<span class="ln">16</span><span class="f">print</span>(response)
+<span class="ln">17</span><span class="f">print</span>(<span class="f">type</span>(response))</div>
+  </div>
+ </div>
+ <p class="small" style="margin-top:8px">ไฟล์ <code class="i">.env</code> เก็บ OPENAI_API_KEY ตามที่ตั้งไว้ใน EP04 · ชื่อรุ่นโมเดล ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<section class="slide" data-group="2 · StrOutputParser" data-title="โค้ดเต็ม StrOutputParser (ส่วนที่ 1)">
+<div class="wrap">
+ <p class="eyebrow">โค้ดพร้อมคัดลอก · ส่วนที่ 1 จาก 2</p>
+ <h2 class="st">ส่วนแรกเตรียมโมเดลและ prompt ที่มีตัวแปร 3 ตัว เหมือนที่ทำใน EP06–07</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>main.py · ส่วนที่ 1 (import, โมเดล, prompt)</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+<span class="k">from</span> langchain_core.prompts <span class="k">import</span> ChatPromptTemplate
+<span class="k">from</span> langchain_core.output_parsers <span class="k">import</span> StrOutputParser
+
+<span class="f">load_dotenv</span>()
+llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>)
+
+prompt = ChatPromptTemplate.<span class="f">from_messages</span>([
+    (<span class="s">"system"</span>, <span class="s">"คุณเป็นเภสัชกรผู้เชี่ยวชาญด้าน{field}"</span>),
+    (<span class="s">"human"</span>, <span class="s">"อธิบายเกี่ยวกับ{topic} ให้พยาบาลเข้าใจง่ายใน {word} ประโยค"</span>),
+])</pre></div>
+ <ul class="tick">
+  <li>ข้อความในตัวแปร <code class="i">{field}</code> <code class="i">{topic}</code> <code class="i">{word}</code> ถูกเติมจาก dictionary ตอน <code class="i">invoke</code> เหมือน EP06</li>
+ </ul>
+</div>
+</section>
+
+<section class="slide" data-group="2 · StrOutputParser" data-title="โค้ดเต็ม StrOutputParser (ส่วนที่ 2)">
+<div class="wrap">
+ <p class="eyebrow">โค้ดพร้อมคัดลอก · ส่วนที่ 2 จาก 2</p>
+ <h2 class="st">ส่วนที่สองสร้าง parser ต่อท้าย chain แล้วสั่งพิมพ์ทั้งคำตอบและชนิดข้อมูล</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>main.py · ส่วนที่ 2 (วางต่อจากส่วนที่ 1 ในไฟล์เดียวกัน)</span><button class="cp">คัดลอก</button></div><pre><span class="c"># สร้าง parser แล้วต่อท้าย chain</span>
+parser = <span class="f">StrOutputParser</span>()
+chain = prompt | llm | parser
+
+response = chain.<span class="f">invoke</span>({
+    <span class="s">"field"</span>: <span class="s">"ยาความเสี่ยงสูง (high-alert drugs)"</span>,
+    <span class="s">"topic"</span>: <span class="s">"Potassium chloride ชนิดฉีดเข้มข้น"</span>,
+    <span class="s">"word"</span>: <span class="v">1</span>,
+})
+<span class="f">print</span>(response)
+<span class="f">print</span>(<span class="f">type</span>(response))</pre></div>
+ <ul class="tick">
+  <li><code class="i">type(...)</code> คือฟังก์ชันของ Python ที่บอกว่าข้อมูลในตัวแปรเป็น "ชนิด" อะไร</li>
+  <li>ส่วนที่ 1 และ 2 รวมกันคือไฟล์เดียว กดรันครั้งเดียว</li>
+ </ul>
+</div>
+</section>
+
+<section class="slide" data-group="2 · StrOutputParser" data-title="ผลก่อนและหลังใส่ parser">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 4 · เทียบผลใน Terminal</p>
+ <h2 class="st">ใส่ parser แล้ว เหลือแต่ข้อความ และชนิดข้อมูลเปลี่ยนจาก AIMessage เป็น str</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">ก่อน: chain = prompt | llm</b></p>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">content='Potassium chloride ชนิดเข้มข้น
+ต้องเจือจางก่อนให้ทางหลอดเลือดดำ...'
+additional_kwargs={'refusal': None}
+response_metadata={'token_usage': {...},
+ 'model_name': 'gpt-4o-mini-...', ...}
+id='run-7c1e...-0' usage_metadata={...}</span>
+<span class="hi">&lt;class 'langchain_core.messages.ai.AIMessage'&gt;</span></pre></div>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">หลัง: chain = prompt | llm | parser</b></p>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">Potassium chloride ชนิดเข้มข้นเป็นยาความเสี่ยงสูง
+ต้องเจือจางในสารน้ำก่อนให้ทางหลอดเลือดดำทุกครั้ง
+และห้ามฉีดเข้าหลอดเลือดดำโดยตรง (IV push)</span>
+<span class="hi">&lt;class 'str'&gt;</span></pre></div>
+  </div>
+ </div>
+ <div class="callout"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg> อ่านคำตอบด้วยตาเภสัชกร</b>parser เปลี่ยนแค่ "รูป" ของคำตอบ ไม่ได้ตรวจว่าเนื้อหาถูกต้อง ข้อความเรื่องยา high-alert ต้องเทียบกับคู่มือของโรงพยาบาลก่อนเผยแพร่ทุกครั้ง</div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · StrOutputParser" data-title="เขียนสั้นลง: ไม่ต้องเก็บใส่ตัวแปร">
+<div class="wrap">
+ <p class="eyebrow">อีกวิธีที่ได้ผลเหมือนกัน</p>
+ <h2 class="st">StrOutputParser ไม่มีตัวเลือกให้ตั้งค่า จะสร้างไว้ในตัวแปรหรือเขียนต่อท้าย chain เลยก็ได้</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div>
+   <div class="code"><div class="bar"><span>แบบที่ 1 · เก็บในตัวแปร</span><button class="cp">คัดลอก</button></div><pre>parser = <span class="f">StrOutputParser</span>()
+chain = prompt | llm | parser</pre></div>
+   <p class="small">เหมาะเมื่อจะใช้ parser ตัวเดิมซ้ำหลาย chain หรือจะเรียกเมธอดของ parser ภายหลัง (เราจะได้ใช้ในช่วงที่ 3)</p>
+  </div>
+  <div>
+   <div class="code"><div class="bar"><span>แบบที่ 2 · เขียนในบรรทัดเดียว</span><button class="cp">คัดลอก</button></div><pre>chain = prompt | llm | <span class="f">StrOutputParser</span>()</pre></div>
+   <p class="small">สั้นกว่า อ่านง่าย ผลลัพธ์เหมือนแบบที่ 1 ทุกประการ</p>
+  </div>
+ </div>
+ <div class="g3" style="margin-top:12px">
+  <div class="card"><div class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg></div><h4>เอกสารแนะนำผู้ป่วย</h4><p>ได้ข้อความล้วน นำไปวางในแม่แบบเอกสารได้ทันที</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></div><h4>บันทึกเป็นไฟล์</h4><p>เขียนลงไฟล์ .txt สรุป in-service ได้โดยไม่ติดข้อมูล token</p></div>
+  <div class="card"><div class="ic y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="8" width="9" height="8" rx="4"/><rect x="13" y="8" width="9" height="8" rx="4"/><path d="M9 12h6"/></svg></div><h4>ส่งต่อ chain ถัดไป</h4><p>ข้อความล้วนนำไปเป็น input ของ prompt ถัดไปได้</p></div>
+ </div>
+</div>
+</section>
+
+<!-- ===== Part 3 ===== -->
+<section class="slide divider" data-group="3 · CommaSeparatedList" data-key="p3" data-title="ช่วงที่ 3 CommaSeparatedListOutputParser">
+<div class="wrap">
+ <div>
+  <div class="num">3</div>
+  <h2>CommaSeparatedListOutputParser</h2>
+  <p class="one">เปลี่ยนคำตอบก้อนเดียว ให้กลายเป็นรายการที่หยิบใช้ทีละข้อได้</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">list</span><span class="chip">index 0, 1, 2</span><span class="chip">คู่ยา LASA</span><span class="chip">format instructions (เสริม)</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="3 · CommaSeparatedList" data-title="โจทย์: ขอรายชื่อคู่ยา LASA">
+<div class="wrap">
+ <p class="eyebrow">โจทย์ใหม่</p>
+ <h2 class="st">ขอคู่ยา LASA 5 คู่ ถ้าใช้ StrOutputParser จะได้ข้อความก้อนเดียว หยิบทีละคู่ไม่ได้</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>ปรับ prompt · เปลี่ยนตัวแปร word เป็น amount</span><button class="cp">คัดลอก</button></div><pre>prompt = ChatPromptTemplate.<span class="f">from_messages</span>([
+    (<span class="s">"system"</span>, <span class="s">"คุณเป็นเภสัชกรผู้เชี่ยวชาญด้าน{field}"</span>),
+    (<span class="s">"human"</span>, <span class="s">"แนะนำ{topic} จำนวน {amount} รายการ"</span>),
+])
+chain = prompt | llm | <span class="f">StrOutputParser</span>()
+response = chain.<span class="f">invoke</span>({
+    <span class="s">"field"</span>: <span class="s">"ความปลอดภัยด้านยา"</span>,
+    <span class="s">"topic"</span>: <span class="s">"คู่ยาชื่อพ้องมองคล้าย (LASA) ที่พบบ่อยในห้องยาผู้ป่วยนอก"</span>,
+    <span class="s">"amount"</span>: <span class="v">5</span>,
+})</pre></div>
+  </div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="o">แน่นอนครับ นี่คือคู่ยา LASA 5 คู่ที่พบบ่อย:
+
+1. Hydralazine – Hydroxyzine: ชื่อขึ้นต้น
+   คล้ายกัน แต่ใช้คนละข้อบ่งใช้
+2. Clonazepam – Clonidine: ...
+3. Metformin – Metronidazole: ...
+4. Dopamine – Dobutamine: ...
+5. Glipizide – Glyburide: ...</span>
+<span class="hi">&lt;class 'str'&gt;</span></pre></div>
+ </div>
+ <div class="callout info"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg> ปัญหาคืออะไร</b>ถ้าเราอยากหยิบเฉพาะคู่ที่ 2 ไปทำป้ายเตือนติดชั้นยา เราต้องมานั่งตัดข้อความเอง เพราะทั้งหมดเป็น string ก้อนเดียว</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · CommaSeparatedList" data-title="สลับมาใช้ list parser">
+<div class="wrap">
+ <p class="eyebrow">เปลี่ยน parser</p>
+ <h2 class="st">import CommaSeparatedListOutputParser แล้วใส่แทนตัวเดิม คำตอบจะกลายเป็น list</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>main.py · ส่วนที่เปลี่ยน</span><button class="cp">คัดลอก</button></div><pre><span class="c"># import อื่นและ llm เหมือนส่วนที่ 1 เปลี่ยนเฉพาะบรรทัด import ของ parser</span>
+<span class="k">from</span> langchain_core.output_parsers <span class="k">import</span> CommaSeparatedListOutputParser
+
+prompt = ChatPromptTemplate.<span class="f">from_messages</span>([
+    (<span class="s">"system"</span>, <span class="s">"คุณเป็นเภสัชกรผู้เชี่ยวชาญด้าน{field}"</span>),
+    (<span class="s">"human"</span>, <span class="s">"แนะนำ{topic} จำนวน {amount} รายการ"</span>),
+])
+parser = <span class="f">CommaSeparatedListOutputParser</span>()
+chain = prompt | llm | parser
+
+response = chain.<span class="f">invoke</span>({
+    <span class="s">"field"</span>: <span class="s">"ความปลอดภัยด้านยา"</span>,
+    <span class="s">"topic"</span>: <span class="s">"คู่ยาชื่อพ้องมองคล้าย (LASA) ที่พบบ่อยในห้องยาผู้ป่วยนอก"</span>,
+    <span class="s">"amount"</span>: <span class="v">5</span>,
+})
+<span class="f">print</span>(<span class="f">type</span>(response))
+<span class="f">print</span>(response)</pre></div>
+ <p class="small">ชื่อ class ยาวมาก พิมพ์ผิดง่าย แนะนำให้คัดลอกจากกล่องนี้ หรือพิมพ์ไม่กี่ตัวแล้วให้ VS Code เติมคำให้</p>
+</div>
+</section>
+
+<section class="slide" data-group="3 · CommaSeparatedList" data-title="ผลลัพธ์: ได้ list แต่ยังไม่เรียบร้อย">
+<div class="wrap">
+ <p class="eyebrow">รันดูผล</p>
+ <h2 class="st">ได้ class list จริง แต่ถูกตัดตามจุลภาคทุกตัว ข้อแรกจึงกลายเป็นประโยคเกริ่นนำ</h2>
+ <div class="rule"></div>
+ <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="hi">&lt;class 'list'&gt;</span>
+<span class="o">[</span><span class="hi">'แน่นอนครับ นี่คือคู่ยา LASA 5 คู่ที่พบบ่อยในห้องยาผู้ป่วยนอก:\n\n1. Hydralazine – Hydroxyzine: ชื่อขึ้นต้นคล้ายกัน'</span><span class="o">,
+ 'แต่ใช้คนละข้อบ่งใช้\n2. Clonazepam – Clonidine: สะกดคล้ายกัน',
+ 'ทั้งคู่ใช้ขนาดยาต่ำ\n3. Metformin – Metronidazole: ...',
+ 'อาจหยิบสลับกันบนชั้นยา\n4. Dopamine – Dobutamine: ...',
+ '...\n5. Glipizide – Glyburide: ...']</span></pre></div>
+ <div class="g2" style="margin-top:12px">
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg></div><h4>parser ทำงานอย่างไร</h4><p>มันแค่ "ตัดทุกจุลภาค" <span class="en">(,)</span> ไม่ได้เข้าใจว่าข้อไหนคือคู่ยา ถ้าโมเดลตอบเป็นย่อหน้ายาวที่มีจุลภาคปน รายการก็จะเพี้ยน</p></div>
+  <div class="card"><div class="ic y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div><h4>วงเล็บเหลี่ยม [ ]</h4><p>list ของ Python ขึ้นต้นด้วย <code class="i">[</code> จบด้วย <code class="i">]</code> สมาชิกแต่ละตัวอยู่ในเครื่องหมายคำพูด คั่นด้วยจุลภาค</p></div>
+ </div>
+ <p class="small" style="margin-top:8px">ผลลัพธ์เป็นตัวอย่าง ข้อความจริงเปลี่ยนไปทุกครั้งที่รัน</p>
+</div>
+</section>
+
+<section class="slide" data-group="3 · CommaSeparatedList" data-title="list และเลข index">
+<div class="wrap">
+ <p class="eyebrow">พื้นฐาน Python ที่ต้องรู้</p>
+ <h2 class="st">สมาชิกใน list หยิบได้ด้วยเลขลำดับ (index) ซึ่งเริ่มนับจาก 0 ไม่ใช่ 1</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 250" role="img" aria-label="ตู้ลิ้นชักยา 5 ช่อง หมายเลข 0 ถึง 4 แทนสมาชิกของ list">
+  <text x="500" y="30" text-anchor="middle" font-size="18" font-weight="700" style="fill:#1D2D5F">response = ตู้ลิ้นชักยา 5 ช่อง (list)</text>
+  <rect x="30" y="50" width="176" height="120" rx="12" fill="#FFF6CC" stroke="#F4CD00" stroke-width="2"/>
+  <text x="118" y="100" text-anchor="middle" font-size="15" style="fill:#8B0000">ประโยคเกริ่น +</text>
+  <text x="118" y="124" text-anchor="middle" font-size="15" style="fill:#8B0000">Hydralazine...</text>
+  <rect x="222" y="50" width="176" height="120" rx="12" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="310" y="112" text-anchor="middle" font-size="15" style="fill:#006838">...Clonazepam...</text>
+  <rect x="414" y="50" width="176" height="120" rx="12" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="502" y="112" text-anchor="middle" font-size="15" style="fill:#006838">...Metformin...</text>
+  <rect x="606" y="50" width="176" height="120" rx="12" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="694" y="112" text-anchor="middle" font-size="15" style="fill:#1D2D5F">...Dopamine...</text>
+  <rect x="798" y="50" width="176" height="120" rx="12" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="886" y="112" text-anchor="middle" font-size="15" style="fill:#1D2D5F">...Glipizide...</text>
+  <text x="118" y="206" text-anchor="middle" font-size="20" font-weight="800" style="fill:#C8102E">response[0]</text>
+  <text x="310" y="206" text-anchor="middle" font-size="20" font-weight="800" style="fill:#006838">response[1]</text>
+  <text x="502" y="206" text-anchor="middle" font-size="20" font-weight="800" style="fill:#006838">response[2]</text>
+  <text x="694" y="206" text-anchor="middle" font-size="20" font-weight="800" style="fill:#1D2D5F">response[3]</text>
+  <text x="886" y="206" text-anchor="middle" font-size="20" font-weight="800" style="fill:#1D2D5F">response[4]</text>
+  <text x="500" y="240" text-anchor="middle" font-size="15" style="fill:#5A5A5A">ช่องแรกคือเลข 0 · ช่องสุดท้ายคือ จำนวนสมาชิก − 1</text>
+ </svg>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>นึกถึงตู้ลิ้นชักยาที่เบอร์ช่องเริ่มที่ 0 ครับ อยากได้ช่องที่สองก็เปิด <code class="i">response[1]</code> ถ้าเปิดช่องที่ไม่มีอยู่จริง เช่น <code class="i">response[9]</code> Python จะแจ้ง IndexError</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · CommaSeparatedList" data-title="หยิบทีละรายการด้วย index">
+<div class="wrap">
+ <p class="eyebrow">ใช้งาน list</p>
+ <h2 class="st">print ทีละ index เพื่อดูว่าแต่ละช่องเก็บอะไร แล้วเลือกเฉพาะช่องที่ต้องการ</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>ต่อท้าย main.py</span><button class="cp">คัดลอก</button></div><pre><span class="c"># สำรวจทีละช่อง</span>
+<span class="f">print</span>(response[<span class="v">0</span>])
+<span class="f">print</span>(response[<span class="v">1</span>])
+<span class="f">print</span>(response[<span class="v">2</span>])
+
+<span class="c"># ไม่เอาช่อง 0 (ประโยคเกริ่น) ใช้แค่ช่อง 1 กับ 2</span>
+<span class="f">print</span>(response[<span class="v">1</span>])
+<span class="f">print</span>(response[<span class="v">2</span>])</pre></div>
+   <ol class="steps">
+    <li>พิมพ์ <code class="i">print(response)</code> ดูโครงสร้างทั้งหมดก่อน</li>
+    <li>ไล่ดูว่า index 0, 1, 2 … เก็บข้อความอะไร</li>
+    <li>ลบบรรทัดของช่องที่ไม่ต้องการออก แล้วรันใหม่</li>
+   </ol>
+  </div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">แต่ใช้คนละข้อบ่งใช้
+2. Clonazepam – Clonidine: สะกดคล้ายกัน
+ทั้งคู่ใช้ขนาดยาต่ำ
+3. Metformin – Metronidazole: ...</span>
+<span class="hi">◀ ได้ทีละช่องแล้ว แต่เนื้อหาในช่อง
+  ยังปนกันระหว่างคู่ยา</span></pre></div>
+ </div>
+ <div class="callout"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg> ต้องดูโครงสร้างจริงก่อนเสมอ</b>คำตอบของโมเดลเปลี่ยนทุกครั้งที่รัน วันนี้ index 1 อาจเป็นคู่ยาหนึ่ง พรุ่งนี้อาจเป็นอีกคู่ อย่าเขียนโปรแกรมโดยเดาตำแหน่งไว้ล่วงหน้า</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · CommaSeparatedList" data-title="บอกโมเดลให้ตอบแบบคั่นจุลภาค">
+<div class="wrap">
+ <p class="eyebrow">ทำให้ list สะอาด</p>
+ <h2 class="st">list จะเรียบร้อยเมื่อ prompt สั่งรูปแบบคำตอบให้ตรงกับที่ parser ต้องการ</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context บริบท</span><span><i style="background:#ffd479"></i>Task งานที่สั่ง</span><span><i style="background:#b6f09c"></i>Format รูปแบบคำตอบ</span></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">แบบอ่อน</b></p>
+   <div class="prompt"><div class="bar"><span>prompt แบบอ่อน</span><button class="cp">คัดลอก</button></div><pre>แนะนำคู่ยา LASA 5 รายการ</pre></div>
+   <p class="small">โมเดลตอบเป็นย่อหน้ามีคำเกริ่นและคำอธิบาย parser ตัดตามจุลภาคแล้วได้รายการปนกัน</p>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แบบมีโครง</b></p>
+   <div class="prompt"><div class="bar"><span>prompt สำหรับ list parser</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">คุณเป็นเภสัชกรผู้เชี่ยวชาญด้านความปลอดภัยด้านยา กำลังจัดทำป้ายเตือนคู่ยาชื่อพ้องมองคล้ายในห้องยาผู้ป่วยนอก</span>
+<span class="tsk">แนะนำคู่ยา LASA ที่พบบ่อย จำนวน 5 คู่</span>
+<span class="fmt">ตอบเฉพาะชื่อคู่ยาในรูป ยาA/ยาB คั่นแต่ละคู่ด้วยจุลภาค ไม่ต้องมีคำเกริ่น ลำดับเลข หรือคำอธิบาย</span></pre></div>
+  </div>
+ </div>
+ <div class="callout tip"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg> หลักจำ</b>parser เป็นแค่ "กรรไกร" ส่วน prompt คือ "เส้นประบอกจุดตัด" ถ้าไม่บอกโมเดลว่าต้องตอบรูปแบบไหน กรรไกรก็ตัดผิดที่</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · CommaSeparatedList" data-title="เสริม: get_format_instructions()">
+<div class="wrap">
+ <p class="eyebrow">เสริม · นอกเหนือจากขั้นตอนหลักของบทนี้</p>
+ <h2 class="st">parser มีคำสั่งรูปแบบสำเร็จรูป ใส่ลง prompt ได้ด้วย get_format_instructions()</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>main.py · ให้ parser เขียนคำสั่งรูปแบบให้</span><button class="cp">คัดลอก</button></div><pre>parser = <span class="f">CommaSeparatedListOutputParser</span>()
+
+prompt = ChatPromptTemplate.<span class="f">from_messages</span>([
+    (<span class="s">"system"</span>, <span class="s">"คุณเป็นเภสัชกรผู้เชี่ยวชาญด้าน{field}"</span>),
+    (<span class="s">"human"</span>, <span class="s">"แนะนำ{topic} จำนวน {amount} รายการ "</span>
+              <span class="s">"ตอบเฉพาะชื่อคู่ยาในรูป ยาA/ยาB\n{format_instructions}"</span>),
+])
+chain = prompt | llm | parser
+
+response = chain.<span class="f">invoke</span>({
+    <span class="s">"field"</span>: <span class="s">"ความปลอดภัยด้านยา"</span>,
+    <span class="s">"topic"</span>: <span class="s">"คู่ยาชื่อพ้องมองคล้าย (LASA)"</span>,
+    <span class="s">"amount"</span>: <span class="v">5</span>,
+    <span class="s">"format_instructions"</span>: parser.<span class="f">get_format_instructions</span>(),
+})
+<span class="k">for</span> i, pair <span class="k">in</span> <span class="f">enumerate</span>(response):
+    <span class="f">print</span>(i, pair)</pre></div>
+  <div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">0 Hydralazine/Hydroxyzine
+1 Clonazepam/Clonidine
+2 Metformin/Metronidazole
+3 Dopamine/Dobutamine
+4 Glipizide/Glyburide</span>
+<span class="hi">◀ 5 ช่อง 5 คู่ ตรงตัว</span></pre></div>
+   <p class="small">ข้อความที่ <code class="i">get_format_instructions()</code> คืนมาเป็นภาษาอังกฤษ ทำนองว่า "ให้ตอบเป็นค่าคั่นด้วยจุลภาค เช่น foo, bar, baz"</p>
+   <p class="small"><code class="i">for … in enumerate(…)</code> คือวนพิมพ์ทุกช่องพร้อมเลข index</p>
+  <div class="hw"><b class="t">ลองทำ:</b> เปลี่ยน topic เป็น "ยาความเสี่ยงสูงที่ต้อง double check ก่อนบริหารยา" จำนวน 6 รายการ แล้วดูว่าได้ list กี่ช่อง ตรงกับที่ขอหรือไม่</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<!-- ===== Part 4 ===== -->
+<section class="slide divider" data-group="4 · ต่อยอดและความปลอดภัย" data-key="p4" data-title="ช่วงที่ 4 ต่อยอดและความปลอดภัย">
+<div class="wrap">
+ <div>
+  <div class="num">4</div>
+  <h2>ต่อยอดและความปลอดภัย</h2>
+  <p class="one">เสริมจากบทเรียนหลัก: ถอดคำสั่งใช้ยาเป็นข้อมูลโครงสร้าง แล้วดูว่าทำไมคนยังต้องตรวจ</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">JsonOutputParser (เสริม)</span><span class="chip">drug · dose · frequency · route</span><span class="chip">เภสัชกรตรวจทุกครั้ง</span><span class="chip">แก้ปัญหา</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="4 · ต่อยอดและความปลอดภัย" data-title="เสริม: prompt ถอดคำสั่งใช้ยา">
+<div class="wrap">
+ <p class="eyebrow">เสริม · ข้อมูลโครงสร้างแบบ JSON</p>
+ <h2 class="st">อยากได้ชื่อยา ขนาด ความถี่ และวิธีให้ยาแยกช่อง ต้องสั่งรูปแบบ JSON ให้ชัด</h2>
+ <div class="rule"></div>
+ <p class="lead"><b>JSON</b> <span class="en">(JavaScript Object Notation)</span> คือรูปแบบข้อมูลแบบ "ชื่อช่อง: ค่า" เหมือนแบบฟอร์มที่มีหัวช่องตายตัว โปรแกรมอื่นอ่านต่อได้ง่าย</p>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context</span><span><i style="background:#ffd479"></i>Task</span><span><i style="background:#b6f09c"></i>Format</span></div>
+ <div class="prompt"><div class="bar"><span>prompt ถอดคำสั่งใช้ยาแบบข้อความอิสระ</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">คุณเป็นเภสัชกรโรงพยาบาล มีหน้าที่ถอดคำสั่งใช้ยาที่เขียนแบบข้อความอิสระ เพื่อบันทึกลงระบบ</span>
+<span class="tsk">ถอดคำสั่งใช้ยานี้: Amoxicillin 500 mg 1 cap po tid pc x 7 วัน</span>
+<span class="fmt">ตอบเป็น JSON เท่านั้น มีคีย์ drug, dose, frequency, route ถ้าข้อมูลใดไม่มีในคำสั่ง ให้ใส่ null ห้ามเดาเพิ่มเอง</span></pre></div>
+ <div class="g4" style="margin-top:12px">
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-35 12 12)"/><path d="M9.5 8.5l5 7"/></svg></div><h4>drug</h4><p>ชื่อยา</p></div>
+  <div class="card"><div class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4 19a2 2 0 0 0 1.7 3h12.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7 15h10"/></svg></div><h4>dose</h4><p>ขนาดต่อครั้ง</p></div>
+  <div class="card"><div class="ic y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h4>frequency</h4><p>ความถี่และเวลา</p></div>
+  <div class="card"><div class="ic r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></div><h4>route</h4><p>วิธีให้ยา</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ต่อยอดและความปลอดภัย" data-title="เสริม: JsonOutputParser">
+<div class="wrap">
+ <p class="eyebrow">เสริม · โครงเดียวกับที่เรียนมา เปลี่ยนแค่ parser</p>
+ <h2 class="st">JsonOutputParser แปลงคำตอบเป็น dictionary หยิบค่าด้วยชื่อช่องแทนเลข index</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>order_parser.py · ข้อมูลสมมติ</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain_core.output_parsers <span class="k">import</span> JsonOutputParser
+<span class="c"># import อื่นและ llm เหมือนตัวอย่างก่อนหน้า</span>
+
+prompt = ChatPromptTemplate.<span class="f">from_messages</span>([
+    (<span class="s">"system"</span>, <span class="s">"คุณเป็นเภสัชกรโรงพยาบาล มีหน้าที่ถอดคำสั่งใช้ยา"</span>
+               <span class="s">"ที่เขียนแบบข้อความอิสระ เพื่อบันทึกลงระบบ"</span>),
+    (<span class="s">"human"</span>, <span class="s">"ถอดคำสั่งใช้ยานี้: {order}\n"</span>
+              <span class="s">"ตอบเป็น JSON เท่านั้น มีคีย์ drug, dose, frequency, route "</span>
+              <span class="s">"ถ้าข้อมูลใดไม่มีในคำสั่ง ให้ใส่ null ห้ามเดาเพิ่มเอง"</span>),
+])
+chain = prompt | llm | <span class="f">JsonOutputParser</span>()
+result = chain.<span class="f">invoke</span>({<span class="s">"order"</span>: <span class="s">"Amoxicillin 500 mg 1 cap po tid pc x 7 วัน"</span>})
+<span class="f">print</span>(<span class="f">type</span>(result))
+<span class="f">print</span>(result)
+<span class="f">print</span>(result[<span class="s">"dose"</span>])</pre></div>
+  <div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python order_parser.py
+<span class="hi">&lt;class 'dict'&gt;</span>
+<span class="o">{'drug': 'Amoxicillin',
+ 'dose': '500 mg (1 capsule)',
+ 'frequency': 'วันละ 3 ครั้ง หลังอาหาร',
+ 'route': 'รับประทาน'}</span>
+<span class="hi">500 mg (1 capsule)</span></pre></div>
+   <div class="callout" style="margin-top:10px"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> สังเกต</b>"x 7 วัน" หายไป เพราะเราไม่ได้สร้างช่อง duration ไว้ ข้อมูลที่ไม่มีช่องรองรับจะหลุดหายแบบเงียบ ๆ</div>
+  </div>
+ </div>
+ <p class="small">ใน prompt ห้ามพิมพ์วงเล็บปีกกา { } เป็นตัวอย่าง JSON ตรง ๆ เพราะ ChatPromptTemplate จะเข้าใจว่าเป็นตัวแปร</p>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ต่อยอดและความปลอดภัย" data-title="เปรียบเทียบ parser 3 ตัว">
+<div class="wrap">
+ <p class="eyebrow">เลือกให้ตรงงาน</p>
+ <h2 class="st">เลือก parser จากสิ่งที่ขั้นถัดไปต้องการ: ข้อความ รายการ หรือแบบฟอร์ม</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>Parser</th><th>คืนค่าเป็น</th><th>หยิบข้อมูลด้วย</th><th>ตัวอย่างงานเภสัช</th></tr></thead>
+  <tbody>
+   <tr><td><b>StrOutputParser</b></td><td><code class="i">str</code> ข้อความ</td><td>ใช้ทั้งก้อน</td><td>สรุป in-service, ข้อความ counselling, ร่างเอกสารแนะนำผู้ป่วย</td></tr>
+   <tr><td><b>CommaSeparatedListOutputParser</b></td><td><code class="i">list</code> รายการ</td><td>เลข index <code class="i">[0]</code> <code class="i">[1]</code></td><td>รายชื่อคู่ยา LASA, รายชื่อยา high-alert สำหรับทำป้าย</td></tr>
+   <tr><td><b>JsonOutputParser</b> <span class="en">(เสริม)</span></td><td><code class="i">dict</code> แบบฟอร์ม</td><td>ชื่อช่อง <code class="i">["dose"]</code></td><td>ถอดคำสั่งใช้ยา, ดึงข้อมูลยาจากใบเสนอราคาลงตาราง</td></tr>
+  </tbody>
+ </table>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>ถามตัวเองก่อนเสมอครับว่า "ผลลัพธ์นี้จะไปไหนต่อ" ถ้าคนอ่านใช้ StrOutputParser ก็พอ ถ้าโปรแกรมอ่านต่อ ค่อยเลือกแบบ list หรือ JSON</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ต่อยอดและความปลอดภัย" data-title="รูปถูก ไม่ได้แปลว่าเนื้อหาถูก">
+<div class="wrap">
+ <p class="eyebrow">ความปลอดภัย</p>
+ <h2 class="st">parser รับประกันแค่ "รูปแบบ" ข้อมูลโครงสร้างทุกชิ้นยังต้องผ่านตาเภสัชกรก่อนใช้จริง</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="good">
+   <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg> สิ่งที่ parser ช่วยได้</h4>
+   <ul class="tick g">
+    <li>คืนค่าเป็นชนิดเดียวกันทุกครั้ง (str / list / dict)</li>
+    <li>ตัดข้อมูลประกอบที่ไม่ต้องใช้ออก</li>
+    <li>ทำให้โปรแกรมขั้นถัดไปอ่านต่อได้ทันที</li>
+   </ul>
+  </div>
+  <div class="bad">
+   <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg> สิ่งที่ parser ไม่ได้ตรวจ</h4>
+   <ul class="tick">
+    <li>ขนาดยาถูกหน่วยหรือไม่ เช่น mg กับ mcg</li>
+    <li>ถอด "tid" "hs" "od" ถูกความหมายหรือไม่</li>
+    <li>มีข้อมูลหลุดหาย เช่น ระยะเวลา หรือข้อควรระวัง</li>
+    <li>คู่ยา LASA ที่ได้มีจริงและเหมาะกับบริบทหน่วยงานหรือไม่</li>
+   </ul>
+  </div>
+ </div>
+ <div class="g2" style="margin-top:12px">
+  <div class="callout" style="margin:0"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg> เภสัชกรตรวจทุกครั้ง</b>ใช้ผลจาก parser เป็น "ร่าง" เท่านั้น ห้ามส่งเข้าระบบสั่งจ่ายหรือพิมพ์ฉลากโดยไม่มีเภสัชกรตรวจเทียบต้นฉบับ</div>
+  <div class="callout" style="margin:0"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> ข้อมูลออกนอกโรงพยาบาล</b>ทุกครั้งที่ invoke คำสั่งใช้ยาถูกส่งไปยังเซิร์ฟเวอร์ของผู้ให้บริการ ใช้ข้อมูลสมมติ ห้ามใส่ชื่อ HN หรือข้อมูลผู้ป่วยจริง</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ต่อยอดและความปลอดภัย" data-title="ปัญหาที่พบบ่อยและวิธีแก้">
+<div class="wrap">
+ <p class="eyebrow">แก้ปัญหา</p>
+ <h2 class="st">error ที่เจอบ่อยเมื่อเริ่มใช้ Output Parser และวิธีแก้</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>อาการที่เห็น</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+  <tbody>
+   <tr><td><code class="i">AttributeError: 'str' object has no attribute 'content'</code></td><td>ใส่ parser แล้ว แต่ยังเขียน <code class="i">response.content</code> แบบเดิม</td><td>ใช้ <code class="i">print(response)</code> ได้เลย parser ดึง content ให้แล้ว</td></tr>
+   <tr><td><code class="i">ImportError: cannot import name 'StrOutputParser'</code></td><td>พิมพ์ชื่อ module หรือ class ผิด</td><td>ตรวจว่าเป็น <code class="i">langchain_core.output_parsers</code> และตัวพิมพ์ใหญ่เล็กตรงทุกตัว</td></tr>
+   <tr><td><code class="i">NameError: name 'parser' is not defined</code></td><td>สะกดตัวแปรไม่ตรงกัน เช่น parser กับ passer</td><td>ใช้ชื่อเดียวกันทั้งตอนสร้างและตอนต่อ chain</td></tr>
+   <tr><td><code class="i">IndexError: list index out of range</code></td><td>เรียก index เกินจำนวนช่องที่ได้จริง</td><td><code class="i">print(len(response))</code> ดูจำนวนช่องก่อน</td></tr>
+   <tr><td>list เพี้ยน ข้อแรกเป็นคำเกริ่น</td><td>prompt ไม่ได้สั่งรูปแบบ คั่นด้วยจุลภาค</td><td>เพิ่ม Format ใน prompt หรือใช้ <code class="i">get_format_instructions()</code></td></tr>
+   <tr><td><code class="i">OutputParserException</code> (เสริม JSON)</td><td>โมเดลตอบไม่เป็น JSON ที่ถูกต้อง</td><td>ย้ำ "ตอบเป็น JSON เท่านั้น" และรันใหม่</td></tr>
+  </tbody>
+ </table>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="สรุป EP08 และการบ้าน">
+<div class="wrap">
+ <p class="eyebrow">สรุปบทนี้</p>
+ <h2 class="st">เติม parser ต่อท้าย chain แล้วคำตอบของโมเดลจะอยู่ในรูปที่เราหยิบไปใช้ต่อได้ทันที</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>prompt</h4><p>สั่งงานและสั่งรูปแบบคำตอบ</p><kbd>ChatPromptTemplate</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>llm</h4><p>ตอบกลับเป็น AIMessage</p><kbd>ChatOpenAI</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>parser</h4><p>แปลงเป็น str หรือ list</p><kbd>StrOutputParser</kbd> <kbd>CommaSeparatedListOutputParser</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>เภสัชกรตรวจ</h4><p>ก่อนนำไปใช้จริงทุกครั้ง</p></div>
+ </div>
+ <div class="g2">
+  <div class="hw"><b class="t">การบ้าน EP08</b>
+   <ol class="steps">
+    <li>ใช้ StrOutputParser ให้โมเดลเขียนคำแนะนำการใช้ยาพ่นสูด 3 ประโยค แล้วพิมพ์ <code class="i">type(response)</code> ยืนยันว่าเป็น str</li>
+    <li>ใช้ CommaSeparatedListOutputParser ขอรายชื่อยาความเสี่ยงสูงในหอผู้ป่วย 5 รายการ แล้วพิมพ์เฉพาะ index 1 และ 2</li>
+    <li>ตรวจคำตอบทั้งสองข้อเทียบกับคู่มือของหน่วยงาน จดจุดที่โมเดลพลาด</li>
+   </ol>
+  </div>
+  <div class="callout info" style="margin:0"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg> บทถัดไป EP09</b>ให้โมเดลค้นข้อมูลล่าสุดจากเว็บด้วยเครื่องมือในตัว (built-in tools) เช่น ค้นประกาศเรียกคืนยาหรือ safety alert ล่าสุด</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ผู้จัดทำและคำถามชวนคิด">
+<div class="wrap">
+ <p class="eyebrow">ปิดท้าย</p>
+ <h2 class="st">คำถามชวนคิดก่อนเข้าบทถัดไป</h2>
+ <div class="rule"></div>
+ <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี ชวนคิด</b><span style="font-size:20px">ถ้าเราให้ AI ถอดคำสั่งใช้ยาเป็นตารางได้วันละหลายร้อยรายการ ขั้นตอนตรวจสอบของเภสัชกรควรออกแบบอย่างไร ให้เร็วขึ้นโดยไม่ลดความปลอดภัยของผู้ป่วย</span></div></div>
+ <div class="callout info"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> ข้อมูลที่อาจเปลี่ยน</b>ชื่อรุ่นโมเดล (gpt-4o-mini), ตำแหน่ง import ของ parser ใน langchain_core และรูปแบบ metadata ใน AIMessage อ้างอิง LangChain 0.3.x ณ ธันวาคม 2569</div>
+ <div class="credit"><img class="m" alt="อ.หมี"><div><h4>ผู้จัดทำ: ดร.ภก.วิรุณ เวชศิริ</h4><p>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์ · เอกสารประกอบการอบรม · ห้ามนำไปเผยแพร่โดยไม่ได้รับอนุญาต</p><p class="src">แนวคิดหลักสูตร LangChain เบื้องต้นด้วย Python ดัดแปลงจาก KongRuksiam Official (2025)</p></div></div>
+</div>
+</section>
+
+</main>
+<div class="pager">
+ <button class="pb" id="prev" aria-label="หน้าก่อนหน้า"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 5l-7 7 7 7"/></svg><span class="tx">ก่อนหน้า</span></button>
+ <div class="prog"><i id="bar"></i></div>
+ <div class="pn" id="pn">1/1</div>
+ <button class="pb" id="next" aria-label="หน้าถัดไป"><span class="tx">ถัดไป</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+<div class="foot" id="foot">คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์ | pharm.tu.ac.th | 1</div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="สารบัญ"><header>สารบัญ<button class="tb" id="tocClose">ปิด</button></header><nav id="toc"></nav></aside>
+<script>
+{
+const M="data:image/webp;base64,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";
+const KEY="tu-lc-ep08";
+document.querySelectorAll('img.m').forEach(i=>{i.src=M;if(!i.alt)i.alt='อ.หมี';});
+const stage=document.getElementById('stage');
+const S=[...stage.querySelectorAll('.slide')];
+const N=S.length;let cur=0;
+S.forEach((s,i)=>{s.id='s'+(i+1);if(!s.querySelector('.wrap')){const w=document.createElement('div');w.className='wrap';while(s.firstChild)w.appendChild(s.firstChild);s.appendChild(w);}});
+const keyIdx={};S.forEach((s,i)=>{if(s.dataset.key)keyIdx[s.dataset.key]=i;});
+/* toc */
+const toc=document.getElementById('toc');let html='',lastG=null;
+S.forEach((s,i)=>{const g=s.dataset.group||'';if(g!==lastG){html+='<h5>'+g+'</h5>';lastG=g;}
+ const t=s.dataset.title||(s.querySelector('h1,h2')||{}).textContent||('หน้า '+(i+1));
+ html+='<a href="#s'+(i+1)+'" data-i="'+i+'"><span>'+(i+1)+'</span>'+t.replace(/</g,'&lt;')+'</a>';});
+toc.innerHTML=html;
+const drawer=document.getElementById('drawer'),scrim=document.getElementById('scrim');
+function openToc(){drawer.hidden=false;scrim.hidden=false;const a=toc.querySelector('a.cur');if(a)a.scrollIntoView({block:'center'});document.getElementById('tocClose').focus();}
+function closeToc(){drawer.hidden=true;scrim.hidden=true;}
+document.getElementById('tocBtn').addEventListener('click',openToc);
+document.getElementById('tocClose').addEventListener('click',closeToc);
+scrim.addEventListener('click',closeToc);
+toc.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();go(+a.dataset.i);closeToc();});
+/* fit */
+const isWide=()=>stage.clientWidth>=900;
+function fit(){const s=S[cur];const w=s.querySelector('.wrap');if(!w)return;
+ document.body.classList.toggle('fit',isWide());w.style.zoom=1;
+ if(!isWide())return;
+ const cs=getComputedStyle(s);const aw=s.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+ const ah=s.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+ const h=w.offsetHeight||1;let z=Math.min(aw/1080,ah/h);z=Math.max(.8,Math.min(1.7,z));w.style.zoom=z;}
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(fit,120);});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+window.addEventListener('load',fit);
+/* nav */
+function go(i,noHash){i=Math.max(0,Math.min(N-1,i));S[cur].classList.remove('on');cur=i;const s=S[cur];s.classList.add('on');s.scrollTop=0;
+ document.getElementById('pn').textContent=(i+1)+'/'+N;document.getElementById('bar').style.width=((i+1)/N*100)+'%';
+ document.getElementById('foot').textContent='คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์ | pharm.tu.ac.th | '+(i+1);
+ document.getElementById('prev').disabled=i===0;document.getElementById('next').disabled=i===N-1;
+ toc.querySelectorAll('a').forEach(a=>a.classList.toggle('cur',+a.dataset.i===i));
+ if(!noHash){try{history.replaceState(null,'','#s'+(i+1));}catch(e){}}
+ try{localStorage.setItem(KEY,String(i));}catch(e){}
+ fit();}
+document.getElementById('prev').addEventListener('click',()=>go(cur-1));
+document.getElementById('next').addEventListener('click',()=>go(cur+1));
+document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();const k=a.dataset.go;if(k in keyIdx)go(keyIdx[k]);});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;
+ if(e.key==='Escape'&&!drawer.hidden){closeToc();return;}
+ if(!drawer.hidden)return;
+ if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1);}
+ else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1);}
+ else if(e.key==='Home'){e.preventDefault();go(0);}else if(e.key==='End'){e.preventDefault();go(N-1);}
+ else if((e.key==='f'||e.key==='F')&&!e.metaKey&&!e.ctrlKey&&!e.altKey){toggleFs();}});
+let tx=null,ty=null;stage.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+stage.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+ if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)go(cur+(dx<0?1:-1));tx=null;},{passive:true});
+window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#s(\d+)$/);if(m)go(+m[1]-1,true);});
+/* copy */
+document.addEventListener('click',e=>{const b=e.target.closest('.cp');if(!b)return;const pre=b.closest('.code,.prompt,.win').querySelector('pre,.ed');
+ let t=pre.innerText;if(pre.classList.contains('ed')){const c=pre.cloneNode(true);c.querySelectorAll('.ln').forEach(x=>x.remove());t=c.textContent;}const done=()=>{b.textContent='คัดลอกแล้ว';b.classList.add('ok');setTimeout(()=>{b.textContent='คัดลอก';b.classList.remove('ok');},1600);};
+ const sel=()=>{const r=document.createRange();r.selectNodeContents(pre);const g=getSelection();g.removeAllRanges();g.addRange(r);b.textContent='กด Ctrl/⌘+C';};
+ try{navigator.clipboard.writeText(t).then(done,sel);}catch(err){sel();}});
+/* fullscreen */
+const fsBtn=document.getElementById('fsBtn');
+const fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
+if(document.fullscreenEnabled||document.webkitFullscreenEnabled)fsBtn.hidden=false;
+function toggleFs(){if(fsBtn.hidden)return;const d=document.documentElement;
+ try{if(!fsOn()){const p=d.requestFullscreen?d.requestFullscreen():(d.webkitRequestFullscreen&&d.webkitRequestFullscreen());if(p&&p.catch)p.catch(()=>{});}
+ else{const p=document.exitFullscreen?document.exitFullscreen():(document.webkitExitFullscreen&&document.webkitExitFullscreen());if(p&&p.catch)p.catch(()=>{});}}catch(err){}}
+fsBtn.addEventListener('click',toggleFs);
+function fsSync(){const on=!!fsOn();document.getElementById('fsTx').textContent=on?'ออกจากเต็มจอ':'เต็มจอ';
+ document.getElementById('fsIc').innerHTML=on?'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>':'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>';setTimeout(fit,80);}
+document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
+/* start */
+let start=0;const m=location.hash.match(/^#s(\d+)$/);
+if(m)start=+m[1]-1;else{try{const v=localStorage.getItem(KEY);if(v!==null)start=+v||0;}catch(e){}}
+S.forEach(s=>s.classList.remove('on'));S[0].classList.add('on');go(start,!m);
+}
+</script>
+</body>
+</html>

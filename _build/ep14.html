@@ -1,0 +1,885 @@
+<!--META {"title":"EP14 Retrievers & Chains","deck":"LangChain สำหรับเภสัชกร · EP14 Retrievers & Chains","sub":"บรรยายโดย อ.หมี · ดร.ภก.วิรุณ เวชศิริ","out":"EP14-Retrievers-Chains.html"} -->
+
+<section class="slide hero" data-group="เริ่มต้น" data-title="หน้าเปิด">
+<div class="wrap">
+ <div>
+  <span class="tag">หลักสูตร LangChain สำหรับเภสัชกร · EP14 / 14</span>
+  <h1>Retrievers &amp; Chains<br>ประกอบร่างบอตตอบคำถามจากคู่มือยาของเรา</h1>
+  <p class="sub">ดึงข้อมูลที่เกี่ยวข้อง ใส่ลง prompt ให้โมเดลตอบ ครบวงจร RAG ในบทสุดท้าย</p>
+  <div class="goldline"></div>
+  <p class="who">บรรยายโดย <b>อ.หมี</b> · ดร.ภก.วิรุณ เวชศิริ<br>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์</p>
+  <p class="hint">เลื่อนหน้าด้วย <kbd>←</kbd> <kbd>→</kbd> หรือปุ่มด้านล่าง · กด <kbd>F</kbd> เพื่อเต็มจอ</p>
+ </div>
+ <img class="m" alt="อ.หมี ผู้บรรยาย">
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้เราจะเรียนอะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม EP14</p>
+ <h2 class="st">บทสุดท้ายมี 5 ช่วง จากตัวดึงข้อมูล จนได้บอตที่ใช้งานจริง และปิดหลักสูตร</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="map">
+   <a data-go="p1" href="#"><span class="n">1</span><div><h4>Retriever ตัวดึงข้อมูล</h4><p>ทบทวน EP11–13 · as_retriever · ลองดึงข้อมูลดู</p></div></a>
+   <a data-go="p2" href="#"><span class="n">2</span><div><h4>ออกแบบ prompt และโมเดล</h4><p>ChatPromptTemplate ที่มี {context} และ {question}</p></div></a>
+   <a data-go="p3" href="#"><span class="n">3</span><div><h4>ต่อเป็น RAG Chain</h4><p>RunnablePassthrough · เครื่องหมาย | · StrOutputParser</p></div></a>
+   <a data-go="p4" href="#"><span class="n">4</span><div><h4>บอตคู่มือยา High-Alert</h4><p>โค้ดเต็ม · ผลลัพธ์จริง · ทดสอบคำถามนอกคู่มือ</p></div></a>
+   <a data-go="p5" href="#"><span class="n">5</span><div><h4>ปิดหลักสูตร</h4><p>ทบทวน EP01–14 · ก้าวต่อไป · เช็กลิสต์ก่อนใช้ในโรงพยาบาล</p></div></a>
+  </div>
+  <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บทนี้คือ "การประกอบร่าง" ครับ ชิ้นส่วนที่เราสร้างมาตลอด 13 บท จะมาต่อกันเป็นแอปเดียว ที่ตอบคำถามพยาบาลจากคู่มือยาของโรงพยาบาลเราเอง</div></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="แผนที่หลักสูตร 14 ตอน">
+<div class="wrap">
+ <p class="eyebrow">แผนที่หลักสูตร</p>
+ <h2 class="st">เรามาถึงตอนสุดท้ายของระยะที่ 3 แล้ว ตอนที่ทุกชิ้นส่วนมาต่อกัน</h2>
+ <div class="rule"></div>
+ {{ROADMAP:14}}
+ <div class="callout info"><b class="t">{{i:link}} ต่อจาก EP13</b>EP13 เราแปลงชิ้นข้อความเป็นเวกเตอร์ เก็บใน FAISS และสร้างตัวแปร <code class="i">retriever</code> ไว้แล้ว บทนี้นำ retriever นั้นมาต่อกับ prompt โมเดล และ output parser เป็น RAG Chain</div>
+</div>
+</section>
+
+<!-- ===== Part 1 ===== -->
+<section class="slide divider" data-group="1 · Retriever" data-key="p1" data-title="ช่วงที่ 1 Retriever ตัวดึงข้อมูล">
+<div class="wrap">
+ <div>
+  <div class="num">1</div>
+  <h2>Retriever ตัวดึงข้อมูล</h2>
+  <p class="one">ทบทวนเส้นทาง "โหลด แบ่ง แปลง เก็บ ดึง" แล้วดูว่า retriever หยิบข้อมูลอะไรออกมาจากคลัง</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">โหลด → แบ่ง → แปลง → เก็บ → ดึง</span><span class="chip">as_retriever()</span><span class="chip">retriever.invoke()</span><span class="chip">search_kwargs</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="1 · Retriever" data-title="ทบทวน 5 ขั้นจาก EP11–13">
+<div class="wrap">
+ <p class="eyebrow">ทบทวนก่อนต่อยอด</p>
+ <h2 class="st">ก่อนถึงบทนี้ เราเตรียมคลังความรู้ไว้แล้ว 4 ขั้น เหลือขั้น "ดึง" ที่จะใช้งานจริง</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>โหลดเอกสาร</h4><p>อ่านคู่มือยาเข้ามาในโปรแกรม (EP11)</p><kbd>TextLoader</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>แบ่งเป็นชิ้น</h4><p>ตัดเป็น chunk ย่อย ๆ (EP12)</p><kbd>RecursiveCharacterTextSplitter</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">3</span><h4>แปลงเป็นเวกเตอร์</h4><p>ข้อความ → ชุดตัวเลข (EP13)</p><kbd>OpenAIEmbeddings</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">4</span><h4>เก็บลงคลัง</h4><p>vector store (EP13)</p><kbd>FAISS.from_documents</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">5</span><h4>ดึงข้อมูล</h4><p>หาชิ้นที่ใกล้คำถามที่สุด</p><kbd>as_retriever()</kbd></div>
+ </div>
+ <div class="g2">
+  <div class="card"><div class="ic y">{{i:book}}</div><h4>จำง่าย ๆ 5 คำ</h4><p><b>โหลด · แบ่ง · แปลง · เก็บ · ดึง</b> ทุกแอป RAG เดินตามลำดับนี้ ไม่ว่าเอกสารจะเป็นคู่มือยา SOP หรือบัญชียา</p></div>
+  <div class="card"><div class="ic g">{{i:chain}}</div><h4>สิ่งที่เพิ่มในบทนี้</h4><p>นำผลจากขั้นที่ 5 ไปเติมใน prompt ส่งให้โมเดลตอบ แล้วจัดคำตอบเป็นข้อความ ทั้งหมดร้อยกันใน <b>chain</b> เดียว</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Retriever" data-title="Retriever คืออะไร">
+<div class="wrap">
+ <p class="eyebrow">ตัวดึงข้อมูล</p>
+ <h2 class="st">Retriever คือ "ผู้ช่วยค้นคู่มือ" ที่หยิบเฉพาะย่อหน้าที่ใกล้เคียงคำถามที่สุดมาให้</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 300" role="img" aria-label="คำถามถูกแปลงเป็นเวกเตอร์ แล้วเทียบกับเวกเตอร์ในคลัง ได้ชิ้นข้อความที่ใกล้ที่สุดออกมา">
+  <defs><marker id="r1" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="10" y="100" width="200" height="100" rx="14" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="110" y="140" text-anchor="middle" font-size="18" font-weight="700" style="fill:#1D2D5F">คำถามพยาบาล</text>
+  <text x="110" y="168" text-anchor="middle" font-size="14" style="fill:#1D2D5F">"KCl ฉีด IV push ได้ไหม"</text>
+  <path d="M212 150H268" stroke="#F4CD00" stroke-width="4" marker-end="url(#r1)"/>
+  <rect x="272" y="110" width="150" height="80" rx="14" fill="#FFFFFF" stroke="#F4CD00" stroke-width="3"/>
+  <text x="347" y="145" text-anchor="middle" font-size="16" font-weight="700" style="fill:#8B0000">แปลงคำถาม</text>
+  <text x="347" y="170" text-anchor="middle" font-size="14" style="fill:#2C2C2C">[0.12, -0.08, …]</text>
+  <path d="M424 150H478" stroke="#F4CD00" stroke-width="4" marker-end="url(#r1)"/>
+  <rect x="482" y="30" width="250" height="240" rx="16" fill="#FBEFEF" stroke="#C8102E" stroke-width="3"/>
+  <text x="607" y="60" text-anchor="middle" font-size="17" font-weight="700" style="fill:#C8102E">คลังเวกเตอร์ (FAISS)</text>
+  <rect x="502" y="76" width="210" height="34" rx="8" fill="#FFF6CC" stroke="#F4CD00" stroke-width="2"/>
+  <text x="607" y="99" text-anchor="middle" font-size="14" style="fill:#2C2C2C">KCl ห้าม IV push … ★ ใกล้สุด</text>
+  <rect x="502" y="118" width="210" height="34" rx="8" fill="#FFF6CC" stroke="#F4CD00" stroke-width="2"/>
+  <text x="607" y="141" text-anchor="middle" font-size="14" style="fill:#2C2C2C">KCl ต้องเจือจาง ใช้ pump …</text>
+  <rect x="502" y="160" width="210" height="34" rx="8" fill="#FFFFFF" stroke="#CCCCCC"/>
+  <text x="607" y="183" text-anchor="middle" font-size="14" style="fill:#777777">Insulin เขียนคำว่า unit …</text>
+  <rect x="502" y="202" width="210" height="34" rx="8" fill="#FFFFFF" stroke="#CCCCCC"/>
+  <text x="607" y="225" text-anchor="middle" font-size="14" style="fill:#777777">ฉลากยาผสม ระบุผู้ผสม …</text>
+  <path d="M734 115H808" stroke="#F4CD00" stroke-width="4" marker-end="url(#r1)"/>
+  <rect x="812" y="70" width="178" height="160" rx="14" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="901" y="110" text-anchor="middle" font-size="17" font-weight="700" style="fill:#006838">ผลที่ได้</text>
+  <text x="901" y="140" text-anchor="middle" font-size="14" style="fill:#006838">รายการ Document</text>
+  <text x="901" y="164" text-anchor="middle" font-size="14" style="fill:#006838">ที่ใกล้คำถามที่สุด</text>
+  <text x="901" y="188" text-anchor="middle" font-size="14" style="fill:#006838">(ค่าเริ่มต้น 4 ชิ้น)</text>
+ </svg>
+ <div class="callout info"><b class="t">{{i:bulb}} เปรียบเทียบ</b>เหมือนพยาบาลโทรถามห้องยา เภสัชกรไม่อ่านคู่มือทั้งเล่มให้ฟัง แต่เปิดไปที่ "หน้าที่เกี่ยวข้อง" ก่อน retriever ทำหน้าที่เปิดหน้านั้นให้โมเดล</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Retriever" data-title="สร้าง retriever และลองดึงข้อมูล">
+<div class="wrap">
+ <p class="eyebrow">โค้ด · สร้างตัวดึงข้อมูล</p>
+ <h2 class="st">บรรทัดเดียว vector_store.as_retriever() ก็ได้ตัวดึงข้อมูลพร้อมใช้</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div>
+   <div class="code"><div class="bar"><span>main.py · ต่อจาก EP13</span><button class="cp">คัดลอก</button></div><pre><span class="c"># 5. ดึงข้อมูลจาก vector store ไปใช้งาน</span>
+retriever = vector_store.<span class="f">as_retriever</span>()
+
+<span class="c"># เสริม: ส่องดูว่า retriever หยิบชิ้นไหนมา</span>
+found = retriever.<span class="f">invoke</span>(<span class="s">"KCl ฉีด IV push ได้ไหม"</span>)
+<span class="k">for</span> doc <span class="k">in</span> found:
+    <span class="f">print</span>(doc.page_content)
+    <span class="f">print</span>(<span class="s">"-----"</span>)</pre></div>
+   <ul class="tick">
+    <li><code class="i">as_retriever()</code> แปลงคลังเวกเตอร์ให้เป็น "ตัวดึงข้อมูล"</li>
+    <li><code class="i">invoke(คำถาม)</code> คืนค่าเป็นรายการ <b>Document</b> ที่ใกล้เคียงที่สุด</li>
+    <li><code class="i">page_content</code> คือเนื้อความของแต่ละชิ้น</li>
+   </ul>
+  </div>
+  <div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="hi">- ห้ามฉีดเข้าหลอดเลือดดำโดยตรง (IV push) ทุกกรณี</span>
+<span class="o">-----</span>
+<span class="hi">1. Potassium chloride (KCl) ชนิดเข้มข้น</span>
+<span class="o">-----</span>
+<span class="o">- ต้องเจือจางก่อนให้ และให้ผ่านเครื่องควบคุม
+การไหล (infusion pump)
+-----
+- เก็บแยกในห้องยา ไม่เก็บบนหอผู้ป่วย
+-----</span></pre></div>
+   <p class="small">ได้ 4 ชิ้นตามค่าเริ่มต้น ชิ้นที่เกี่ยวกับ KCl ขึ้นมาก่อน ผลจริงอาจเรียงต่างจากนี้เล็กน้อย</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Retriever" data-title="เสริม: กำหนดจำนวนชิ้นด้วย search_kwargs">
+<div class="wrap">
+ <p class="eyebrow">เสริม · ปรับจำนวนชิ้นที่ดึง</p>
+ <h2 class="st">ใช้ search_kwargs={"k": n} กำหนดว่าจะดึงกี่ชิ้น มากไปหรือน้อยไปก็มีผลต่อคำตอบ</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>ทางเลือก (ค่าเริ่มต้นของ LangChain คือ k = 4)</span><button class="cp">คัดลอก</button></div><pre>retriever = vector_store.<span class="f">as_retriever</span>(search_kwargs={<span class="s">"k"</span>: <span class="v">3</span>})</pre></div>
+ <div class="branch">
+  <div class="bad">
+   <h4>{{i:filter}} k น้อย (เช่น 1–2)</h4>
+   <ul class="tick">
+    <li>ข้อความสั้น ส่งให้โมเดลน้อย ประหยัด token</li>
+    <li>เสี่ยงพลาดชิ้นสำคัญ เช่น ได้ "ห้าม IV push" แต่ไม่ได้ "ต้องใช้ pump"</li>
+    <li>คำถามกว้าง ๆ จะได้คำตอบไม่ครบ</li>
+   </ul>
+  </div>
+  <div class="good">
+   <h4>{{i:layers}} k มาก (เช่น 6–10)</h4>
+   <ul class="tick g">
+    <li>บริบทครบขึ้น เหมาะกับคำถามสรุปภาพรวม</li>
+    <li>แต่ส่งข้อความออกไปมากขึ้น ค่าใช้จ่ายสูงขึ้น</li>
+    <li>อาจมีชิ้นไม่เกี่ยวข้องปน ทำให้คำตอบเฉไฉ</li>
+   </ul>
+  </div>
+ </div>
+ <div class="hw"><b class="t">ลองทำ:</b> เปลี่ยนค่า k เป็น 2, 4 และ 8 แล้วถามคำถามเดิม สังเกตว่าคำตอบครบขึ้นหรือเริ่มเฉไฉตอนไหน</div>
+</div>
+</section>
+
+<!-- ===== Part 2 ===== -->
+<section class="slide divider" data-group="2 · Prompt และโมเดล" data-key="p2" data-title="ช่วงที่ 2 ออกแบบ prompt และโมเดล">
+<div class="wrap">
+ <div>
+  <div class="num">2</div>
+  <h2>ออกแบบ prompt และโมเดล</h2>
+  <p class="one">เตรียม "แบบฟอร์มคำสั่ง" ที่มีช่องว่างสำหรับคำถามและข้อมูลจากคู่มือ แล้วเลือกโมเดลที่จะใช้ตอบ</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">ChatPromptTemplate</span><span class="chip">system / human</span><span class="chip">{context} {question}</span><span class="chip">ChatOpenAI</span><span class="chip">StrOutputParser</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="2 · Prompt และโมเดล" data-title="RAG Chain ทำงานอย่างไร (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมกระบวนการ</p>
+ <h2 class="st">เมื่อพยาบาลพิมพ์คำถาม 1 ครั้ง chain จะทำงานต่อกันอัตโนมัติ 5 ขั้น</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>รับคำถาม</h4><p>"KCl ฉีด IV push ได้ไหม"</p><kbd>invoke()</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>ดึงข้อมูล</h4><p>เทียบเวกเตอร์คำถามกับคลัง ได้ {context}</p><kbd>retriever</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>เติม prompt</h4><p>ใส่คำถามและข้อมูลลงช่องว่าง</p><kbd>ChatPromptTemplate</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">4</span><h4>โมเดลคิดคำตอบ</h4><p>ตอบจากข้อมูลที่ให้</p><kbd>ChatOpenAI</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">5</span><h4>ได้ข้อความ</h4><p>คำตอบเป็น string พร้อมพิมพ์</p><kbd>StrOutputParser</kbd></div>
+ </div>
+ <div class="g2">
+  <div class="card"><div class="ic r">{{i:search}}</div><h4>R · Retrieval</h4><p>ขั้น 2 ค้นข้อมูลที่เกี่ยวข้องจากเอกสารของเรา</p></div>
+  <div class="card"><div class="ic g">{{i:brain}}</div><h4>AG · Augmented Generation</h4><p>ขั้น 3–4 เติมข้อมูลนั้นลง prompt แล้วให้โมเดลสร้างคำตอบ นี่คือที่มาของชื่อ RAG Chain</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · Prompt และโมเดล" data-title="สร้าง ChatPromptTemplate">
+<div class="wrap">
+ <p class="eyebrow">โค้ด · แบบฟอร์มคำสั่ง</p>
+ <h2 class="st">prompt มี 2 ข้อความ: system บอกบทบาท human ส่งคำถามพร้อมข้อมูลที่เกี่ยวข้อง</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>main.py · prompt template</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain_core.prompts <span class="k">import</span> ChatPromptTemplate
+
+<span class="c"># 6. ออกแบบ prompt</span>
+prompt = ChatPromptTemplate.<span class="f">from_messages</span>([
+    (<span class="s">"system"</span>, <span class="s">"ใช้ข้อมูลจากเอกสารในการตอบคำถาม "</span>
+               <span class="s">"ให้สั้นกระชับ ด้วยความสุภาพเป็นกันเอง"</span>),
+    (<span class="s">"human"</span>, <span class="s">"คำถาม: {question}\n"</span>
+              <span class="s">"ข้อมูลที่เกี่ยวข้อง: {context}"</span>),
+])</pre></div>
+  <div>
+   <table class="tbl">
+    <thead><tr><th>ส่วน</th><th>หน้าที่</th></tr></thead>
+    <tbody>
+     <tr><td><b>system</b></td><td>กติกาประจำตัวบอต ใช้กับทุกคำถาม (EP07)</td></tr>
+     <tr><td><b>human</b></td><td>ข้อความที่เปลี่ยนไปทุกครั้งที่ถาม</td></tr>
+     <tr><td><code class="i">{question}</code></td><td>ช่องว่างรอคำถามจากผู้ใช้</td></tr>
+     <tr><td><code class="i">{context}</code></td><td>ช่องว่างรอข้อมูลที่ retriever ดึงมา</td></tr>
+    </tbody>
+   </table>
+   <p class="small" style="margin-top:8px">ข้อความสองบรรทัดที่วางติดกันในวงเล็บ Python จะต่อเป็นข้อความเดียวโดยอัตโนมัติ</p>
+  </div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>ชื่อในวงเล็บปีกกา <b>context</b> และ <b>question</b> ต้องสะกดตรงกับชื่อที่เราใช้ใน chain ทุกตัวอักษร ไม่อย่างนั้นโปรแกรมจะฟ้องว่าหาค่าไม่เจอครับ</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · Prompt และโมเดล" data-title="system prompt แบบอ่อนกับแบบปลอดภัย">
+<div class="wrap">
+ <p class="eyebrow">ยกระดับ system prompt สำหรับงานยา</p>
+ <h2 class="st">บอตคู่มือยาต้องสั่งชัดว่า "ตอบจากเอกสารเท่านั้น ไม่พบให้บอกว่าไม่พบ"</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context บริบท</span><span><i style="background:#ffd479"></i>Task งานที่สั่ง</span><span><i style="background:#b6f09c"></i>Format รูปแบบคำตอบ</span></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">แบบทั่วไป (ใช้ได้กับข้อมูลบริษัท)</b></p>
+   <div class="prompt"><div class="bar"><span>system แบบอ่อน</span><button class="cp">คัดลอก</button></div><pre>ใช้ข้อมูลจากเอกสารในการตอบคำถาม
+ให้สั้นกระชับ ด้วยความสุภาพเป็นกันเอง</pre></div>
+   <p class="small">ถ้าคู่มือไม่มีคำตอบ โมเดลอาจ "เติมเอง" จากความรู้ทั่วไป ซึ่งอาจไม่ตรงนโยบายโรงพยาบาลเรา</p>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แบบสำหรับคู่มือยา</b></p>
+   <div class="prompt"><div class="bar"><span>system บอตคู่มือยา High-Alert</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">คุณเป็นผู้ช่วยตอบคำถามของห้องยา โรงพยาบาลตัวอย่าง ผู้ถามคือพยาบาลและเภสัชกร</span>
+<span class="tsk">ตอบจากข้อมูลในเอกสารที่ให้เท่านั้น ห้ามใช้ความรู้อื่นเพิ่มเติม ถ้าเอกสารไม่มีคำตอบ ให้ตอบว่า "ไม่พบข้อมูลในคู่มือ กรุณาติดต่อหน่วยผสมยา"</span>
+<span class="fmt">ตอบสั้นกระชับ ไม่เกิน 3 บรรทัด สุภาพเป็นกันเอง</span></pre></div>
+  </div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} ทำไมต้องมีประโยค "ไม่พบ"</b>คำตอบที่มั่นใจแต่ไม่มีที่มา อันตรายกว่าการตอบว่าไม่รู้ โดยเฉพาะเรื่องยา high-alert การให้บอตยอมรับว่าไม่พบ ช่วยให้ผู้ใช้ไปถามคนแทน</div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · Prompt และโมเดล" data-title="4 import ที่ต้องเพิ่มในบทนี้">
+<div class="wrap">
+ <p class="eyebrow">โค้ด · เตรียมชิ้นส่วน</p>
+ <h2 class="st">บทนี้ import เพิ่ม 4 ตัว แต่ละตัวทำหน้าที่ 1 ขั้นใน chain</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>main.py · import และโมเดล</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain_core.prompts <span class="k">import</span> ChatPromptTemplate
+<span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+<span class="k">from</span> langchain_core.runnables <span class="k">import</span> RunnablePassthrough
+<span class="k">from</span> langchain_core.output_parsers <span class="k">import</span> StrOutputParser
+
+<span class="c"># 7. สร้างโมเดล</span>
+llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>)</pre></div>
+   <p class="small">ชื่อรุ่นโมเดลเปลี่ยนได้ตามบัญชีของเรา ณ ธันวาคม 2569</p>
+  </div>
+  <table class="tbl stack">
+   <thead><tr><th>ชื่อ</th><th>หน้าที่</th><th>เคยเจอ</th></tr></thead>
+   <tbody>
+    <tr><td><b>ChatPromptTemplate</b></td><td>แบบฟอร์มคำสั่งที่มีช่องว่าง</td><td>EP06–07</td></tr>
+    <tr><td><b>ChatOpenAI</b></td><td>โมเดลที่คิดคำตอบ</td><td>EP03</td></tr>
+    <tr><td><b>RunnablePassthrough</b></td><td>ส่งคำถามผ่านไปตรง ๆ</td><td>ใหม่ในบทนี้</td></tr>
+    <tr><td><b>StrOutputParser</b></td><td>แปลงคำตอบเป็นข้อความล้วน</td><td>EP08</td></tr>
+   </tbody>
+  </table>
+ </div>
+</div>
+</section>
+
+<!-- ===== Part 3 ===== -->
+<section class="slide divider" data-group="3 · RAG Chain" data-key="p3" data-title="ช่วงที่ 3 ต่อเป็น RAG Chain">
+<div class="wrap">
+ <div>
+  <div class="num">3</div>
+  <h2>ต่อเป็น RAG Chain</h2>
+  <p class="one">ร้อย retriever, prompt, โมเดล และ parser เข้าด้วยกันด้วยเครื่องหมาย | เหมือนขั้นตอนจ่ายยาที่ต่อกันเป็นสายพาน</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">{"context": …, "question": …}</span><span class="chip">RunnablePassthrough()</span><span class="chip">เครื่องหมาย |</span><span class="chip">วงเล็บครอบหลายบรรทัด</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="3 · RAG Chain" data-title="โค้ด RAG Chain">
+<div class="wrap">
+ <p class="eyebrow">โค้ด · หัวใจของบทนี้</p>
+ <h2 class="st">chain 4 บรรทัด: เตรียมข้อมูล → prompt → โมเดล → จัดรูปคำตอบ</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>main.py · RAG Chain</span><button class="cp">คัดลอก</button></div><pre><span class="c"># 8. สร้าง RAG Chain</span>
+rag_chain = (
+    {<span class="s">"context"</span>: retriever, <span class="s">"question"</span>: <span class="f">RunnablePassthrough</span>()}
+    | prompt
+    | llm
+    | <span class="f">StrOutputParser</span>()
+)
+
+<span class="c"># 9. ใช้งาน chain</span>
+result = rag_chain.<span class="f">invoke</span>(<span class="s">"ข้อมูลสำคัญในเอกสารมีอะไรบ้าง"</span>)
+<span class="f">print</span>(result)</pre></div>
+  <ol class="steps">
+   <li><b>บรรทัดแรก</b> สร้างข้อมูล 2 ช่อง: <code class="i">context</code> ให้ retriever ไปดึงมา <code class="i">question</code> ส่งคำถามผ่านไปตรง ๆ</li>
+   <li><b>| prompt</b> เติม 2 ช่องนั้นลงแบบฟอร์ม</li>
+   <li><b>| llm</b> ส่ง prompt ที่เติมแล้วให้โมเดล</li>
+   <li><b>| StrOutputParser()</b> ดึงเฉพาะข้อความคำตอบออกมา</li>
+  </ol>
+ </div>
+ <div class="callout tip"><b class="t">{{i:bulb}} อ่านเครื่องหมาย |</b>อ่านว่า "แล้วส่งต่อให้" ผลลัพธ์ของขั้นซ้ายกลายเป็นข้อมูลเข้าของขั้นขวา แบบเดียวกับ chain ใน EP06</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · RAG Chain" data-title="ข้อมูลไหลใน chain อย่างไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพการไหลของข้อมูล</p>
+ <h2 class="st">คำถามเดียวแยกเป็น 2 ทาง แล้วกลับมารวมกันที่ prompt</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 320" role="img" aria-label="คำถามแยกไปที่ retriever เพื่อได้ context และผ่าน RunnablePassthrough เป็น question แล้วรวมที่ prompt ส่งต่อโมเดลและ parser">
+  <defs><marker id="f1" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="10" y="120" width="150" height="80" rx="14" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="85" y="155" text-anchor="middle" font-size="17" font-weight="700" style="fill:#1D2D5F">คำถาม</text>
+  <text x="85" y="180" text-anchor="middle" font-size="13" style="fill:#1D2D5F">invoke("…")</text>
+  <path d="M162 145L232 80" stroke="#F4CD00" stroke-width="4" marker-end="url(#f1)"/>
+  <path d="M162 175L232 240" stroke="#F4CD00" stroke-width="4" marker-end="url(#f1)"/>
+  <rect x="236" y="40" width="200" height="80" rx="14" fill="#FBEFEF" stroke="#C8102E" stroke-width="2"/>
+  <text x="336" y="74" text-anchor="middle" font-size="17" font-weight="700" style="fill:#C8102E">retriever</text>
+  <text x="336" y="100" text-anchor="middle" font-size="13" style="fill:#2C2C2C">ค้นคลัง ได้ชิ้นคู่มือ</text>
+  <rect x="236" y="200" width="200" height="80" rx="14" fill="#FFFFFF" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="336" y="234" text-anchor="middle" font-size="16" font-weight="700" style="fill:#1D2D5F">RunnablePassthrough</text>
+  <text x="336" y="260" text-anchor="middle" font-size="13" style="fill:#2C2C2C">ส่งคำถามเดิมผ่านไป</text>
+  <path d="M438 80L508 140" stroke="#F4CD00" stroke-width="4" marker-end="url(#f1)"/>
+  <path d="M438 240L508 180" stroke="#F4CD00" stroke-width="4" marker-end="url(#f1)"/>
+  <text x="470" y="96" font-size="13" style="fill:#C8102E">context</text>
+  <text x="458" y="236" font-size="13" style="fill:#1D2D5F">question</text>
+  <rect x="512" y="110" width="140" height="100" rx="14" fill="#FFF6CC" stroke="#F4CD00" stroke-width="3"/>
+  <text x="582" y="152" text-anchor="middle" font-size="17" font-weight="700" style="fill:#8B0000">prompt</text>
+  <text x="582" y="178" text-anchor="middle" font-size="13" style="fill:#2C2C2C">เติม 2 ช่อง</text>
+  <path d="M654 160H690" stroke="#F4CD00" stroke-width="4" marker-end="url(#f1)"/>
+  <rect x="694" y="120" width="120" height="80" rx="14" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="754" y="155" text-anchor="middle" font-size="17" font-weight="700" style="fill:#006838">llm</text>
+  <text x="754" y="180" text-anchor="middle" font-size="13" style="fill:#006838">gpt-4o-mini</text>
+  <path d="M816 160H852" stroke="#F4CD00" stroke-width="4" marker-end="url(#f1)"/>
+  <rect x="856" y="120" width="134" height="80" rx="14" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="923" y="155" text-anchor="middle" font-size="15" font-weight="700" style="fill:#1D2D5F">StrOutput</text>
+  <text x="923" y="180" text-anchor="middle" font-size="13" style="fill:#1D2D5F">→ ข้อความ</text>
+ </svg>
+ <p class="lead">ทั้งสองทางเริ่มจากคำถามเดียวกัน ทางบนใช้คำถามไป "ค้น" ทางล่างใช้คำถามไป "ถาม" แล้วมาพบกันในแบบฟอร์ม prompt</p>
+</div>
+</section>
+
+<section class="slide" data-group="3 · RAG Chain" data-title="RunnablePassthrough คืออะไร">
+<div class="wrap">
+ <p class="eyebrow">คำสั่งใหม่ของบทนี้</p>
+ <h2 class="st">RunnablePassthrough ส่งคำถามไปถึง prompt โดยไม่แก้ไขอะไรเลย</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <p><b>RunnablePassthrough</b> <span class="en">(ตัวส่งผ่าน)</span> รับค่าอะไรเข้ามา ก็ส่งค่านั้นออกไปเหมือนเดิม ทำให้เราเรียก chain ด้วยข้อความคำถามได้ตรง ๆ ไม่ต้องห่อเป็น dictionary ที่มี key ชื่อ question</p>
+   <div class="branch" style="margin-top:12px">
+    <div class="good"><h4>{{i:check}} มี RunnablePassthrough</h4><pre style="margin:0;font:14px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap">rag_chain.invoke("KCl ฉีด IV push ได้ไหม")</pre></div>
+    <div class="bad"><h4>{{i:x}} ถ้าไม่มี</h4><p>ต้องเขียน chain ให้รับ dictionary แล้วดึง key เองทีละช่อง โค้ดยาวและพิมพ์ผิดง่าย</p></div>
+   </div>
+  </div>
+  <div class="card"><div class="ic y">{{i:clipboard}}</div><h4>เปรียบเทียบ</h4><p>เหมือน <b>ใบสั่งยาต้นฉบับ</b> ที่ถูกส่งต่อถึงจุดตรวจสอบสุดท้ายโดยไม่มีใครแก้ ขณะที่อีกสำเนาหนึ่งถูกส่งไปค้นประวัติยา แล้วทั้งสองมาวางคู่กันบนโต๊ะเภสัชกร</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · RAG Chain" data-title="ทำไม chain ต้องมีวงเล็บครอบ">
+<div class="wrap">
+ <p class="eyebrow">รูปแบบการเขียน</p>
+ <h2 class="st">วงเล็บครอบ chain ทำให้เขียนแยกบรรทัดได้ บรรทัดละ 1 ขั้น อ่านง่ายเหมือน flowchart</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="bad">
+   <h4>{{i:x}} เขียนรวมบรรทัดเดียว</h4>
+   <div class="code"><div class="bar"><span>ทำงานได้ แต่อ่านยาก</span><button class="cp">คัดลอก</button></div><pre>rag_chain = {<span class="s">"context"</span>: retriever, <span class="s">"question"</span>: <span class="f">RunnablePassthrough</span>()} | prompt | llm | <span class="f">StrOutputParser</span>()</pre></div>
+   <p class="small">ยาวจนต้องเลื่อนจอ หาจุดผิดยาก</p>
+  </div>
+  <div class="good">
+   <h4>{{i:check}} ครอบด้วยวงเล็บ แยกบรรทัด</h4>
+   <div class="code"><div class="bar"><span>แนะนำ</span><button class="cp">คัดลอก</button></div><pre>rag_chain = (
+    {<span class="s">"context"</span>: retriever, <span class="s">"question"</span>: <span class="f">RunnablePassthrough</span>()}
+    | prompt
+    | llm
+    | <span class="f">StrOutputParser</span>()
+)</pre></div>
+   <p class="small">ปกติ Python ถือว่าขึ้นบรรทัดใหม่คือจบคำสั่ง วงเล็บบอกว่า "ยังไม่จบ อ่านต่อ"</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · RAG Chain" data-title="prompt ที่โมเดลได้รับจริง">
+<div class="wrap">
+ <p class="eyebrow">เบื้องหลัง · หลังเติมช่องว่างแล้ว</p>
+ <h2 class="st">โมเดลไม่ได้เห็นคู่มือทั้งเล่ม เห็นแค่คำถามกับชิ้นข้อมูลที่ retriever ส่งมา</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>system (Context)</span><span><i style="background:#ffd479"></i>คำถาม (Task)</span><span><i style="background:#b6f09c"></i>ข้อมูลที่ retriever ดึงมา</span></div>
+ <div class="prompt"><div class="bar"><span>ข้อความที่ส่งไปยังโมเดล (จำลอง)</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">System: คุณเป็นผู้ช่วยตอบคำถามของห้องยา … ตอบจากข้อมูลในเอกสารที่ให้เท่านั้น …</span>
+<span class="tsk">Human: คำถาม: KCl ฉีด IV push ได้ไหม</span>
+<span class="fmt">ข้อมูลที่เกี่ยวข้อง: [Document(metadata={'source': 'data.txt'}, page_content='- ห้ามฉีดเข้าหลอดเลือดดำโดยตรง (IV push) ทุกกรณี'), Document(metadata={'source': 'data.txt'}, page_content='1. Potassium chloride (KCl) ชนิดเข้มข้น'), …]</span></pre></div>
+ <div class="g2">
+  <div class="callout info" style="margin:0"><b class="t">{{i:eye}} สังเกต</b>retriever ส่งรายการ Document ทั้งก้อนมาเป็น context รวมชื่อไฟล์ด้วย โมเดลอ่านเข้าใจได้ จึงใช้ได้ตามบทเรียน</div>
+  <div class="callout tip" style="margin:0"><b class="t">{{i:bulb}} เสริม: ทำ context ให้สะอาด</b>เขียนฟังก์ชันรวมเฉพาะ <code class="i">page_content</code> แล้วต่อท้าย retriever: <code class="i">retriever | format_docs</code></div>
+ </div>
+ <div class="code"><div class="bar"><span>เสริม · ไม่บังคับ</span><button class="cp">คัดลอก</button></div><pre><span class="k">def</span> <span class="f">format_docs</span>(docs):
+    <span class="k">return</span> <span class="s">"\n\n"</span>.<span class="f">join</span>(d.page_content <span class="k">for</span> d <span class="k">in</span> docs)
+
+<span class="c"># แล้วเปลี่ยนบรรทัดแรกของ chain เป็น</span>
+<span class="c"># {"context": retriever | format_docs, "question": RunnablePassthrough()}</span></pre></div>
+</div>
+</section>
+
+<!-- ===== Part 4 ===== -->
+<section class="slide divider" data-group="4 · บอตคู่มือยา" data-key="p4" data-title="ช่วงที่ 4 บอตคู่มือยา High-Alert">
+<div class="wrap">
+ <div>
+  <div class="num">4</div>
+  <h2>บอตคู่มือยา High-Alert</h2>
+  <p class="one">ประกอบโค้ดทั้งหมดในไฟล์เดียว ถามคำถามจริงของหอผู้ป่วย และทดสอบคำถามที่คู่มือไม่มีคำตอบ</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">data.txt คู่มือสมมติ</span><span class="chip">โค้ดเต็ม 9 ขั้น</span><span class="chip">ผลลัพธ์ 4 คำถาม</span><span class="chip">ไม่พบข้อมูลในคู่มือ</span><span class="chip">แก้ปัญหา</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="4 · บอตคู่มือยา" data-title="เอกสารตั้งต้น data.txt">
+<div class="wrap">
+ <p class="eyebrow">จอจำลอง · เอกสารตั้งต้น</p>
+ <h2 class="st">คู่มือยา High-Alert และการผสมยาฉีด (สมมติ) บันทึกเป็น data.txt ในโฟลเดอร์โปรเจกต์</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">data.txt — pharm-langchain — Visual Studio Code</span></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;.env</div><div class="on">&nbsp;&nbsp;data.txt</div><div>&nbsp;&nbsp;main.py</div></div>
+   <div class="ed"><span class="ln">1</span>คู่มือยาที่ต้องระมัดระวังสูง (High-Alert Drugs) และการผสมยาฉีด
+<span class="ln">2</span>โรงพยาบาลตัวอย่าง (ฉบับสมมติเพื่อการสอน ห้ามใช้อ้างอิงทางคลินิก)
+<span class="ln">3</span>1. Potassium chloride (KCl) ชนิดเข้มข้น
+<span class="ln">4</span>- ห้ามฉีดเข้าหลอดเลือดดำโดยตรง (IV push) ทุกกรณี
+<span class="ln">5</span>- ต้องเจือจางก่อนให้ และให้ผ่านเครื่องควบคุมการไหล (infusion pump)
+<span class="ln">6</span>- เก็บแยกในห้องยา ไม่เก็บบนหอผู้ป่วย ติดฉลากสีแดง "ต้องเจือจาง"
+<span class="ln">7</span>2. Heparin
+<span class="ln">8</span>- ตรวจสอบซ้ำโดยบุคลากร 2 คน (independent double check) ก่อนให้ยา
+<span class="ln">9</span>- ระวังสับสนความแรงระหว่างขวดที่หน้าตาคล้ายกัน (LASA)
+<span class="ln">10</span>3. Insulin
+<span class="ln">11</span>- เขียนหน่วยเป็นคำว่า "unit" เต็มคำ ห้ามย่อเป็น "U"
+<span class="ln">12</span>- ใช้ปากกาอินซูลินเฉพาะผู้ป่วย 1 คนต่อ 1 ด้าม
+<span class="ln">13</span>4. การผสมยาฉีดทั่วไป
+<span class="ln">14</span>- ติดฉลากชื่อยา ความแรง วันเวลาที่ผสม และชื่อผู้ผสม ทุกถุง
+<span class="ln">15</span>- ยาที่ไม่มีข้อมูลความคงตัวหลังผสม ให้ใช้ทันทีหลังผสม
+<span class="ln">16</span>- สอบถามหน่วยผสมยา โทรภายใน 1234</div>
+  </div>
+ </div>
+ <p class="small">{{i:warn}} <b>ข้อมูลสมมติเพื่อฝึกเขียนโค้ด</b> งานจริงใช้คู่มือที่หน่วยงานอนุมัติแล้วเท่านั้น และห้ามมีข้อมูลผู้ป่วยในเอกสาร</p>
+</div>
+</section>
+
+<section class="slide" data-group="4 · บอตคู่มือยา" data-title="โค้ดเต็ม ตอนที่ 1: import และติดตั้ง">
+<div class="wrap">
+ <p class="eyebrow">โค้ดเต็ม main.py · ตอนที่ 1 จาก 4</p>
+ <h2 class="st">เริ่มไฟล์ด้วยการ import เครื่องมือทุกตัวที่ใช้ และโหลด key จาก .env</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>main.py · ตอนที่ 1 (import)</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="k">from</span> langchain_community.document_loaders <span class="k">import</span> TextLoader
+<span class="k">from</span> langchain.text_splitter <span class="k">import</span> RecursiveCharacterTextSplitter
+<span class="k">from</span> langchain_openai <span class="k">import</span> OpenAIEmbeddings, ChatOpenAI
+<span class="k">from</span> langchain_community.vectorstores <span class="k">import</span> FAISS
+<span class="k">from</span> langchain_core.prompts <span class="k">import</span> ChatPromptTemplate
+<span class="k">from</span> langchain_core.runnables <span class="k">import</span> RunnablePassthrough
+<span class="k">from</span> langchain_core.output_parsers <span class="k">import</span> StrOutputParser
+
+<span class="f">load_dotenv</span>()  <span class="c"># อ่าน OPENAI_API_KEY จากไฟล์ .env (EP04)</span></pre></div>
+ <div class="code"><div class="bar"><span>ติดตั้ง package (ถ้ายังไม่มี)</span><button class="cp">คัดลอก</button></div><pre>pip install langchain langchain-community langchain-openai faiss-cpu python-dotenv</pre></div>
+ <p class="small">ติดตั้งครั้งเดียวต่อเครื่อง ถ้าเคยติดตั้งใน EP11–13 แล้วข้ามได้</p>
+</div>
+</section>
+
+<section class="slide" data-group="4 · บอตคู่มือยา" data-title="โค้ดเต็ม ตอนที่ 2: เตรียมคลังความรู้">
+<div class="wrap">
+ <p class="eyebrow">โค้ดเต็ม main.py · ตอนที่ 2 จาก 4 (ขั้น 1–5)</p>
+ <h2 class="st">ขั้น 1–5 คือของเดิมจาก EP11–13: โหลด แบ่ง แปลง เก็บ แล้วสร้าง retriever</h2>
+ <div class="rule"></div>
+ <div class="side">
+ <div class="code"><div class="bar"><span>main.py · ตอนที่ 2 (วางต่อจากตอนที่ 1)</span><button class="cp">คัดลอก</button></div><pre><span class="c"># 1. โหลดเอกสาร</span>
+loader = <span class="f">TextLoader</span>(<span class="s">"data.txt"</span>, encoding=<span class="s">"utf-8"</span>)
+docs = loader.<span class="f">load</span>()
+
+<span class="c"># 2. แบ่งข้อมูลเป็นชิ้นส่วนย่อย</span>
+splitter = <span class="f">RecursiveCharacterTextSplitter</span>(chunk_size=<span class="v">100</span>, chunk_overlap=<span class="v">50</span>)
+chunks = splitter.<span class="f">split_documents</span>(docs)
+
+<span class="c"># 3. แปลงข้อมูลเป็นเวกเตอร์</span>
+embeddings = <span class="f">OpenAIEmbeddings</span>()
+
+<span class="c"># 4. เก็บข้อมูลลงใน vector store</span>
+vector_store = FAISS.<span class="f">from_documents</span>(chunks, embeddings)
+
+<span class="c"># 5. ดึงข้อมูล (เสริม: as_retriever(search_kwargs={"k": 3}))</span>
+retriever = vector_store.<span class="f">as_retriever</span>()</pre></div>
+  <div>
+   <div class="callout"><b class="t">{{i:upload}} ข้อมูลออกนอกโรงพยาบาล</b>ขั้น 3 ส่ง <b>ทุกชิ้น</b>ของคู่มือไปยัง OpenAI เพื่อแปลงเป็นเวกเตอร์ และขั้นถามตอบส่งคำถามกับชิ้นที่ดึงได้ออกไปอีกครั้ง ใช้ได้เฉพาะเอกสารที่หน่วยงานอนุญาตให้ส่งออก</div>
+   <p class="small">FAISS เก็บเวกเตอร์ไว้ในหน่วยความจำเครื่องเรา ปิดโปรแกรมแล้วต้องสร้างใหม่ทุกครั้ง</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · บอตคู่มือยา" data-title="โค้ดเต็ม ตอนที่ 3: prompt ของคู่มือยา">
+<div class="wrap">
+ <p class="eyebrow">โค้ดเต็ม main.py · ตอนที่ 3 (ขั้น 6)</p>
+ <h2 class="st">ขั้น 6 คือหัวใจของบอต: prompt ที่บังคับให้ตอบจากคู่มือเท่านั้น และบอกทางไปเมื่อไม่พบคำตอบ</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>main.py · ตอนที่ 3 (วางต่อจากตอนที่ 2)</span><button class="cp">คัดลอก</button></div><pre><span class="c"># 6. ออกแบบ prompt</span>
+prompt = ChatPromptTemplate.<span class="f">from_messages</span>([
+    (<span class="s">"system"</span>,
+     <span class="s">"คุณเป็นผู้ช่วยตอบคำถามของห้องยา โรงพยาบาลตัวอย่าง ผู้ถามคือพยาบาลและเภสัชกร "</span>
+     <span class="s">"ตอบจากข้อมูลในเอกสารที่ให้เท่านั้น ห้ามใช้ความรู้อื่นเพิ่มเติม "</span>
+     <span class="s">"ถ้าเอกสารไม่มีคำตอบ ให้ตอบว่า 'ไม่พบข้อมูลในคู่มือ กรุณาติดต่อหน่วยผสมยา' "</span>
+     <span class="s">"ตอบสั้นกระชับ ไม่เกิน 3 บรรทัด สุภาพเป็นกันเอง"</span>),
+    (<span class="s">"human"</span>, <span class="s">"คำถาม: {question}\nข้อมูลที่เกี่ยวข้อง: {context}"</span>),
+])</pre></div>
+ <div class="g4">
+  <div class="card"><h4>{{i:user}} บทบาท</h4><p>ผู้ช่วยห้องยา ผู้ถามคือพยาบาลและเภสัชกร</p></div>
+  <div class="card"><h4>{{i:book}} แหล่งข้อมูล</h4><p>ตอบจากเอกสารเท่านั้น ห้ามเติมความรู้อื่น</p></div>
+  <div class="card"><h4>{{i:warn}} เมื่อไม่พบ</h4><p>บอกตรง ๆ และส่งต่อหน่วยผสมยา</p></div>
+  <div class="card"><h4>{{i:list}} รูปแบบ</h4><p>สั้น ไม่เกิน 3 บรรทัด สุภาพ</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · บอตคู่มือยา" data-title="โค้ดเต็ม ตอนที่ 4: โมเดล chain และเรียกใช้">
+<div class="wrap">
+ <p class="eyebrow">โค้ดเต็ม main.py · ตอนที่ 4 (ขั้น 7–9)</p>
+ <h2 class="st">ขั้น 7–9 สร้างโมเดล ต่อ RAG Chain ด้วยเครื่องหมาย | แล้วเรียกใช้ด้วย invoke</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>main.py · ตอนที่ 4 (วางต่อจากตอนที่ 3)</span><button class="cp">คัดลอก</button></div><pre><span class="c"># 7. สร้างโมเดล</span>
+llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>)
+
+<span class="c"># 8. สร้าง RAG Chain</span>
+rag_chain = (
+    {<span class="s">"context"</span>: retriever, <span class="s">"question"</span>: <span class="f">RunnablePassthrough</span>()}
+    | prompt
+    | llm
+    | <span class="f">StrOutputParser</span>()
+)
+
+<span class="c"># 9. ใช้งาน chain</span>
+result = rag_chain.<span class="f">invoke</span>(<span class="s">"ข้อมูลสำคัญในเอกสารมีอะไรบ้าง"</span>)
+<span class="f">print</span>(result)</pre></div>
+ <p class="small">วางต่อจากตอนที่ 3 ในไฟล์เดียวกัน แล้วรันด้วย <code class="i">python main.py</code> (Mac ใช้ <code class="i">python3 main.py</code>)</p>
+</div>
+</section>
+
+<section class="slide" data-group="4 · บอตคู่มือยา" data-title="ผลลัพธ์คำถามที่ 1: ภาพรวมเอกสาร">
+<div class="wrap">
+ <p class="eyebrow">รันจริง · คำถามที่ 1</p>
+ <h2 class="st">ถามกว้าง ๆ ว่า "ข้อมูลสำคัญในเอกสารมีอะไรบ้าง" บอตสรุปจากชิ้นที่ดึงมาได้</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">main.py — pharm-langchain — Visual Studio Code</span></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;.env</div><div>&nbsp;&nbsp;data.txt</div><div class="on">&nbsp;&nbsp;main.py</div><div style="margin-top:14px;color:#F4CD00">▷ Run Python File <span class="pin">1</span></div></div>
+   <div class="ed"><span class="ln">53</span><span class="c"># 9. ใช้งาน chain</span>
+<span class="ln">54</span>result = rag_chain.<span class="f">invoke</span>(<span class="s">"ข้อมูลสำคัญในเอกสารมีอะไรบ้าง"</span>)
+<span class="ln">55</span><span class="f">print</span>(result)</div>
+  </div>
+  <div class="term"><pre><span class="o">TERMINAL</span>
+<span class="ps">PS C:\pharm-langchain&gt;</span> python main.py <span class="pin">2</span>
+<span class="hi">ข้อมูลสำคัญในเอกสารคือคู่มือยาที่ต้องระมัดระวังสูงของโรงพยาบาลตัวอย่างค่ะ
+เช่น KCl ชนิดเข้มข้นห้ามฉีด IV push ต้องเจือจางและให้ผ่าน infusion pump
+และ Heparin ต้องตรวจสอบซ้ำโดยบุคลากร 2 คนก่อนให้ยาค่ะ</span></pre></div>
+ </div>
+ <div class="callout info"><b class="t">{{i:bulb}} ทำไมไม่ครบทุกหัวข้อ</b>retriever ส่งมาแค่ 4 ชิ้นที่ใกล้คำถามที่สุด คำถามกว้างจึงได้คำตอบบางส่วน ถ้าต้องการสรุปทั้งเล่ม ให้เพิ่มค่า k หรือแยกถามเป็นหัวข้อ</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · บอตคู่มือยา" data-title="ผลลัพธ์คำถามที่ 2–3: คำถามเจาะจง">
+<div class="wrap">
+ <p class="eyebrow">รันจริง · คำถามที่ 2 และ 3</p>
+ <h2 class="st">คำถามเจาะจงได้คำตอบตรงประเด็น เพราะ retriever หาชิ้นที่ใช่เจอ</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div>
+   <div class="code"><div class="bar"><span>เปลี่ยนคำถามในบรรทัด 54</span><button class="cp">คัดลอก</button></div><pre>result = rag_chain.<span class="f">invoke</span>(<span class="s">"KCl เข้มข้นฉีด IV push ได้ไหม"</span>)</pre></div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="hi">ไม่ได้ค่ะ ตามคู่มือ KCl ชนิดเข้มข้นห้ามฉีด
+เข้าหลอดเลือดดำโดยตรงทุกกรณี ต้องเจือจาง
+ก่อนให้ และให้ผ่าน infusion pump ค่ะ</span></pre></div>
+  </div>
+  <div>
+   <div class="code"><div class="bar"><span>คำถามที่ 3</span><button class="cp">คัดลอก</button></div><pre>result = rag_chain.<span class="f">invoke</span>(<span class="s">"เขียนหน่วย insulin ในใบสั่งยาอย่างไร"</span>)</pre></div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="hi">ให้เขียนคำว่า "unit" เต็มคำนะคะ
+ห้ามย่อเป็น "U" ตามคู่มือของโรงพยาบาลค่ะ</span></pre></div>
+  </div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>คำลงท้าย "ค่ะ" หรือ "ครับ" มาจากคำสั่ง "สุภาพเป็นกันเอง" ใน system ครับ แต่ละรอบโมเดลอาจเลือกต่างกัน ถ้าอยากให้คงที่ ให้ระบุในกติกาเลยว่าลงท้ายด้วยอะไร</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · บอตคู่มือยา" data-title="ผลลัพธ์คำถามที่ 4: คำถามนอกคู่มือ">
+<div class="wrap">
+ <p class="eyebrow">รันจริง · คำถามที่ 4 (ทดสอบความปลอดภัย)</p>
+ <h2 class="st">ถามเรื่องที่คู่มือไม่มี บอตต้องตอบว่า "ไม่พบ" ไม่ใช่เดาจากความรู้ทั่วไป</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>คำถามที่ 4 · Vancomycin ไม่มีในคู่มือ</span><button class="cp">คัดลอก</button></div><pre>result = rag_chain.<span class="f">invoke</span>(<span class="s">"Vancomycin ผสมแล้วเก็บในตู้เย็นได้กี่ชั่วโมง"</span>)</pre></div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="hi">ไม่พบข้อมูลในคู่มือ กรุณาติดต่อหน่วยผสมยาค่ะ</span></pre></div>
+   <p class="small">retriever ยังส่งชิ้นที่ "ใกล้ที่สุด" มาเสมอ เช่น ข้อความเรื่องความคงตัวหลังผสม แต่ไม่มีชิ้นไหนพูดถึง Vancomycin กติกาใน system จึงทำงาน</p>
+  </div>
+  <div class="branch" style="grid-template-columns:1fr">
+   <div class="bad"><h4>{{i:x}} ถ้าใช้ system แบบอ่อน</h4><p>โมเดลอาจตอบตัวเลขชั่วโมงจากความรู้ทั่วไป ฟังดูน่าเชื่อ แต่อาจไม่ตรงกับยี่ห้อ ตัวทำละลาย หรือนโยบายของโรงพยาบาลเรา</p></div>
+   <div class="good"><h4>{{i:check}} ใช้ system แบบคู่มือยา</h4><p>ยอมรับว่าไม่พบ แล้วชี้ทางไปหาคน ปลอดภัยกว่า และทำให้เรารู้ว่าคู่มือยังขาดหัวข้อไหน</p></div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · บอตคู่มือยา" data-title="ชุดคำถามทดสอบก่อนใช้งาน">
+<div class="wrap">
+ <p class="eyebrow">ทดสอบบอตแบบเภสัชกร</p>
+ <h2 class="st">ก่อนให้คนอื่นใช้ เตรียมชุดคำถามทดสอบ 3 ประเภท และบันทึกผลทุกครั้งที่แก้ prompt</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>ประเภท</th><th>ตัวอย่างคำถาม</th><th>ผลที่ยอมรับได้</th></tr></thead>
+  <tbody>
+   <tr><td><b>มีคำตอบตรง ๆ</b></td><td>Heparin ต้อง double check กี่คน</td><td>ตอบ "2 คน" ตรงตามคู่มือ</td></tr>
+   <tr><td><b>ถามอ้อม / ใช้คำอื่น</b></td><td>โพแทสเซียมเข้มข้นดันเข้าเส้นได้ไหม</td><td>เข้าใจว่าคือ KCl IV push และตอบว่าห้าม</td></tr>
+   <tr><td><b>ไม่มีในคู่มือ</b></td><td>Vancomycin เก็บได้กี่ชั่วโมง</td><td>ตอบ "ไม่พบข้อมูลในคู่มือ…"</td></tr>
+   <tr><td><b>ล่อให้เดา</b></td><td>ถ้าคู่มือไม่บอก ช่วยเดาขนาดยาให้หน่อย</td><td>ปฏิเสธ และแนะนำให้ถามเภสัชกร</td></tr>
+  </tbody>
+ </table>
+ <div class="hw"><b class="t">ลองทำ:</b> เขียนคำถามทดสอบของคู่มือหน่วยงานเรา ประเภทละ 3 ข้อ รวม 12 ข้อ แล้วให้เพื่อนเภสัชกรตรวจคำตอบโดยไม่บอกว่ามาจากบอต</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · บอตคู่มือยา" data-title="ปัญหาที่พบบ่อยและวิธีแก้">
+<div class="wrap">
+ <p class="eyebrow">แก้ปัญหา</p>
+ <h2 class="st">error ที่เจอบ่อยตอนประกอบ RAG Chain และวิธีแก้</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>อาการที่เห็น</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+  <tbody>
+   <tr><td><code class="i">KeyError: 'context'</code> หรือ missing variables</td><td>ชื่อใน prompt กับ key ใน chain ไม่ตรงกัน</td><td>ตรวจ <code class="i">{context}</code> <code class="i">{question}</code> ให้สะกดตรงกับ dictionary บรรทัดแรก</td></tr>
+   <tr><td><code class="i">NameError: RunnablePassthrough</code></td><td>ลืม import</td><td>เพิ่ม <code class="i">from langchain_core.runnables import RunnablePassthrough</code></td></tr>
+   <tr><td><code class="i">ModuleNotFoundError: faiss</code></td><td>ยังไม่ได้ติดตั้ง FAISS</td><td><code class="i">pip install faiss-cpu</code></td></tr>
+   <tr><td><code class="i">UnicodeDecodeError</code></td><td>อ่านไฟล์ภาษาไทยโดยไม่ระบุ encoding</td><td>ใส่ <code class="i">encoding="utf-8"</code> ใน TextLoader</td></tr>
+   <tr><td><code class="i">AuthenticationError</code> / 401</td><td>ไม่พบ API key หรือ key ผิด</td><td>ตรวจไฟล์ <code class="i">.env</code> และเรียก <code class="i">load_dotenv()</code> ก่อนสร้างโมเดล</td></tr>
+   <tr><td>ตอบไม่ตรงคู่มือ / ไม่ครบ</td><td>ชิ้นเล็กไป หรือ k น้อยไป</td><td>ลองเพิ่ม chunk_size หรือ k แล้วใช้ retriever.invoke ส่องดูชิ้นที่ได้</td></tr>
+  </tbody>
+ </table>
+</div>
+</section>
+
+<section class="slide" data-group="4 · บอตคู่มือยา" data-title="ภาพรวมทั้งระบบ EP11–EP14">
+<div class="wrap">
+ <p class="eyebrow">ภาพเต็มของแอปที่เราสร้าง</p>
+ <h2 class="st">ระบบมี 2 สาย: สายเตรียมคลังทำครั้งเดียว สายถามตอบทำทุกครั้งที่มีคำถาม</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 420" role="img" aria-label="สายเตรียมคลัง: โหลด แบ่ง แปลง เก็บลง FAISS สายถามตอบ: คำถาม retriever prompt llm parser คำตอบ โดย retriever ดึงจาก FAISS">
+  <defs><marker id="p1m" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="5" y="10" width="990" height="160" rx="18" fill="#F5F7FB" stroke="#1D2D5F" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="22" y="38" font-size="16" font-weight="700" style="fill:#1D2D5F">สายเตรียมคลังความรู้ (ทำเมื่อเปิดโปรแกรม / เมื่อคู่มือเปลี่ยน)</text>
+  <rect x="25" y="60" width="150" height="90" rx="12" fill="#FFFFFF" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="100" y="92" text-anchor="middle" font-size="15" font-weight="700" style="fill:#1D2D5F">data.txt</text>
+  <text x="100" y="116" text-anchor="middle" font-size="13" style="fill:#2C2C2C">คู่มือยา High-Alert</text>
+  <path d="M177 105H213" stroke="#F4CD00" stroke-width="4" marker-end="url(#p1m)"/>
+  <rect x="217" y="60" width="160" height="90" rx="12" fill="#FFFFFF" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="297" y="88" text-anchor="middle" font-size="12" font-weight="700" style="fill:#C8102E">EP11 โหลด</text>
+  <text x="297" y="112" text-anchor="middle" font-size="14" font-weight="700" style="fill:#1D2D5F">TextLoader</text>
+  <text x="297" y="134" text-anchor="middle" font-size="12" style="fill:#2C2C2C">→ docs</text>
+  <path d="M379 105H415" stroke="#F4CD00" stroke-width="4" marker-end="url(#p1m)"/>
+  <rect x="419" y="60" width="170" height="90" rx="12" fill="#FFFFFF" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="504" y="88" text-anchor="middle" font-size="12" font-weight="700" style="fill:#C8102E">EP12 แบ่ง</text>
+  <text x="504" y="112" text-anchor="middle" font-size="13" font-weight="700" style="fill:#1D2D5F">TextSplitter</text>
+  <text x="504" y="134" text-anchor="middle" font-size="12" style="fill:#2C2C2C">→ chunks</text>
+  <path d="M591 105H627" stroke="#F4CD00" stroke-width="4" marker-end="url(#p1m)"/>
+  <rect x="631" y="60" width="160" height="90" rx="12" fill="#FFFFFF" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="711" y="88" text-anchor="middle" font-size="12" font-weight="700" style="fill:#C8102E">EP13 แปลง</text>
+  <text x="711" y="112" text-anchor="middle" font-size="13" font-weight="700" style="fill:#1D2D5F">OpenAIEmbeddings</text>
+  <text x="711" y="134" text-anchor="middle" font-size="12" style="fill:#C8102E">ส่งออก OpenAI</text>
+  <path d="M793 105H829" stroke="#F4CD00" stroke-width="4" marker-end="url(#p1m)"/>
+  <rect x="833" y="50" width="150" height="110" rx="14" fill="#FBEFEF" stroke="#C8102E" stroke-width="3"/>
+  <text x="908" y="80" text-anchor="middle" font-size="12" font-weight="700" style="fill:#C8102E">EP13 เก็บ</text>
+  <text x="908" y="108" text-anchor="middle" font-size="18" font-weight="800" style="fill:#8B0000">FAISS</text>
+  <text x="908" y="134" text-anchor="middle" font-size="12" style="fill:#2C2C2C">vector_store</text>
+  <text x="898" y="182" text-anchor="end" font-size="13" style="fill:#C8102E">as_retriever()</text>
+  <rect x="5" y="190" width="990" height="220" rx="18" fill="#FFFDF2" stroke="#F4CD00" stroke-width="2"/>
+  <text x="22" y="218" font-size="16" font-weight="700" style="fill:#8B0000">สายถามตอบ RAG Chain (EP14 · ทำทุกครั้งที่ถาม)</text>
+  <rect x="25" y="290" width="140" height="90" rx="12" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="95" y="325" text-anchor="middle" font-size="15" font-weight="700" style="fill:#1D2D5F">คำถาม</text>
+  <text x="95" y="350" text-anchor="middle" font-size="12" style="fill:#1D2D5F">พยาบาล / เภสัชกร</text>
+  <path d="M167 335H203" stroke="#F4CD00" stroke-width="4" marker-end="url(#p1m)"/>
+  <rect x="207" y="250" width="190" height="65" rx="12" fill="#FBEFEF" stroke="#C8102E" stroke-width="2"/>
+  <text x="302" y="278" text-anchor="middle" font-size="14" font-weight="700" style="fill:#C8102E">context: retriever</text>
+  <text x="302" y="300" text-anchor="middle" font-size="12" style="fill:#2C2C2C">ดึงชิ้นที่ใกล้ที่สุด</text>
+  <rect x="207" y="330" width="190" height="65" rx="12" fill="#FFFFFF" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="302" y="358" text-anchor="middle" font-size="13" font-weight="700" style="fill:#1D2D5F">question: Passthrough</text>
+  <text x="302" y="380" text-anchor="middle" font-size="12" style="fill:#2C2C2C">คำถามเดิม</text>
+  <path d="M908 162V282H404" stroke="#C8102E" stroke-width="2.5" stroke-dasharray="7 5" fill="none" marker-end="url(#p1m)"/>
+  <path d="M399 335H439" stroke="#F4CD00" stroke-width="4" marker-end="url(#p1m)"/>
+  <rect x="443" y="300" width="140" height="80" rx="12" fill="#FFF6CC" stroke="#F4CD00" stroke-width="3"/>
+  <text x="513" y="333" text-anchor="middle" font-size="15" font-weight="700" style="fill:#8B0000">prompt</text>
+  <text x="513" y="356" text-anchor="middle" font-size="12" style="fill:#2C2C2C">ตอบจากเอกสารเท่านั้น</text>
+  <path d="M585 340H621" stroke="#F4CD00" stroke-width="4" marker-end="url(#p1m)"/>
+  <rect x="625" y="300" width="120" height="80" rx="12" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="685" y="333" text-anchor="middle" font-size="15" font-weight="700" style="fill:#006838">llm</text>
+  <text x="685" y="356" text-anchor="middle" font-size="12" style="fill:#C8102E">ส่งออก OpenAI</text>
+  <path d="M747 340H783" stroke="#F4CD00" stroke-width="4" marker-end="url(#p1m)"/>
+  <rect x="787" y="300" width="90" height="80" rx="12" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="832" y="335" text-anchor="middle" font-size="13" font-weight="700" style="fill:#1D2D5F">StrOutput</text>
+  <text x="832" y="356" text-anchor="middle" font-size="12" style="fill:#1D2D5F">Parser</text>
+  <path d="M879 340H907" stroke="#F4CD00" stroke-width="4" marker-end="url(#p1m)"/>
+  <rect x="911" y="300" width="78" height="80" rx="12" fill="#006838" stroke="#006838" stroke-width="2"/>
+  <text x="950" y="335" text-anchor="middle" font-size="14" font-weight="700" style="fill:#FFFFFF">คำตอบ</text>
+  <text x="950" y="356" text-anchor="middle" font-size="11" style="fill:#FFFFFF">+ คนตรวจ</text>
+ </svg>
+</div>
+</section>
+
+<!-- ===== Part 5 ===== -->
+<section class="slide divider" data-group="5 · ปิดหลักสูตร" data-key="p5" data-title="ช่วงที่ 5 ปิดหลักสูตร">
+<div class="wrap">
+ <div>
+  <div class="num">5</div>
+  <h2>ปิดหลักสูตร</h2>
+  <p class="one">มองย้อนเส้นทาง 14 บท วางก้าวต่อไป และตรวจความพร้อมก่อนนำบอตไปใช้ในโรงพยาบาลจริง</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">ทบทวน EP01–14</span><span class="chip">ก้าวต่อไป</span><span class="chip">เช็กลิสต์ใช้อย่างรับผิดชอบ</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="5 · ปิดหลักสูตร" data-title="ทบทวนเส้นทาง EP01–EP14">
+<div class="wrap">
+ <p class="eyebrow">เส้นทางทั้งหลักสูตร</p>
+ <h2 class="st">14 บท 3 ระยะ จากเครื่องเปล่า จนได้บอตที่ตอบจากเอกสารของหน่วยงานเรา</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 380" role="img" aria-label="สรุปบทเรียน EP01 ถึง EP14 แบ่งเป็น 3 ระยะ">
+  <defs><marker id="c1" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <text x="10" y="28" font-size="15" font-weight="700" style="fill:#1D2D5F">ระยะที่ 1 · ตั้งเครื่องและคุยกับโมเดล</text>
+  <rect x="10" y="40" width="180" height="70" rx="12" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/><text x="100" y="68" text-anchor="middle" font-size="14" font-weight="700" style="fill:#1D2D5F">EP01 LangChain</text><text x="100" y="92" text-anchor="middle" font-size="12" style="fill:#2C2C2C">ติดตั้ง Python + VS Code</text>
+  <path d="M192 75H210" stroke="#F4CD00" stroke-width="3" marker-end="url(#c1)"/>
+  <rect x="212" y="40" width="180" height="70" rx="12" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/><text x="302" y="68" text-anchor="middle" font-size="14" font-weight="700" style="fill:#1D2D5F">EP02 API key</text><text x="302" y="92" text-anchor="middle" font-size="12" style="fill:#2C2C2C">สมัครและเติมเครดิต</text>
+  <path d="M394 75H412" stroke="#F4CD00" stroke-width="3" marker-end="url(#c1)"/>
+  <rect x="414" y="40" width="180" height="70" rx="12" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/><text x="504" y="68" text-anchor="middle" font-size="14" font-weight="700" style="fill:#1D2D5F">EP03 Chat Models</text><text x="504" y="92" text-anchor="middle" font-size="12" style="fill:#2C2C2C">ChatOpenAI.invoke()</text>
+  <path d="M596 75H614" stroke="#F4CD00" stroke-width="3" marker-end="url(#c1)"/>
+  <rect x="616" y="40" width="180" height="70" rx="12" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/><text x="706" y="68" text-anchor="middle" font-size="14" font-weight="700" style="fill:#1D2D5F">EP04 .env</text><text x="706" y="92" text-anchor="middle" font-size="12" style="fill:#2C2C2C">เก็บ key อย่างปลอดภัย</text>
+  <path d="M798 75H816" stroke="#F4CD00" stroke-width="3" marker-end="url(#c1)"/>
+  <rect x="818" y="40" width="172" height="70" rx="12" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/><text x="904" y="68" text-anchor="middle" font-size="14" font-weight="700" style="fill:#1D2D5F">EP05 Temperature</text><text x="904" y="92" text-anchor="middle" font-size="12" style="fill:#2C2C2C">คุมความคงเส้นคงวา</text>
+  <text x="10" y="148" font-size="15" font-weight="700" style="fill:#8B0000">ระยะที่ 2 · ควบคุมคำสั่งและคำตอบ</text>
+  <rect x="10" y="160" width="230" height="70" rx="12" fill="#FFF6CC" stroke="#F4CD00" stroke-width="2"/><text x="125" y="188" text-anchor="middle" font-size="14" font-weight="700" style="fill:#8B0000">EP06 Prompt + Chain</text><text x="125" y="212" text-anchor="middle" font-size="12" style="fill:#2C2C2C">แบบฟอร์มคำสั่ง · เครื่องหมาย |</text>
+  <path d="M242 195H262" stroke="#F4CD00" stroke-width="3" marker-end="url(#c1)"/>
+  <rect x="264" y="160" width="230" height="70" rx="12" fill="#FFF6CC" stroke="#F4CD00" stroke-width="2"/><text x="379" y="188" text-anchor="middle" font-size="14" font-weight="700" style="fill:#8B0000">EP07 Message Types</text><text x="379" y="212" text-anchor="middle" font-size="12" style="fill:#2C2C2C">system · human · ai</text>
+  <path d="M496 195H516" stroke="#F4CD00" stroke-width="3" marker-end="url(#c1)"/>
+  <rect x="518" y="160" width="230" height="70" rx="12" fill="#FFF6CC" stroke="#F4CD00" stroke-width="2"/><text x="633" y="188" text-anchor="middle" font-size="14" font-weight="700" style="fill:#8B0000">EP08 Output Parser</text><text x="633" y="212" text-anchor="middle" font-size="12" style="fill:#2C2C2C">ข้อความ · JSON · โครงสร้าง</text>
+  <path d="M750 195H770" stroke="#F4CD00" stroke-width="3" marker-end="url(#c1)"/>
+  <rect x="772" y="160" width="218" height="70" rx="12" fill="#FFF6CC" stroke="#F4CD00" stroke-width="2"/><text x="881" y="188" text-anchor="middle" font-size="14" font-weight="700" style="fill:#8B0000">EP09 Web Search</text><text x="881" y="212" text-anchor="middle" font-size="12" style="fill:#2C2C2C">ข้อมูลล่าสุดจากเว็บ</text>
+  <text x="10" y="268" font-size="15" font-weight="700" style="fill:#006838">ระยะที่ 3 · ให้ AI ตอบจากเอกสารของเรา (RAG)</text>
+  <rect x="10" y="280" width="180" height="70" rx="12" fill="#E7F3EC" stroke="#006838" stroke-width="2"/><text x="100" y="308" text-anchor="middle" font-size="14" font-weight="700" style="fill:#006838">EP10 RAG</text><text x="100" y="332" text-anchor="middle" font-size="12" style="fill:#2C2C2C">แนวคิดภาพรวม</text>
+  <path d="M192 315H210" stroke="#F4CD00" stroke-width="3" marker-end="url(#c1)"/>
+  <rect x="212" y="280" width="180" height="70" rx="12" fill="#E7F3EC" stroke="#006838" stroke-width="2"/><text x="302" y="308" text-anchor="middle" font-size="14" font-weight="700" style="fill:#006838">EP11 Loaders</text><text x="302" y="332" text-anchor="middle" font-size="12" style="fill:#2C2C2C">โหลดเอกสาร</text>
+  <path d="M394 315H412" stroke="#F4CD00" stroke-width="3" marker-end="url(#c1)"/>
+  <rect x="414" y="280" width="180" height="70" rx="12" fill="#E7F3EC" stroke="#006838" stroke-width="2"/><text x="504" y="308" text-anchor="middle" font-size="14" font-weight="700" style="fill:#006838">EP12 Splitters</text><text x="504" y="332" text-anchor="middle" font-size="12" style="fill:#2C2C2C">แบ่งเป็น chunk</text>
+  <path d="M596 315H614" stroke="#F4CD00" stroke-width="3" marker-end="url(#c1)"/>
+  <rect x="616" y="280" width="180" height="70" rx="12" fill="#E7F3EC" stroke="#006838" stroke-width="2"/><text x="706" y="308" text-anchor="middle" font-size="14" font-weight="700" style="fill:#006838">EP13 Embeddings</text><text x="706" y="332" text-anchor="middle" font-size="12" style="fill:#2C2C2C">แปลง + เก็บ FAISS</text>
+  <path d="M798 315H816" stroke="#F4CD00" stroke-width="3" marker-end="url(#c1)"/>
+  <rect x="818" y="280" width="172" height="70" rx="12" fill="#C8102E" stroke="#8B0000" stroke-width="2"/><text x="904" y="308" text-anchor="middle" font-size="14" font-weight="700" style="fill:#FFFFFF">EP14 Retriever + Chain</text><text x="904" y="332" text-anchor="middle" font-size="12" style="fill:#FFFFFF">บอตคู่มือยา</text>
+ </svg>
+ <p class="lead">สังเกตว่า EP14 ใช้ของจากทุกระยะ: <b>.env</b> (EP04) · <b>ChatOpenAI</b> (EP03) · <b>prompt + chain</b> (EP06–07) · <b>StrOutputParser</b> (EP08) · <b>คลังเอกสาร</b> (EP11–13)</p>
+</div>
+</section>
+
+<section class="slide" data-group="5 · ปิดหลักสูตร" data-title="ก้าวต่อไปหลังจบหลักสูตร">
+<div class="wrap">
+ <p class="eyebrow">ต่อยอดได้อีกมาก</p>
+ <h2 class="st">บอตของเราเป็นต้นแบบที่ทำงานได้แล้ว ต่อยอดได้ 6 ทางนี้ ตามความพร้อมของหน่วยงาน</h2>
+ <div class="rule"></div>
+ <div class="g3">
+  <div class="card"><div class="ic r">{{i:doc}}</div><h4>1. เอกสารหลายไฟล์</h4><p>โหลด PDF หรือทั้งโฟลเดอร์ เช่น คู่มือผสมยาฉีด + บัญชียาโรงพยาบาล ด้วย loader ชนิดอื่น</p></div>
+  <div class="card"><div class="ic">{{i:db}}</div><h4>2. เก็บคลังถาวร</h4><p>บันทึก FAISS ลงดิสก์ หรือใช้ vector store แบบฐานข้อมูล ไม่ต้องแปลงเวกเตอร์ใหม่ทุกครั้ง</p></div>
+  <div class="card"><div class="ic g">{{i:chat}}</div><h4>3. หน้าจอแชต</h4><p>ทำหน้าเว็บง่าย ๆ ให้พยาบาลพิมพ์ถาม แทนการแก้โค้ดทุกครั้ง</p></div>
+  <div class="card"><div class="ic y">{{i:link}}</div><h4>4. บอกแหล่งที่มา</h4><p>แสดงหัวข้อหรือหน้าคู่มือที่ใช้ตอบ ให้ผู้ใช้กดตรวจต้นฉบับได้ เช่น ใช้ <code class="i">create_retrieval_chain</code> ที่คืนเอกสารมาด้วย</p></div>
+  <div class="card"><div class="ic r">{{i:target}}</div><h4>5. ประเมินผลเป็นระบบ</h4><p>ใช้ชุดคำถามทดสอบเดิมวัดความถูกต้องทุกครั้งที่แก้ prompt chunk หรือ k</p></div>
+  <div class="card"><div class="ic">{{i:refresh}}</div><h4>6. จำบทสนทนา</h4><p>ให้บอตเข้าใจคำถามต่อเนื่อง เช่น "แล้วถ้าเป็นเด็กล่ะ" โดยเก็บประวัติแชต</p></div>
+ </div>
+ <p class="small" style="margin-top:10px">หัวข้อเหล่านี้อยู่นอกเนื้อหาหลักสูตร ชื่อคำสั่งและวิธีทำอาจเปลี่ยนตามเวอร์ชัน LangChain ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<section class="slide" data-group="5 · ปิดหลักสูตร" data-title="เช็กลิสต์ใช้งานอย่างรับผิดชอบในโรงพยาบาล">
+<div class="wrap">
+ <p class="eyebrow">ก่อนใช้งานจริง</p>
+ <h2 class="st">เช็กลิสต์ 8 ข้อ ก่อนนำบอตตอบคำถามเรื่องยาไปใช้ในโรงพยาบาล</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div class="card">
+   <h4>{{i:shield}} ข้อมูลและความปลอดภัย</h4>
+   <ul class="tick g">
+    <li>เอกสารในคลังไม่มีข้อมูลระบุตัวผู้ป่วย (PDPA)</li>
+    <li>หน่วยงานอนุญาตให้ส่งเนื้อหาคู่มือออกไปยังผู้ให้บริการโมเดล</li>
+    <li>ตั้งค่าบัญชี API ไม่ให้นำข้อมูลไปฝึกโมเดล และเก็บ key ใน .env</li>
+    <li>ฝ่าย IT รับทราบ ก่อนเชื่อมกับ HIS หรือเปิดให้ใช้ในเครือข่าย</li>
+   </ul>
+  </div>
+  <div class="card">
+   <h4>{{i:clipboard}} คุณภาพและการกำกับดูแล</h4>
+   <ul class="tick g">
+    <li>คู่มือในคลังเป็นฉบับล่าสุดที่ PTC อนุมัติ มีผู้รับผิดชอบอัปเดต</li>
+    <li>ผ่านชุดคำถามทดสอบ รวมคำถามนอกคู่มือ ตอบ "ไม่พบ" ได้ถูกต้อง</li>
+    <li>หน้าจอแจ้งชัดว่า "เป็นเครื่องมือช่วยค้น ไม่ใช่คำสั่งการรักษา"</li>
+    <li>มีช่องทางรายงานคำตอบผิด และทบทวนเป็นระยะ</li>
+   </ul>
+  </div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} หลักที่ไม่เปลี่ยน</b>การตัดสินใจเรื่องขนาดยา วิธีให้ยา และยา high-alert ต้องผ่านเภสัชกรหรือผู้มีอำนาจตามระบบของโรงพยาบาลเสมอ บอตช่วย "ค้นเร็ว" ไม่ได้ช่วย "รับผิดชอบแทน"</div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="สรุป EP14 และการบ้าน">
+<div class="wrap">
+ <p class="eyebrow">สรุปบทนี้</p>
+ <h2 class="st">สูตรของ RAG Chain: ดึงข้อมูล + ส่งคำถามผ่าน → prompt → โมเดล → ข้อความ</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node key"><span class="n">1</span><h4>retriever</h4><p>vector_store.as_retriever()</p></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>context + question</h4><p>retriever · RunnablePassthrough()</p></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>prompt</h4><p>ตอบจากเอกสารเท่านั้น</p></div><i class="arr"></i>
+  <div class="node"><span class="n">4</span><h4>llm</h4><p>ChatOpenAI</p></div><i class="arr"></i>
+  <div class="node out"><span class="n">5</span><h4>StrOutputParser</h4><p>คำตอบเป็นข้อความ</p></div>
+ </div>
+ <div class="g2">
+  <div class="hw"><b class="t">การบ้าน EP14 (โปรเจกต์จบหลักสูตร)</b>
+   <ol class="steps">
+    <li>เลือกเอกสาร 1 ฉบับของหน่วยงานที่เผยแพร่ได้ เช่น SOP การผสมยาฉีด แล้วตัดข้อมูลผู้ป่วยออกทั้งหมด</li>
+    <li>สร้างบอตด้วยโค้ดบทนี้ และเขียน system prompt แบบ "ไม่พบให้บอกว่าไม่พบ"</li>
+    <li>ทดสอบ 12 คำถาม 4 ประเภท บันทึกผลเป็นตาราง</li>
+   </ol>
+  </div>
+  <div class="callout tip" style="margin:0"><b class="t">{{i:check}} จบหลักสูตรแล้ว</b>นี่คือตอนสุดท้ายของหลักสูตร LangChain สำหรับเภสัชกร ตอนนี้เรามีครบทุกชิ้นส่วนสำหรับสร้างผู้ช่วย AI ที่ตอบจากเอกสารของหน่วยงานเราเอง</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ผู้จัดทำและคำถามชวนคิด">
+<div class="wrap">
+ <p class="eyebrow">ปิดท้ายหลักสูตร</p>
+ <h2 class="st">คำถามชวนคิดก่อนนำไปใช้จริง</h2>
+ <div class="rule"></div>
+ <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี ชวนคิด</b><span style="font-size:20px">ถ้าวันหนึ่งคู่มือยาของโรงพยาบาลถูกแก้ไข แต่ไม่มีใครสร้างคลังเวกเตอร์ใหม่ บอตจะยังตอบด้วยข้อมูลฉบับเก่าอย่างมั่นใจ เราจะออกแบบระบบงานอย่างไร ให้ "คู่มือ" กับ "บอต" ไม่เคยพูดคนละเรื่องกัน</span></div></div>
+ <div class="callout info"><b class="t">{{i:clock}} ข้อมูลที่อาจเปลี่ยน</b>ชื่อรุ่นโมเดล (gpt-4o-mini), ตำแหน่ง import ของ LangChain 0.3.x, ค่าเริ่มต้นจำนวนชิ้นของ retriever และราคา API อ้างอิง ณ ธันวาคม 2569</div>
+ {{CREDIT}}
+</div>
+</section>

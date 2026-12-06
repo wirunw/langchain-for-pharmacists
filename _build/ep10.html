@@ -1,0 +1,684 @@
+<!--META {"title":"EP10 RAG","deck":"LangChain สำหรับเภสัชกร · EP10 RAG (Retrieval-Augmented Generation)","sub":"บรรยายโดย อ.หมี · ดร.ภก.วิรุณ เวชศิริ","out":"EP10-RAG.html"} -->
+
+<section class="slide hero" data-group="เริ่มต้น" data-title="หน้าเปิด">
+<div class="wrap">
+ <div>
+  <span class="tag">หลักสูตร LangChain สำหรับเภสัชกร · EP10 / 14</span>
+  <h1>RAG<br>ให้ AI ตอบจากเอกสารของเรา</h1>
+  <p class="sub">Retrieval-Augmented Generation · ภาพรวมก่อนลงมือสร้างแชตบอตคู่มือยาของโรงพยาบาล</p>
+  <div class="goldline"></div>
+  <p class="who">บรรยายโดย <b>อ.หมี</b> · ดร.ภก.วิรุณ เวชศิริ<br>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์</p>
+  <p class="hint">เลื่อนหน้าด้วย <kbd>←</kbd> <kbd>→</kbd> หรือปุ่มด้านล่าง · กด <kbd>F</kbd> เพื่อเต็มจอ</p>
+ </div>
+ <img class="m" alt="อ.หมี ผู้บรรยาย">
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้เราจะเรียนอะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม EP10</p>
+ <h2 class="st">บทนี้มี 5 ช่วง เป็น "แผนที่" ของ RAG ก่อนลงมือเขียนโค้ดใน EP11–EP14</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="map">
+   <a data-go="p1" href="#"><span class="n">1</span><div><h4>ทำไมต้องมี RAG</h4><p>AI ไม่รู้จักเอกสารในโรงพยาบาลเรา และ RAG แก้ปัญหานี้อย่างไร</p></div></a>
+   <a data-go="p2" href="#"><span class="n">2</span><div><h4>ประโยชน์และงานที่ใช้ได้</h4><p>ลดการตอบมั่ว อ้างอิงแหล่งได้ อัปเดตได้โดยไม่ฝึกโมเดลใหม่</p></div></a>
+   <a data-go="p3" href="#"><span class="n">3</span><div><h4>ขั้นตอนการทำงานทั้งระบบ</h4><p>สายเตรียมคลังเอกสาร และสายถาม-ค้น-ตอบ</p></div></a>
+   <a data-go="p4" href="#"><span class="n">4</span><div><h4>เจาะทีละองค์ประกอบ</h4><p>Chunk · Embedding · Vector Store · Retriever</p></div></a>
+   <a data-go="p5" href="#"><span class="n">5</span><div><h4>RAG ใน LangChain</h4><p>จับคู่แต่ละขั้นกับ EP11–EP14 และดูโค้ดตัวอย่างล่วงหน้า</p></div></a>
+  </div>
+  <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บทนี้ยังไม่เขียนโค้ดครับ แต่เป็นบทที่สำคัญที่สุดของระยะที่ 3 ถ้าเห็นภาพรวมชัด อีก 4 บทข้างหน้าจะเหมือนต่อจิ๊กซอว์ทีละชิ้น</div></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="แผนที่หลักสูตร 14 ตอน">
+<div class="wrap">
+ <p class="eyebrow">แผนที่หลักสูตร</p>
+ <h2 class="st">EP10 คือประตูสู่ระยะที่ 3 ให้ AI ตอบจากเอกสารของหน่วยงานเราเอง</h2>
+ <div class="rule"></div>
+ {{ROADMAP:10}}
+ <div class="callout tip"><b class="t">{{i:link}} ต่อจากบทที่แล้ว</b>EP09 เราให้ AI ค้นเว็บเพื่อได้ข้อมูลล่าสุด แต่ข้อมูลภายในโรงพยาบาล เช่น คู่มือยา high-alert ไม่มีบนเว็บ บทนี้จึงเปลี่ยนจาก "ค้นเว็บ" เป็น "ค้นคลังเอกสารของเรา"</div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="ก่อนเริ่ม: ความปลอดภัยเมื่อใช้เอกสาร">
+<div class="wrap">
+ <p class="eyebrow">ก่อนเริ่ม</p>
+ <h2 class="st">RAG คือการส่งเนื้อหาเอกสารของเราออกไปประมวลผล จึงต้องคัดเอกสารก่อนเสมอ</h2>
+ <div class="rule"></div>
+ <p class="lead">ทั้งตอนแปลงเอกสารเป็นตัวเลข (embedding) และตอนถาม-ตอบ เนื้อหาบางส่วนของเอกสารจะถูกส่งไปยังเซิร์ฟเวอร์ของผู้ให้บริการโมเดล</p>
+ {{SAFETY}}
+ <div class="callout" style="margin-top:12px"><b class="t">{{i:upload}} เอกสารที่ใช้ฝึกในหลักสูตรนี้</b>ใช้เฉพาะคู่มือ SOP หรือเอกสารวิชาการที่ไม่มีข้อมูลผู้ป่วย เช่น คู่มือยา high-alert ฉบับสมมติ ห้ามใช้เวชระเบียน ใบสั่งยาจริง หรือรายงาน ADR ที่ระบุตัวผู้ป่วย</div>
+</div>
+</section>
+
+<!-- ===== Part 1 ===== -->
+<section class="slide divider" data-group="1 · ทำไมต้องมี RAG" data-key="p1" data-title="ช่วงที่ 1 ทำไมต้องมี RAG">
+<div class="wrap">
+ <div>
+  <div class="num">1</div>
+  <h2>ทำไมต้องมี RAG</h2>
+  <p class="one">โมเดลเก่งเรื่องทั่วไป แต่ไม่เคยเห็นเอกสารภายในโรงพยาบาลของเรา</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">ข้อมูลเก่า</span><span class="chip">ข้อมูลภายในองค์กร</span><span class="chip">R · A · G</span><span class="chip">สอบแบบเปิดตำรา</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="1 · ทำไมต้องมี RAG" data-title="3 แหล่งความรู้ของ AI">
+<div class="wrap">
+ <p class="eyebrow">ทบทวนสิ่งที่ทำมา</p>
+ <h2 class="st">ถามเฉย ๆ ได้ความรู้เก่า ค้นเว็บได้ข้อมูลล่าสุด แต่ทั้งสองแบบไม่รู้จักเอกสารภายในของเรา</h2>
+ <div class="rule"></div>
+ <div class="g3">
+  <div class="card big"><div class="ic">{{i:brain}}</div><h4>1. ถามโมเดลตรง ๆ <span class="en">(EP03–EP08)</span></h4><p>ตอบจากสิ่งที่เรียนมาตอนฝึก ซึ่งหยุดอยู่ที่วันใดวันหนึ่งในอดีต อาจเก่าไป 1–3 ปี</p><p class="small" style="margin-top:8px">เหมือนตำราที่พิมพ์ไปแล้ว ไม่มีประกาศ อย. ฉบับเดือนนี้</p></div>
+  <div class="card big"><div class="ic y">{{i:globe}}</div><h4>2. ให้ค้นเว็บ <span class="en">(EP09)</span></h4><p>ได้ข้อมูลล่าสุดที่เผยแพร่สาธารณะ เช่น ประกาศเรียกคืนยา หรือ safety alert ของ FDA/EMA</p><p class="small" style="margin-top:8px">แต่ SOP ของโรงพยาบาลไม่ได้อยู่บนเว็บ</p></div>
+  <div class="card big"><div class="ic g">{{i:hospital}}</div><h4>3. ค้นเอกสารของเรา <span class="en">(EP10–EP14 · RAG)</span></h4><p>ให้ AI อ่านคู่มือยา high-alert และคู่มือความคงตัวยาฉีดหลังผสมของโรงพยาบาล แล้วตอบจากนั้น</p><p class="small" style="margin-top:8px">นี่คือสิ่งที่เราจะสร้างในระยะที่ 3</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · ทำไมต้องมี RAG" data-title="ถาม AI เรื่องคู่มือของโรงพยาบาล">
+<div class="wrap">
+ <p class="eyebrow">ลองถามดู</p>
+ <h2 class="st">ถามเรื่องคู่มือภายใน AI ทั่วไปจะตอบ "ไม่ทราบ" หรือแย่กว่านั้นคือ "เดา" ให้ฟังดูน่าเชื่อ</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">แชตกับโมเดลทั่วไป · คำตอบแบบที่ 1</span></div>
+   <div class="mock">
+    <p class="lbl">คำถามจากพยาบาลหอผู้ป่วยใน</p>
+    <div class="field">ตามคู่มือยา high-alert ของโรงพยาบาลเรา ยาตัวไหนบ้างที่ต้อง double check ก่อนให้</div>
+    <p class="lbl">คำตอบ</p>
+    <div class="field">ขออภัย ฉันไม่สามารถเข้าถึงคู่มือภายในของโรงพยาบาลคุณได้ จึงไม่ทราบรายการที่แน่ชัด</div>
+    <p class="small"><span class="pin">1</span> ซื่อตรง แต่ใช้งานไม่ได้</p>
+   </div>
+  </div>
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">แชตกับโมเดลทั่วไป · คำตอบแบบที่ 2</span></div>
+   <div class="mock">
+    <p class="lbl">คำถามเดียวกัน</p>
+    <div class="field">ตามคู่มือยา high-alert ของโรงพยาบาลเรา ยาตัวไหนบ้างที่ต้อง double check ก่อนให้</div>
+    <p class="lbl">คำตอบ</p>
+    <div class="field ring">ตามคู่มือของโรงพยาบาลคุณ ยาที่ต้อง double check ได้แก่ insulin, heparin, KCl และ morphine ทุกครั้ง…</div>
+    <p class="small"><span class="pin">2</span> ฟังดูถูก แต่เป็นรายการทั่วไปที่โมเดล "แต่งว่าเป็นของเรา"</p>
+   </div>
+  </div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} อาการนี้เรียกว่า Hallucination</b>คือโมเดลสร้างข้อมูลที่ไม่จริงขึ้นมาอย่างมั่นใจ ในงานยาอันตรายมาก เพราะรายการ high-alert และขั้นตอนของแต่ละโรงพยาบาลไม่เหมือนกัน</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · ทำไมต้องมี RAG" data-title="RAG คืออะไร">
+<div class="wrap">
+ <p class="eyebrow">นิยาม</p>
+ <h2 class="st">RAG คือเทคนิค "ค้นเอกสารที่เกี่ยวข้องก่อน แล้วแนบให้โมเดลอ่านประกอบการตอบ"</h2>
+ <div class="rule"></div>
+ <div class="g3">
+  <div class="card big"><div class="ic r">{{i:search}}</div><h4>R · Retrieval <span class="en">การค้นคืน</span></h4><p>ค้นและดึงข้อความที่เกี่ยวกับคำถามออกมาจากคลังเอกสารหรือฐานข้อมูลภายนอก</p><p class="small" style="margin-top:8px">เช่น ดึงหัวข้อ "KCl concentrate" จากคู่มือ high-alert</p></div>
+  <div class="card big"><div class="ic y">{{i:layers}}</div><h4>A · Augmented <span class="en">การเสริม</span></h4><p>นำข้อความที่ค้นได้ไปเติมลงใน prompt เป็นบริบท ให้โมเดลมีข้อมูลประกอบ</p><p class="small" style="margin-top:8px">เหมือนแนบหน้าคู่มือไปกับคำถาม</p></div>
+  <div class="card big"><div class="ic g">{{i:chat}}</div><h4>G · Generation <span class="en">การสร้างคำตอบ</span></h4><p>โมเดลเรียบเรียงคำตอบเป็นภาษาคน โดยอิงจากข้อความที่แนบไป ไม่ใช่จากความจำ</p><p class="small" style="margin-top:8px">ตอบสั้น ชัด และบอกได้ว่ามาจากหัวข้อไหน</p></div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>จุดสำคัญคือ RAG <b>ไม่ได้ทำให้โมเดลจำเอกสารเรา</b> แต่หยิบหน้าที่เกี่ยวข้องมาให้อ่านทุกครั้งที่มีคำถาม เอกสารยังอยู่ที่เรา แก้เมื่อไรก็ได้</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · ทำไมต้องมี RAG" data-title="เปรียบเทียบ: สอบแบบเปิดตำรา">
+<div class="wrap">
+ <p class="eyebrow">ภาพเปรียบเทียบ</p>
+ <h2 class="st">RAG เปลี่ยนการ "สอบปิดตำรา" ให้เป็น "สอบเปิดตำรา" เหมือนเภสัชกรที่เปิดบัญชียาก่อนตอบ</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="bad">
+   <h4>{{i:brain}} ปิดตำรา: โมเดลตอบจากความจำ</h4>
+   <ul class="tick">
+    <li>พยาบาลโทรถามว่า Vancomycin ผสมแล้วเก็บได้นานเท่าไร</li>
+    <li>เภสัชกรตอบจากความจำทันที ไม่เปิดคู่มือ</li>
+    <li>ถ้าจำผิด หรือโรงพยาบาลเพิ่งเปลี่ยนสารละลายที่ใช้ผสม ก็ตอบผิดโดยไม่รู้ตัว</li>
+    <li>บอกไม่ได้ว่าข้อมูลมาจากไหน</li>
+   </ul>
+  </div>
+  <div class="good">
+   <h4>{{i:book}} เปิดตำรา: RAG</h4>
+   <ul class="tick g">
+    <li>คำถามเดียวกันเข้ามา</li>
+    <li>เภสัชกรเปิดคู่มือความคงตัวยาฉีดหลังผสม หาหน้า Vancomycin ก่อน</li>
+    <li>ตอบตามตารางในคู่มือฉบับปัจจุบัน</li>
+    <li>บอกได้ว่า "อ้างอิงคู่มือฉบับปี 2569 หัวข้อ 4.1"</li>
+   </ul>
+  </div>
+ </div>
+ <div class="callout info"><b class="t">{{i:bulb}} สรุปภาพในหัว</b>โมเดล = เภสัชกรที่เก่งภาษาและเหตุผล · คลังเอกสาร = ชั้นคู่มือของห้องยา · RAG = นิสัย "เปิดคู่มือก่อนตอบทุกครั้ง"</div>
+</div>
+</section>
+
+<!-- ===== Part 2 ===== -->
+<section class="slide divider" data-group="2 · ประโยชน์และการใช้งาน" data-key="p2" data-title="ช่วงที่ 2 ประโยชน์และงานที่ใช้ได้">
+<div class="wrap">
+ <div>
+  <div class="num">2</div>
+  <h2>ประโยชน์และงานที่ใช้ได้</h2>
+  <p class="one">RAG ช่วยอะไรบ้าง และเหมาะกับงานแบบไหนในห้องยา</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">ข้อมูลเฉพาะทาง</span><span class="chip">ลด hallucination</span><span class="chip">ตรวจแหล่งที่มาได้</span><span class="chip">อัปเดตง่าย</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="2 · ประโยชน์และการใช้งาน" data-title="ประโยชน์ 4 ข้อของ RAG">
+<div class="wrap">
+ <p class="eyebrow">ประโยชน์</p>
+ <h2 class="st">RAG ทำให้คำตอบเฉพาะทางแม่นขึ้น ตรวจสอบได้ และทันสมัยตามเอกสารล่าสุด</h2>
+ <div class="rule"></div>
+ <div class="g4">
+  <div class="card big"><div class="ic">{{i:folder}}</div><h4>1. เข้าถึงข้อมูลเฉพาะทาง</h4><p>โมเดลตอบจากเอกสารที่ไม่เคยเห็นตอนฝึก เช่น SOP การผสมยาเคมีบำบัดของหน่วยงาน</p></div>
+  <div class="card big"><div class="ic r">{{i:shield}}</div><h4>2. ลด hallucination</h4><p>เมื่อมีข้อความอ้างอิงแนบไป โมเดลไม่ต้องเดา และสั่งให้ตอบ "ไม่พบในคู่มือ" ได้เมื่อหาไม่เจอ</p></div>
+  <div class="card big"><div class="ic y">{{i:clipboard}}</div><h4>3. ตรวจแหล่งที่มาได้</h4><p>แสดงได้ว่าคำตอบมาจากเอกสารไหน หัวข้อไหน เภสัชกรเปิดตรวจย้อนได้ทันที</p></div>
+  <div class="card big"><div class="ic g">{{i:refresh}}</div><h4>4. อัปเดตได้ ไม่ต้องฝึกใหม่</h4><p>คู่มือออกฉบับใหม่ ก็แค่เปลี่ยนไฟล์ในคลังแล้วประมวลผลใหม่ ไม่ต้องฝึกโมเดล (retrain)</p></div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:pill}} ตัวอย่างข้อ 4</b>PTC ประกาศเปลี่ยนความเข้มข้นมาตรฐานของ heparin infusion เราเปลี่ยนไฟล์คู่มือ high-alert ในคลัง บอตก็ตอบตามฉบับใหม่ตั้งแต่วันนั้น</div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ประโยชน์และการใช้งาน" data-title="RAG กับการฝึกโมเดลใหม่">
+<div class="wrap">
+ <p class="eyebrow">เทียบให้ชัด</p>
+ <h2 class="st">อยากให้ AI รู้เรื่องของเรา มี 2 ทาง แต่ทางที่เหมาะกับโรงพยาบาลส่วนใหญ่คือ RAG</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>มุมมอง</th><th>ฝึกโมเดลใหม่ <span class="en">(retrain / fine-tune)</span></th><th>RAG</th></tr></thead>
+  <tbody>
+   <tr><td>หลักการ</td><td>ปรับ "สมอง" ของโมเดลให้จำเนื้อหาใหม่</td><td>ไม่แตะโมเดล แค่ค้นเอกสารมาแนบทุกครั้งที่ถาม</td></tr>
+   <tr><td>เมื่อคู่มือเปลี่ยน</td><td>ต้องฝึกใหม่อีกรอบ ใช้เวลาและค่าใช้จ่ายสูง</td><td>เปลี่ยนไฟล์ในคลังแล้วประมวลผลใหม่</td></tr>
+   <tr><td>บอกแหล่งที่มา</td><td>ทำได้ยาก เพราะความรู้ปนอยู่ในโมเดล</td><td>ทำได้ เพราะรู้ว่าดึงข้อความจากหัวข้อไหน</td></tr>
+   <tr><td>ทักษะที่ต้องใช้</td><td>ต้องมีทีมข้อมูลและเครื่องประมวลผลแรง</td><td>Python + LangChain ระดับที่เราเรียนในหลักสูตรนี้</td></tr>
+   <tr><td>เหมาะกับ</td><td>สอนรูปแบบหรือสำนวนการเขียนเฉพาะ</td><td>ถามตอบจากคู่มือ SOP บัญชียา แนวทางที่อัปเดตบ่อย</td></tr>
+  </tbody>
+ </table>
+ <p class="small" style="margin-top:8px">คอลัมน์ retrain เป็นข้อมูลเสริมเพื่อเปรียบเทียบ หลักสูตรนี้ไม่ได้สอนการฝึกโมเดล</p>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ประโยชน์และการใช้งาน" data-title="งานที่ใช้ RAG ได้ในงานเภสัช">
+<div class="wrap">
+ <p class="eyebrow">การประยุกต์ใช้</p>
+ <h2 class="st">RAG เหมาะกับงานที่ต้องตอบหรือสรุป "จากเอกสารชุดที่เรากำหนด"</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div class="card"><div class="ic g">{{i:chat}}</div><h4>1. แชตบอตเฉพาะทาง</h4><p>บอตตอบพยาบาลเรื่องยา high-alert และความคงตัวยาฉีดหลังผสม จากคู่มือของโรงพยาบาล ตอบได้ตลอด 24 ชั่วโมง</p></div>
+  <div class="card"><div class="ic">{{i:search}}</div><h4>2. ระบบสืบค้นเอกสารองค์กร</h4><p>ค้น SOP ห้องยา ประกาศ PTC หรือเกณฑ์ DUE ด้วยภาษาธรรมดา ไม่ต้องจำชื่อไฟล์หรือคีย์เวิร์ดตรงตัว</p></div>
+  <div class="card"><div class="ic y">{{i:doc}}</div><h4>3. สรุปข้อมูลอัตโนมัติ</h4><p>สรุปรายงาน ADR ประจำเดือน (ตัดข้อมูลผู้ป่วยแล้ว) หรือสรุป safety alert ที่สะสมไว้ในคลังเป็นตาราง</p></div>
+  <div class="card"><div class="ic r">{{i:layers}}</div><h4>4. วิเคราะห์เอกสารขนาดใหญ่</h4><p>ถามตอบจากเอกสารเสนอยาเข้าบัญชีหลายร้อยหน้า หรือ monograph ยาใหม่ทั้งเล่ม</p></div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>ตัวอย่างหลักที่เราจะใช้ตลอดบทนี้คือ <b>บอตคู่มือยา high-alert + คู่มือความคงตัวยาฉีดหลังผสม</b> ของโรงพยาบาลตัวอย่าง (ข้อมูลสมมติ)</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ประโยชน์และการใช้งาน" data-title="เมื่อไรควรใช้ RAG">
+<div class="wrap">
+ <p class="eyebrow">เลือกเครื่องมือให้ถูกงาน</p>
+ <h2 class="st">ถามตัวเอง 3 ข้อ ถ้าตอบ "ใช่" ข้อใดข้อหนึ่ง งานนั้นน่าจะต้องใช้ RAG</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>คำถาม</th><th>ถ้าใช่</th><th>ตัวอย่าง</th></tr></thead>
+  <tbody>
+   <tr><td>คำตอบต้องมาจากเอกสารเฉพาะของหน่วยงานหรือไม่</td><td>ใช้ RAG</td><td>"รพ.เราใช้ KCl ความเข้มข้นมาตรฐานเท่าไร"</td></tr>
+   <tr><td>เอกสารยาวเกินกว่าจะแปะใน prompt ทุกครั้งหรือไม่</td><td>ใช้ RAG</td><td>คู่มือ 120 หน้า แต่คำถามเกี่ยวแค่ 1 หน้า</td></tr>
+   <tr><td>ต้องบอกแหล่งอ้างอิงให้ผู้ใช้ตรวจได้หรือไม่</td><td>ใช้ RAG</td><td>คำตอบต้องระบุหัวข้อในคู่มือ</td></tr>
+   <tr><td>เป็นความรู้ทั่วไปหรือข่าวล่าสุดบนเว็บ</td><td>ไม่จำเป็น ใช้โมเดลตรง ๆ หรือ EP09</td><td>"กลไกการออกฤทธิ์ของ metformin"</td></tr>
+  </tbody>
+ </table>
+ <div class="hw"><b class="t">ลองทำ:</b> เขียนรายชื่อเอกสาร 3 ฉบับในหน่วยงานที่ถูกถามซ้ำบ่อยที่สุด และไม่มีข้อมูลผู้ป่วย นี่คือผู้สมัครเข้าคลังเอกสารของบอตเรา</div>
+</div>
+</section>
+
+<!-- ===== Part 3 ===== -->
+<section class="slide divider" data-group="3 · ขั้นตอนการทำงาน" data-key="p3" data-title="ช่วงที่ 3 ขั้นตอนการทำงานทั้งระบบ">
+<div class="wrap">
+ <div>
+  <div class="num">3</div>
+  <h2>ขั้นตอนการทำงานทั้งระบบ</h2>
+  <p class="one">RAG มี 2 สาย คือเตรียมคลังเอกสารล่วงหน้า และค้น-ตอบทุกครั้งที่มีคำถาม</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Load</span><span class="chip">Split</span><span class="chip">Embed</span><span class="chip">Store</span><span class="chip">Retrieve</span><span class="chip">Generate</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="3 · ขั้นตอนการทำงาน" data-title="ภาพรวม RAG 2 สาย">
+<div class="wrap">
+ <p class="eyebrow">ภาพใหญ่ภาพเดียว</p>
+ <h2 class="st">สายบนเตรียมคลังครั้งเดียว สายล่างทำงานทุกครั้งที่มีคนถาม ทั้งสองมาบรรจบกันที่ Vector Store</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 430" role="img" aria-label="สายเตรียมคลัง: เอกสาร โหลด แบ่ง แปลงเป็นเวกเตอร์ เก็บ สายถามตอบ: คำถาม ค้นคืน เติม prompt โมเดลสร้างคำตอบ">
+  <defs><marker id="r1" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1D2D5F"/></marker><marker id="r2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C8102E"/></marker></defs>
+  <text x="20" y="28" font-size="17" font-weight="700" style="fill:#1D2D5F">สาย A · เตรียมคลังเอกสาร (Indexing) ทำครั้งเดียว หรือทำใหม่เมื่อคู่มือเปลี่ยน</text>
+  <rect x="20" y="45" width="150" height="100" rx="14" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="95" y="88" text-anchor="middle" font-size="18" font-weight="700" style="fill:#1D2D5F">เอกสาร</text>
+  <text x="95" y="114" text-anchor="middle" font-size="13" style="fill:#1D2D5F">คู่มือ high-alert</text>
+  <text x="95" y="132" text-anchor="middle" font-size="13" style="fill:#1D2D5F">คู่มือยาฉีดหลังผสม</text>
+  <rect x="215" y="45" width="150" height="100" rx="14" fill="#FFFFFF" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="290" y="88" text-anchor="middle" font-size="18" font-weight="700" style="fill:#1D2D5F">1 Load</text>
+  <text x="290" y="114" text-anchor="middle" font-size="13" style="fill:#2C2C2C">โหลดเอกสาร</text>
+  <text x="290" y="132" text-anchor="middle" font-size="13" style="fill:#2C2C2C">EP11</text>
+  <rect x="410" y="45" width="150" height="100" rx="14" fill="#FFFFFF" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="485" y="88" text-anchor="middle" font-size="18" font-weight="700" style="fill:#1D2D5F">2 Split</text>
+  <text x="485" y="114" text-anchor="middle" font-size="13" style="fill:#2C2C2C">แบ่งเป็น chunk</text>
+  <text x="485" y="132" text-anchor="middle" font-size="13" style="fill:#2C2C2C">EP12</text>
+  <rect x="605" y="45" width="150" height="100" rx="14" fill="#FFFFFF" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="680" y="88" text-anchor="middle" font-size="18" font-weight="700" style="fill:#1D2D5F">3 Embed</text>
+  <text x="680" y="114" text-anchor="middle" font-size="13" style="fill:#2C2C2C">แปลงเป็นเวกเตอร์</text>
+  <text x="680" y="132" text-anchor="middle" font-size="13" style="fill:#2C2C2C">EP13</text>
+  <rect x="800" y="150" width="180" height="120" rx="18" fill="#FFF8D6" stroke="#F4CD00" stroke-width="4"/>
+  <text x="890" y="198" text-anchor="middle" font-size="20" font-weight="800" style="fill:#8B0000">4 Vector Store</text>
+  <text x="890" y="224" text-anchor="middle" font-size="14" style="fill:#2C2C2C">คลังเวกเตอร์ (FAISS)</text>
+  <text x="890" y="246" text-anchor="middle" font-size="13" style="fill:#2C2C2C">EP13</text>
+  <path d="M172 95H211" stroke="#1D2D5F" stroke-width="3" marker-end="url(#r1)"/>
+  <path d="M367 95H406" stroke="#1D2D5F" stroke-width="3" marker-end="url(#r1)"/>
+  <path d="M562 95H601" stroke="#1D2D5F" stroke-width="3" marker-end="url(#r1)"/>
+  <path d="M757 95H890V146" stroke="#1D2D5F" stroke-width="3" fill="none" marker-end="url(#r1)"/>
+  <text x="20" y="300" font-size="17" font-weight="700" style="fill:#C8102E">สาย B · ถาม-ค้น-ตอบ (Retrieval &amp; Generation) ทำทุกครั้งที่มีคำถาม</text>
+  <rect x="20" y="315" width="150" height="100" rx="14" fill="#FBEFEF" stroke="#C8102E" stroke-width="2"/>
+  <text x="95" y="358" text-anchor="middle" font-size="18" font-weight="700" style="fill:#C8102E">คำถาม</text>
+  <text x="95" y="384" text-anchor="middle" font-size="13" style="fill:#2C2C2C">"KCl ต้องเจือจาง</text>
+  <text x="95" y="402" text-anchor="middle" font-size="13" style="fill:#2C2C2C">อย่างไร"</text>
+  <rect x="215" y="315" width="150" height="100" rx="14" fill="#FFFFFF" stroke="#C8102E" stroke-width="2"/>
+  <text x="290" y="358" text-anchor="middle" font-size="18" font-weight="700" style="fill:#C8102E">5 Retrieve</text>
+  <text x="290" y="384" text-anchor="middle" font-size="13" style="fill:#2C2C2C">ค้น chunk ที่ใกล้เคียง</text>
+  <text x="290" y="402" text-anchor="middle" font-size="13" style="fill:#2C2C2C">EP13–EP14</text>
+  <rect x="410" y="315" width="150" height="100" rx="14" fill="#FFFFFF" stroke="#C8102E" stroke-width="2"/>
+  <text x="485" y="358" text-anchor="middle" font-size="18" font-weight="700" style="fill:#C8102E">6 Augment</text>
+  <text x="485" y="384" text-anchor="middle" font-size="13" style="fill:#2C2C2C">เติม chunk ลง prompt</text>
+  <text x="485" y="402" text-anchor="middle" font-size="13" style="fill:#2C2C2C">EP14</text>
+  <rect x="605" y="315" width="150" height="100" rx="14" fill="#FFFFFF" stroke="#C8102E" stroke-width="2"/>
+  <text x="680" y="358" text-anchor="middle" font-size="18" font-weight="700" style="fill:#C8102E">7 Generate</text>
+  <text x="680" y="384" text-anchor="middle" font-size="13" style="fill:#2C2C2C">LLM เรียบเรียงคำตอบ</text>
+  <text x="680" y="402" text-anchor="middle" font-size="13" style="fill:#2C2C2C">EP14</text>
+  <rect x="800" y="315" width="180" height="100" rx="14" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="890" y="358" text-anchor="middle" font-size="18" font-weight="700" style="fill:#006838">คำตอบ + แหล่งอ้างอิง</text>
+  <text x="890" y="386" text-anchor="middle" font-size="13" style="fill:#006838">เภสัชกรตรวจก่อนใช้</text>
+  <path d="M172 365H211" stroke="#C8102E" stroke-width="3" marker-end="url(#r2)"/>
+  <path d="M367 365H406" stroke="#C8102E" stroke-width="3" marker-end="url(#r2)"/>
+  <path d="M562 365H601" stroke="#C8102E" stroke-width="3" marker-end="url(#r2)"/>
+  <path d="M757 365H796" stroke="#C8102E" stroke-width="3" marker-end="url(#r2)"/>
+  <path d="M800 230H330V311" stroke="#F4CD00" stroke-width="3" stroke-dasharray="7 5" fill="none" marker-end="url(#r1)"/>
+  <text x="560" y="222" text-anchor="middle" font-size="14" font-weight="700" style="fill:#8B0000">ค้นจากคลังนี้</text>
+ </svg>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ขั้นตอนการทำงาน" data-title="สาย A: เตรียมคลังเอกสาร">
+<div class="wrap">
+ <p class="eyebrow">สาย A · Indexing</p>
+ <h2 class="st">เตรียมคลัง 4 ขั้น: โหลด แบ่ง แปลงเป็นตัวเลข แล้วเก็บ</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>โหลดเอกสาร</h4><p>อ่านไฟล์คู่มือ high-alert เข้ามาในโปรแกรม</p><kbd>Document Loader</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>แบ่งเป็นชิ้นย่อย</h4><p>ตัดคู่มือยาวเป็น chunk ทีละหัวข้อยา</p><kbd>Text Splitter</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>แปลงเป็นเวกเตอร์</h4><p>แต่ละ chunk กลายเป็นชุดตัวเลขที่แทนความหมาย</p><kbd>Embedding</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>เก็บลงคลัง</h4><p>บันทึกเวกเตอร์พร้อมข้อความต้นฉบับ</p><kbd>Vector Store</kbd></div>
+ </div>
+ <div class="g2">
+  <div class="card"><div class="ic">{{i:hospital}}</div><h4>เทียบกับห้องยา</h4><p>เหมือนการจัดชั้นคู่มือ: รับเอกสารเข้า → แยกเป็นแฟ้มรายตัวยา → ติดป้ายหมวด → เก็บเข้าตู้ที่ค้นง่าย ทำครั้งเดียว ใช้ได้ทุกวัน</p></div>
+  <div class="loop" style="margin:0">{{i:refresh}} เมื่อคู่มือออกฉบับใหม่ ให้วนสาย A ใหม่ทั้งชุด เพื่อไม่ให้ chunk ของฉบับเก่าค้างในคลัง</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ขั้นตอนการทำงาน" data-title="สาย B: ถาม ค้น ตอบ">
+<div class="wrap">
+ <p class="eyebrow">สาย B · Retrieval &amp; Generation</p>
+ <h2 class="st">ทุกคำถาม ระบบจะค้นข้อความที่ใกล้เคียงที่สุดก่อน แล้วจึงส่งให้โมเดลเรียบเรียงคำตอบ</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>รับคำถาม</h4><p>"Vancomycin ผสมใน NSS แล้วเก็บได้นานเท่าไร"</p><kbd>question</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>ค้นคืน</h4><p>แปลงคำถามเป็นเวกเตอร์ แล้วหา chunk ที่ใกล้ที่สุด</p><kbd>Retriever</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>เติม prompt</h4><p>รวมคำถาม + chunk ที่ค้นได้ เป็นบริบท</p><kbd>Prompt Template</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">4</span><h4>สร้างคำตอบ</h4><p>โมเดลอ่านบริบทแล้วสรุปคำตอบ</p><kbd>ChatOpenAI</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">5</span><h4>ส่งคำตอบ</h4><p>พร้อมระบุหัวข้อในคู่มือ</p></div>
+ </div>
+ <div class="callout info"><b class="t">{{i:chain}} ใครเป็นคนร้อยทุกขั้นเข้าด้วยกัน</b>LangChain ใช้ <b>Chain</b> ที่เรารู้จักตั้งแต่ EP06 ต่อ Retriever → Prompt → LLM → Output Parser เป็นเส้นเดียว เราจะประกอบจริงใน EP14</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ขั้นตอนการทำงาน" data-title="ตัวอย่างเดินทีละขั้น">
+<div class="wrap">
+ <p class="eyebrow">ตามคำถามหนึ่งข้อไปจนได้คำตอบ</p>
+ <h2 class="st">คำถามเรื่อง KCl ถูกจับคู่กับหัวข้อที่ตรงที่สุดในคู่มือ แล้วโมเดลตอบจากหัวข้อนั้น</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <ol class="steps">
+    <li><b>คำถาม:</b> "KCl ชนิดเข้มข้น ให้ผู้ป่วยทางหลอดเลือดดำได้เลยไหม"</li>
+    <li><b>Retriever</b> ค้นในคลังและได้ 3 chunk ที่ใกล้ที่สุด (ตัวอย่างขวามือ)</li>
+    <li><b>Augment:</b> นำ 3 chunk ไปใส่ในช่อง context ของ prompt</li>
+    <li><b>Generate:</b> โมเดลตอบว่า "ห้ามให้แบบไม่เจือจาง ต้องเจือจางก่อนตามวิธีในคู่มือหัวข้อ 2.3" พร้อมอ้างหัวข้อ</li>
+   </ol>
+   <div class="callout tip"><b class="t">{{i:check}} สังเกต</b>chunk เรื่อง Vancomycin ไม่ถูกดึงมา เพราะความหมายห่างจากคำถาม โมเดลจึงไม่สับสน</div>
+  </div>
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">ผลการค้นคืน (ข้อมูลสมมติ)</span></div>
+   <div class="mock">
+    <p class="lbl"><span class="pin">1</span> คู่มือ high-alert · หัวข้อ 2.3 · คะแนนใกล้เคียงสูงสุด</p>
+    <div class="field ring">Potassium chloride concentrate: ห้ามให้ทาง IV โดยไม่เจือจาง ต้องเจือจางในสารน้ำก่อนเสมอ และติดฉลากเตือนสีแดง…</div>
+    <p class="lbl"><span class="pin">2</span> คู่มือ high-alert · หัวข้อ 2.4</p>
+    <div class="field">การจัดเก็บอิเล็กโทรไลต์เข้มข้น: แยกเก็บจากหอผู้ป่วย เก็บเฉพาะในห้องยา…</div>
+    <p class="lbl"><span class="pin">3</span> คู่มือ high-alert · หัวข้อ 1.2</p>
+    <div class="field">รายการยาที่ต้อง double check โดยบุคลากร 2 คนก่อนให้…</div>
+   </div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ขั้นตอนการทำงาน" data-title="หน้าตา prompt หลังเติมบริบท">
+<div class="wrap">
+ <p class="eyebrow">ขั้น Augment · เบื้องหลังที่ผู้ใช้ไม่เห็น</p>
+ <h2 class="st">prompt ของ RAG ต้องสั่งชัดว่า "ตอบจากบริบทเท่านั้น" และ "บอกเมื่อหาไม่พบ"</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context บริบท</span><span><i style="background:#ffd479"></i>Task งานที่สั่ง</span><span><i style="background:#b6f09c"></i>Format รูปแบบคำตอบ</span></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">แบบอ่อน</b></p>
+   <div class="prompt"><div class="bar"><span>prompt แบบอ่อน</span><button class="cp">คัดลอก</button></div><pre>ข้อมูล: {context}
+ตอบคำถามนี้: {question}</pre></div>
+   <p class="small">โมเดลอาจเติมความรู้ของตัวเองปนกับคู่มือ และไม่บอกว่าเอามาจากหัวข้อไหน ถ้าค้นไม่เจอก็ยังเดาต่อ</p>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แบบมีโครง</b></p>
+   <div class="prompt"><div class="bar"><span>prompt บอตคู่มือยา high-alert</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">คุณเป็นเภสัชกรผู้ช่วยตอบคำถามบุคลากรของโรงพยาบาล ใช้เฉพาะข้อความจากคู่มือยา high-alert และคู่มือความคงตัวยาฉีดหลังผสมด้านล่างนี้
+บริบท: {context}</span>
+<span class="tsk">ตอบคำถาม: {question}
+ถ้าบริบทไม่มีคำตอบ ให้ตอบว่า "ไม่พบในคู่มือ กรุณาติดต่อเภสัชกรเวร" ห้ามเดา</span>
+<span class="fmt">ตอบไม่เกิน 5 บรรทัด ภาษาไทย ปิดท้ายด้วย "อ้างอิง: ชื่อคู่มือ หัวข้อ…"</span></pre></div>
+  </div>
+ </div>
+ <p class="small"><code class="i">{context}</code> คือช่องที่ระบบเติม chunk ให้อัตโนมัติ <code class="i">{question}</code> คือคำถามของผู้ใช้ รูปแบบ <code class="i">{…}</code> นี้คือ Prompt Template ที่เราเรียนใน EP06</p>
+</div>
+</section>
+
+<!-- ===== Part 4 ===== -->
+<section class="slide divider" data-group="4 · เจาะทีละองค์ประกอบ" data-key="p4" data-title="ช่วงที่ 4 เจาะทีละองค์ประกอบ">
+<div class="wrap">
+ <div>
+  <div class="num">4</div>
+  <h2>เจาะทีละองค์ประกอบ</h2>
+  <p class="one">ศัพท์ 4 คำที่ต้องเข้าใจก่อนเขียนโค้ด RAG จริง</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Chunk</span><span class="chip">Overlap</span><span class="chip">Embedding</span><span class="chip">Vector Store</span><span class="chip">Retriever</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="4 · เจาะทีละองค์ประกอบ" data-title="Chunk คืออะไร ทำไมต้องแบ่ง">
+<div class="wrap">
+ <p class="eyebrow">องค์ประกอบที่ 1 · Chunk</p>
+ <h2 class="st">Chunk คือการหั่นเอกสารยาวเป็นชิ้นเล็ก ให้แต่ละชิ้นยังมีความหมายครบในตัว</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <p><b>Chunk</b> <span class="en">(ชิ้นข้อความ)</span> คือข้อความส่วนย่อยที่ตัดจากเอกสารใหญ่ เช่น คู่มือ บทความ หรือแนวทาง ออกเป็นชิ้นเล็กเพื่อให้จัดการง่าย</p>
+   <p style="margin-top:8px"><b>วัตถุประสงค์ 3 ข้อ</b></p>
+   <ul class="tick g">
+    <li>ลดขนาดข้อความที่ต้องนำไปแปลงเป็นเวกเตอร์ (embedding)</li>
+    <li>รักษาบริบทและความหมายสำคัญไว้ในแต่ละชิ้น</li>
+    <li>ทำให้การค้นและดึงข้อมูลไปใช้แม่นยำขึ้น</li>
+   </ul>
+   <div class="callout info"><b class="t">{{i:bulb}} ต้องแบ่งทุกครั้งไหม</b>เอกสารสั้น เช่น ประกาศ 1 หน้า ไม่จำเป็นต้องแบ่ง แต่คู่มือหลายสิบหน้าควรแบ่งเสมอ</div>
+  </div>
+  <svg class="dia" viewBox="0 0 420 380" role="img" aria-label="คู่มือยาวหนึ่งเล่มถูกแบ่งเป็นสี่ชิ้นตามหัวข้อยา">
+   <defs><marker id="c1" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1D2D5F"/></marker></defs>
+   <rect x="10" y="20" width="150" height="340" rx="10" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+   <text x="85" y="50" text-anchor="middle" font-size="16" font-weight="700" style="fill:#1D2D5F">คู่มือ high-alert</text>
+   <text x="85" y="72" text-anchor="middle" font-size="13" style="fill:#1D2D5F">120 หน้า</text>
+   <path d="M30 95H140M30 115H140M30 135H120M30 165H140M30 185H140M30 205H110M30 235H140M30 255H130M30 285H140M30 305H140M30 325H100" stroke="#9E9E9E" stroke-width="4"/>
+   <path d="M168 190H212" stroke="#1D2D5F" stroke-width="3" marker-end="url(#c1)"/>
+   <rect x="225" y="20" width="185" height="70" rx="10" fill="#FFFFFF" stroke="#C8102E" stroke-width="2"/>
+   <text x="317" y="50" text-anchor="middle" font-size="15" font-weight="700" style="fill:#C8102E">chunk 1 · Insulin</text>
+   <text x="317" y="72" text-anchor="middle" font-size="12" style="fill:#2C2C2C">การเตรียม การ double check</text>
+   <rect x="225" y="110" width="185" height="70" rx="10" fill="#FFFFFF" stroke="#C8102E" stroke-width="2"/>
+   <text x="317" y="140" text-anchor="middle" font-size="15" font-weight="700" style="fill:#C8102E">chunk 2 · Heparin</text>
+   <text x="317" y="162" text-anchor="middle" font-size="12" style="fill:#2C2C2C">ความเข้มข้นมาตรฐาน</text>
+   <rect x="225" y="200" width="185" height="70" rx="10" fill="#FFFFFF" stroke="#C8102E" stroke-width="2"/>
+   <text x="317" y="230" text-anchor="middle" font-size="15" font-weight="700" style="fill:#C8102E">chunk 3 · KCl</text>
+   <text x="317" y="252" text-anchor="middle" font-size="12" style="fill:#2C2C2C">การเจือจาง การจัดเก็บ</text>
+   <rect x="225" y="290" width="185" height="70" rx="10" fill="#FFFFFF" stroke="#C8102E" stroke-width="2"/>
+   <text x="317" y="320" text-anchor="middle" font-size="15" font-weight="700" style="fill:#C8102E">chunk 4 · Morphine</text>
+   <text x="317" y="342" text-anchor="middle" font-size="12" style="fill:#2C2C2C">การเฝ้าระวังหลังให้ยา</text>
+  </svg>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · เจาะทีละองค์ประกอบ" data-title="เทคนิคการแบ่ง chunk และ overlap">
+<div class="wrap">
+ <p class="eyebrow">องค์ประกอบที่ 1 · วิธีแบ่ง</p>
+ <h2 class="st">แบ่งได้ 3 แบบ และใช้การซ้อนทับ (overlap) เพื่อไม่ให้ประโยคสำคัญขาดกลางทาง</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <table class="tbl stack">
+   <thead><tr><th>เทคนิค</th><th>แบ่งตาม</th><th>ตัวอย่างกับคู่มือยา</th></tr></thead>
+   <tbody>
+    <tr><td><b>ตามความยาว</b></td><td>จำนวนตัวอักษร คำ หรือ token</td><td>ทุก 500 ตัวอักษรตัดหนึ่งชิ้น</td></tr>
+    <tr><td><b>ตามโครงสร้างเอกสาร</b></td><td>หัวข้อ ย่อหน้า หัวข้อย่อย</td><td>หนึ่งหัวข้อยา = หนึ่ง chunk</td></tr>
+    <tr><td><b>ตามความหมาย</b></td><td>เนื้อหาที่พูดเรื่องเดียวกัน</td><td>รวมย่อหน้าที่พูดเรื่องการเจือจาง KCl ไว้ด้วยกัน</td></tr>
+   </tbody>
+  </table>
+  <svg class="dia" viewBox="0 0 420 230" role="img" aria-label="chunk สองชิ้นซ้อนทับกันตรงกลาง ประโยคสำคัญจึงอยู่ครบในทั้งสองชิ้น">
+   <text x="10" y="24" font-size="15" font-weight="700" style="fill:#1D2D5F">Overlap = ส่วนท้ายชิ้นก่อน ซ้ำในต้นชิ้นถัดไป</text>
+   <rect x="10" y="45" width="250" height="60" rx="10" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+   <text x="135" y="80" text-anchor="middle" font-size="14" font-weight="700" style="fill:#1D2D5F">chunk A</text>
+   <rect x="160" y="125" width="250" height="60" rx="10" fill="#FBEFEF" stroke="#C8102E" stroke-width="2"/>
+   <text x="285" y="160" text-anchor="middle" font-size="14" font-weight="700" style="fill:#C8102E">chunk B</text>
+   <rect x="160" y="40" width="100" height="150" rx="8" fill="#F4CD00" fill-opacity="0.35" stroke="#F4CD00" stroke-width="2" stroke-dasharray="6 4"/>
+   <text x="210" y="212" text-anchor="middle" font-size="13" font-weight="700" style="fill:#8B0000">ส่วนที่ซ้อนกัน</text>
+  </svg>
+ </div>
+ <div class="callout tip"><b class="t">{{i:scissors}} ทำไม overlap สำคัญ</b>ถ้าประโยค "ห้ามให้ KCl เข้มข้นทาง IV push" ถูกตัดครึ่งพอดีรอยต่อ ทั้งสองชิ้นจะอ่านแล้วไม่ครบความหมาย การซ้อนทับช่วยให้อย่างน้อยหนึ่งชิ้นมีประโยคเต็ม รายละเอียดการตั้งค่าเรียนใน EP12</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · เจาะทีละองค์ประกอบ" data-title="Embedding: แปลงความหมายเป็นตัวเลข">
+<div class="wrap">
+ <p class="eyebrow">องค์ประกอบที่ 2 · Embedding</p>
+ <h2 class="st">Embedding แปลงข้อความเป็นชุดตัวเลข ข้อความที่ความหมายใกล้กันจะได้ตัวเลขใกล้กัน</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <p><b>Embedding</b> <span class="en">(การฝังความหมายเป็นเวกเตอร์)</span> คือการนำข้อความใน chunk ไปให้ <b>โมเดล embedding</b> เช่น OpenAI Embeddings แปลงเป็น <b>เวกเตอร์</b> คือชุดตัวเลขหลายมิติ</p>
+   <div class="win term" style="margin-top:10px"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">ตัวอย่างเวกเตอร์ (ย่อให้สั้น)</span></div><pre><span class="o">"KCl ต้องเจือจางก่อนให้"</span>
+<span class="hi">[0.021, -0.113, 0.087, 0.004, ... ]</span>  <span class="o">← ยาวราว 1,500 ตัวเลข</span></pre></div>
+   <p class="small">ทำไมต้องเป็นตัวเลข: คอมพิวเตอร์เปรียบเทียบ "ความใกล้" ของตัวเลขได้เร็วและแม่น แต่เปรียบเทียบความหมายของประโยคตรง ๆ ไม่ได้</p>
+  </div>
+  <svg class="dia" viewBox="0 0 420 330" role="img" aria-label="แผนที่ความหมาย ข้อความเรื่อง KCl อยู่ใกล้กัน ข้อความเรื่อง Vancomycin อยู่อีกกลุ่ม">
+   <rect x="5" y="5" width="410" height="320" rx="14" fill="#FFFFFF" stroke="#D0D0D0" stroke-width="2"/>
+   <text x="20" y="32" font-size="15" font-weight="700" style="fill:#1D2D5F">แผนที่ความหมาย (ภาพจำลอง 2 มิติ)</text>
+   <circle cx="110" cy="120" r="62" fill="#FBEFEF" stroke="#C8102E" stroke-dasharray="5 4"/>
+   <circle cx="95" cy="105" r="8" fill="#C8102E"/><text x="108" y="100" font-size="12" style="fill:#2C2C2C">KCl ต้องเจือจาง</text>
+   <circle cx="125" cy="140" r="8" fill="#C8102E"/><text x="60" y="165" font-size="12" style="fill:#2C2C2C">โพแทสเซียมเข้มข้นห้าม push</text>
+   <circle cx="300" cy="230" r="62" fill="#E7F3EC" stroke="#006838" stroke-dasharray="5 4"/>
+   <circle cx="285" cy="215" r="8" fill="#006838"/><text x="250" y="200" font-size="12" style="fill:#2C2C2C">Vancomycin หลังผสม</text>
+   <circle cx="315" cy="250" r="8" fill="#006838"/><text x="250" y="275" font-size="12" style="fill:#2C2C2C">ความคงตัวใน NSS</text>
+   <circle cx="320" cy="90" r="8" fill="#1D2D5F"/><text x="250" y="72" font-size="12" style="fill:#2C2C2C">การจัดเวรห้องยา</text>
+   <path d="M95 105L125 140" stroke="#C8102E" stroke-width="2"/>
+   <text x="130" y="300" font-size="12" style="fill:#8B0000">จุดใกล้กัน = ความหมายคล้ายกัน แม้ใช้คำต่างกัน</text>
+  </svg>
+ </div>
+ <div class="callout"><b class="t">{{i:globe}} ข้อมูลออกนอกโรงพยาบาล</b>เมื่อใช้ OpenAI Embeddings ข้อความในทุก chunk ถูกส่งไปยังเซิร์ฟเวอร์ของ OpenAI และมีค่าบริการตามจำนวน token จึงต้องคัดเอกสารที่ไม่มีข้อมูลผู้ป่วยตั้งแต่ต้น</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · เจาะทีละองค์ประกอบ" data-title="Vector Store: คลังเก็บเวกเตอร์">
+<div class="wrap">
+ <p class="eyebrow">องค์ประกอบที่ 3 · Vector Store</p>
+ <h2 class="st">Vector Store คือฐานข้อมูลที่เก็บเวกเตอร์คู่กับข้อความต้นฉบับ เพื่อให้ค้นได้รวดเร็ว</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>ตัวอย่าง Vector Store</th><th>ลักษณะ</th><th>ข้อมูลอยู่ที่ไหน</th></tr></thead>
+  <tbody>
+   <tr><td><b>FAISS</b> <span class="en">(Facebook AI Similarity Search)</span> ← หลักสูตรนี้ใช้ตัวนี้</td><td>ไลบรารีฟรี ติดตั้งด้วย pip ใช้ง่าย เหมาะกับการเรียนและงานขนาดเล็ก-กลาง</td><td>ในเครื่องเราเอง</td></tr>
+   <tr><td><b>Pinecone</b></td><td>บริการคลังเวกเตอร์บนคลาวด์ รองรับข้อมูลปริมาณมาก</td><td>เซิร์ฟเวอร์ผู้ให้บริการ</td></tr>
+   <tr><td><b>Chroma DB</b></td><td>ฐานข้อมูลเวกเตอร์โอเพนซอร์ส ติดตั้งในเครื่องหรือเซิร์ฟเวอร์ของหน่วยงานได้</td><td>เลือกได้</td></tr>
+   <tr><td><b>SQL Server</b></td><td>ฐานข้อมูลองค์กรที่รุ่นใหม่รองรับการเก็บเวกเตอร์</td><td>เซิร์ฟเวอร์ของหน่วยงาน</td></tr>
+  </tbody>
+ </table>
+ <div class="g2">
+  <div class="callout info" style="margin:0"><b class="t">{{i:db}} เปรียบเทียบ</b>เหมือนตู้เก็บแฟ้มที่ติดพิกัดทุกแฟ้มด้วยตัวเลขความหมาย หยิบแฟ้มที่ "เรื่องใกล้กัน" ได้ทันทีโดยไม่ต้องเปิดอ่านทุกแฟ้ม</div>
+  <div class="callout" style="margin:0"><b class="t">{{i:lock}} เลือกที่เก็บ = เลือกว่าข้อมูลอยู่ที่ใคร</b>คลังบนคลาวด์ต้องผ่านการพิจารณาของ IT และนโยบาย PDPA ของหน่วยงานก่อน</div>
+ </div>
+ <p class="small">รายชื่อและความสามารถของแต่ละบริการอาจเปลี่ยน ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<section class="slide" data-group="4 · เจาะทีละองค์ประกอบ" data-title="Retriever: ตัวค้นคืน">
+<div class="wrap">
+ <p class="eyebrow">องค์ประกอบที่ 4 · Retriever</p>
+ <h2 class="st">Retriever แปลงคำถามเป็นเวกเตอร์ แล้วหยิบ chunk ที่อยู่ใกล้ที่สุดออกมาจากคลัง</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>ผู้ใช้ป้อนคำถาม</h4><p>"heparin drip ความเข้มข้นมาตรฐานของ รพ. เท่าไร"</p></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>แปลงคำถามเป็นเวกเตอร์</h4><p>ใช้โมเดล embedding ตัวเดียวกับตอนเตรียมคลัง</p><kbd>Embedding</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>เปรียบเทียบในคลัง</h4><p>วัดความใกล้กับเวกเตอร์ทุก chunk</p><kbd>Vector Store</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>คืน chunk ที่ใกล้ที่สุด</h4><p>เช่น หัวข้อ Heparin ในคู่มือ high-alert</p><kbd>Retriever</kbd></div>
+ </div>
+ <div class="g2">
+  <div class="card"><div class="ic y">{{i:search}}</div><h4>เปรียบเทียบ</h4><p>เหมือนเภสัชกรอาวุโสที่ฟังคำถามจบแล้วเดินไปหยิบแฟ้มถูกเล่มทันที แม้คนถามจะเรียก "heparin drip" แต่ในคู่มือเขียน "heparin continuous infusion"</p></div>
+  <div class="callout tip" style="margin:0"><b class="t">{{i:bulb}} จุดเด่นเหนือการค้นคำตรงตัว</b>ค้นตาม "ความหมาย" ไม่ใช่ตัวอักษร จึงเจอแม้ใช้คำพ้อง ภาษาไทยปนอังกฤษ หรือชื่อการค้าแทนชื่อสามัญ</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · เจาะทีละองค์ประกอบ" data-title="ปัญหาที่พบบ่อยในระบบ RAG">
+<div class="wrap">
+ <p class="eyebrow">รู้ไว้ก่อนสร้างจริง</p>
+ <h2 class="st">คำตอบผิดของ RAG ส่วนใหญ่มาจากเอกสารและการแบ่ง chunk ไม่ใช่จากโมเดล</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>อาการที่เห็น</th><th>สาเหตุที่พบบ่อย</th><th>แก้ที่ขั้นไหน</th></tr></thead>
+  <tbody>
+   <tr><td>ตอบตามคู่มือฉบับเก่า</td><td>ไม่ได้ลบ chunk ฉบับเก่าออกจากคลัง</td><td>สาย A ทำคลังใหม่ทั้งชุด (EP11–EP13)</td></tr>
+   <tr><td>ตอบไม่ครบ ขาดเงื่อนไขสำคัญ</td><td>chunk เล็กเกินไป หรือไม่มี overlap ประโยคถูกตัดขาด</td><td>ปรับขนาดและ overlap (EP12)</td></tr>
+   <tr><td>ดึงหัวข้อยาผิดตัวมา</td><td>chunk ใหญ่เกินไป หลายยาปนในชิ้นเดียว</td><td>แบ่งตามหัวข้อยา (EP12)</td></tr>
+   <tr><td>ตอบเรื่องที่คู่มือไม่มี</td><td>prompt ไม่สั่งให้ตอบ "ไม่พบในคู่มือ"</td><td>ปรับ prompt template (EP14)</td></tr>
+   <tr><td>อ่านไฟล์ได้ตัวอักษรเพี้ยน</td><td>ไฟล์สแกนเป็นภาพ หรือ encoding ภาษาไทยไม่ถูก</td><td>ขั้นโหลดเอกสาร (EP11)</td></tr>
+  </tbody>
+ </table>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>หลัก "garbage in, garbage out" ใช้ได้เต็มที่ครับ คู่มือที่เขียนชัด เป็นหัวข้อ และเป็นฉบับปัจจุบัน คือครึ่งหนึ่งของความสำเร็จ</div></div>
+</div>
+</section>
+
+<!-- ===== Part 5 ===== -->
+<section class="slide divider" data-group="5 · RAG ใน LangChain" data-key="p5" data-title="ช่วงที่ 5 RAG ใน LangChain">
+<div class="wrap">
+ <div>
+  <div class="num">5</div>
+  <h2>RAG ใน LangChain</h2>
+  <p class="one">แต่ละขั้นมีเครื่องมือสำเร็จรูปของ LangChain รออยู่ และเราจะเรียนทีละตัวใน EP11–EP14</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Document Loader</span><span class="chip">Text Splitter</span><span class="chip">Embeddings</span><span class="chip">Vector Store</span><span class="chip">Retriever</span><span class="chip">Chain</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="5 · RAG ใน LangChain" data-title="องค์ประกอบหลัก จับคู่กับ EP">
+<div class="wrap">
+ <p class="eyebrow">องค์ประกอบหลักของ RAG ใน LangChain</p>
+ <h2 class="st">6 องค์ประกอบ 4 บทเรียน ทุกชิ้นประกอบเป็นบอตคู่มือยาตัวเดียวกัน</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>องค์ประกอบ</th><th>หน้าที่</th><th>ในบอตคู่มือยาของเรา</th><th>เรียนที่</th></tr></thead>
+  <tbody>
+   <tr><td><b>Document Loader</b></td><td>โหลดข้อมูลจากไฟล์ PDF, text, เว็บไซต์ หรือฐานข้อมูลองค์กร</td><td>อ่านไฟล์คู่มือ high-alert และคู่มือยาฉีดหลังผสม</td><td>EP11</td></tr>
+   <tr><td><b>Text Splitter</b></td><td>แบ่งข้อมูลใหญ่เป็น chunk</td><td>ตัดเป็นหัวข้อยาละชิ้น พร้อม overlap</td><td>EP12</td></tr>
+   <tr><td><b>Embeddings</b></td><td>แปลงข้อความเป็นเวกเตอร์เพื่อใช้ค้นหา</td><td>ใช้ OpenAI Embeddings</td><td>EP13</td></tr>
+   <tr><td><b>Vector Store</b></td><td>เก็บเวกเตอร์และค้นหาความคล้าย</td><td>เก็บในคลัง FAISS ในเครื่อง</td><td>EP13</td></tr>
+   <tr><td><b>Retriever</b></td><td>ดึง chunk ที่เกี่ยวกับคำถาม</td><td>หยิบหัวข้อยาที่ตรงกับคำถามพยาบาล</td><td>EP13–EP14</td></tr>
+   <tr><td><b>Chain</b></td><td>ร้อยคำถาม ข้อมูลในคลัง prompt โมเดล และคำตอบเข้าด้วยกัน</td><td>RAG chain ที่ตอบพร้อมอ้างหัวข้อ</td><td>EP14</td></tr>
+  </tbody>
+ </table>
+</div>
+</section>
+
+<section class="slide" data-group="5 · RAG ใน LangChain" data-title="โค้ดตัวอย่างล่วงหน้า (EP11–13)">
+<div class="wrap">
+ <p class="eyebrow">ตัวอย่างล่วงหน้า · ยังไม่ต้องพิมพ์ตาม</p>
+ <h2 class="st">เมื่อเรียนครบ EP14 โค้ดทั้งระบบยาวราว 30 บรรทัด ครึ่งแรกคือการเตรียมคลังเอกสารจาก EP11–13</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>rag_high_alert.py · ส่วนที่ 1: เตรียมคลังเอกสาร</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain_community.document_loaders <span class="k">import</span> <span class="f">TextLoader</span>
+<span class="k">from</span> langchain_text_splitters <span class="k">import</span> <span class="f">RecursiveCharacterTextSplitter</span>
+<span class="k">from</span> langchain_openai <span class="k">import</span> <span class="f">OpenAIEmbeddings</span>, <span class="f">ChatOpenAI</span>
+<span class="k">from</span> langchain_community.vectorstores <span class="k">import</span> <span class="f">FAISS</span>
+<span class="k">from</span> langchain_core.prompts <span class="k">import</span> <span class="f">ChatPromptTemplate</span>
+<span class="k">from</span> langchain_core.runnables <span class="k">import</span> <span class="f">RunnablePassthrough</span>
+<span class="k">from</span> langchain_core.output_parsers <span class="k">import</span> <span class="f">StrOutputParser</span>
+
+<span class="c"># EP11 · Load: โหลดคู่มือยา high-alert (ไฟล์สมมติ)</span>
+docs = <span class="f">TextLoader</span>(<span class="s">"high_alert_manual.txt"</span>, encoding=<span class="s">"utf-8"</span>).<span class="f">load</span>()
+
+<span class="c"># EP12 · Split: แบ่งเป็น chunk พร้อม overlap</span>
+splitter = <span class="f">RecursiveCharacterTextSplitter</span>(chunk_size=<span class="v">500</span>, chunk_overlap=<span class="v">50</span>)
+chunks = splitter.<span class="f">split_documents</span>(docs)
+
+<span class="c"># EP13 · Embed + Store: แปลงเป็นเวกเตอร์ เก็บใน FAISS แล้วสร้าง retriever</span>
+vector_store = <span class="f">FAISS</span>.<span class="f">from_documents</span>(chunks, <span class="f">OpenAIEmbeddings</span>())
+retriever = vector_store.<span class="f">as_retriever</span>()</pre></div>
+</div>
+</section>
+
+<section class="slide" data-group="5 · RAG ใน LangChain" data-title="โค้ดตัวอย่างล่วงหน้า (EP14)">
+<div class="wrap">
+ <p class="eyebrow">ตัวอย่างล่วงหน้า · ยังไม่ต้องพิมพ์ตาม</p>
+ <h2 class="st">ครึ่งหลังจาก EP14 ต่อ retriever prompt และโมเดลเข้าเป็น RAG chain แล้วถามคำถาม</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>rag_high_alert.py · ส่วนที่ 2: ถาม ค้น ตอบ</span><button class="cp">คัดลอก</button></div><pre><span class="c"># EP14 · Retrieve + Augment + Generate</span>
+prompt = <span class="f">ChatPromptTemplate</span>.<span class="f">from_template</span>(
+    <span class="s">"ตอบจากบริบทเท่านั้น ถ้าไม่พบให้ตอบว่า ไม่พบในคู่มือ\nบริบท: {context}\nคำถาม: {question}"</span>
+)
+llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>)
+rag_chain = (
+    {<span class="s">"context"</span>: retriever, <span class="s">"question"</span>: <span class="f">RunnablePassthrough</span>()}
+    | prompt | llm | <span class="f">StrOutputParser</span>()
+)
+<span class="f">print</span>(rag_chain.<span class="f">invoke</span>(<span class="s">"KCl ชนิดเข้มข้นต้องเจือจางก่อนให้หรือไม่"</span>))</pre></div>
+ <p class="small">ต้องติดตั้ง <code class="i">langchain-community</code> <code class="i">langchain-openai</code> และ <code class="i">faiss-cpu</code> เพิ่ม รายละเอียดอยู่ในแต่ละบท ชื่อรุ่นโมเดลเป็นตัวอย่าง ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="สรุป EP10 และการบ้าน">
+<div class="wrap">
+ <p class="eyebrow">สรุปบทนี้</p>
+ <h2 class="st">RAG = ค้นคู่มือก่อน แนบให้โมเดลอ่าน แล้วจึงตอบ ทั้งหมดอยู่ในสูตรเดียวนี้</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>Load</h4><p>โหลดคู่มือ</p></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>Split</h4><p>แบ่ง chunk</p></div><i class="arr"></i>
+  <div class="node"><span class="n">3</span><h4>Embed</h4><p>แปลงเป็นเวกเตอร์</p></div><i class="arr"></i>
+  <div class="node key"><span class="n">4</span><h4>Store</h4><p>เก็บใน FAISS</p></div><i class="arr"></i>
+  <div class="node key"><span class="n">5</span><h4>Retrieve</h4><p>ค้น chunk ที่ใกล้คำถาม</p></div><i class="arr"></i>
+  <div class="node out"><span class="n">6</span><h4>Generate</h4><p>ตอบพร้อมอ้างอิง</p></div>
+ </div>
+ <div class="g2">
+  <div class="hw"><b class="t">การบ้าน EP10</b>
+   <ol class="steps">
+    <li>เขียนไฟล์ <code class="i">high_alert_manual.txt</code> ฉบับสมมติ 2–3 หน้า มีหัวข้อยาละ 1 ย่อหน้า (insulin, heparin, KCl, morphine)</li>
+    <li>เขียนคำถาม 5 ข้อที่พยาบาลมักถาม พร้อมคำตอบที่ถูกต้องตามไฟล์ ไว้ใช้ทดสอบบอตใน EP14</li>
+   </ol>
+  </div>
+  <div class="callout info" style="margin:0"><b class="t">{{i:folder}} บทถัดไป EP11</b>Document Loader: โหลดไฟล์คู่มือที่เราเตรียมไว้เข้ามาในโปรแกรม ซึ่งเป็นขั้นแรกของสายเตรียมคลังเอกสาร</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ผู้จัดทำและคำถามชวนคิด">
+<div class="wrap">
+ <p class="eyebrow">ปิดท้าย</p>
+ <h2 class="st">คำถามชวนคิดก่อนเข้าบทถัดไป</h2>
+ <div class="rule"></div>
+ <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี ชวนคิด</b><span style="font-size:20px">ถ้าบอตตอบจากคู่มือได้ถูกต้องทุกตัวอักษร แต่คู่มือฉบับนั้นยังไม่ได้ปรับตามมติ PTC ล่าสุด ใครควรเป็นผู้รับผิดชอบดูแลให้ "คลังเอกสาร" ของบอตเป็นปัจจุบันเสมอ และเราจะรู้ได้อย่างไรว่าถึงเวลาต้องทำคลังใหม่</span></div></div>
+ <div class="callout info"><b class="t">{{i:clock}} ข้อมูลที่อาจเปลี่ยน</b>ชื่อรุ่นโมเดล ชื่อบริการ Vector Store ความยาวของเวกเตอร์ ค่าบริการ embedding และชื่อ package ของ LangChain อ้างอิง ณ ธันวาคม 2569</div>
+ {{CREDIT}}
+</div>
+</section>

@@ -1,0 +1,579 @@
+<!--META {"title":"EP11 Document Loaders","deck":"LangChain สำหรับเภสัชกร · EP11 Document Loaders","sub":"บรรยายโดย อ.หมี · ดร.ภก.วิรุณ เวชศิริ","out":"EP11-Document-Loaders.html"} -->
+
+<section class="slide hero" data-group="เริ่มต้น" data-title="หน้าเปิด">
+<div class="wrap">
+ <div>
+  <span class="tag">หลักสูตร LangChain สำหรับเภสัชกร · EP11 / 14</span>
+  <h1>Document Loaders<br>เปิดประตูให้ AI อ่านเอกสารของหน่วยงานเรา</h1>
+  <p class="sub">โหลดคู่มือยา high-alert จากไฟล์ เข้ามาเป็นข้อมูลที่ LangChain ใช้ต่อได้</p>
+  <div class="goldline"></div>
+  <p class="who">บรรยายโดย <b>อ.หมี</b> · ดร.ภก.วิรุณ เวชศิริ<br>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์</p>
+  <p class="hint">เลื่อนหน้าด้วย <kbd>←</kbd> <kbd>→</kbd> หรือปุ่มด้านล่าง · กด <kbd>F</kbd> เพื่อเต็มจอ</p>
+ </div>
+ <img class="m" alt="อ.หมี ผู้บรรยาย">
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้เราจะเรียนอะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม EP11</p>
+ <h2 class="st">บทนี้มี 4 ช่วง กดที่หัวข้อเพื่อข้ามไปได้เลย</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="map">
+   <a data-go="p1" href="#"><span class="n">1</span><div><h4>Document Loader คืออะไร</h4><p>อยู่ตรงไหนใน RAG และ Document หน้าตาเป็นอย่างไร</p></div></a>
+   <a data-go="p2" href="#"><span class="n">2</span><div><h4>เตรียมโปรเจกต์และไฟล์เอกสาร</h4><p>สร้างไฟล์ข้อมูล · ระวัง PDPA · ติดตั้ง langchain-community</p></div></a>
+   <a data-go="p3" href="#"><span class="n">3</span><div><h4>เขียนโค้ดโหลดเอกสาร</h4><p>TextLoader · encoding="utf-8" · load()</p></div></a>
+   <a data-go="p4" href="#"><span class="n">4</span><div><h4>อ่านผลลัพธ์และแก้ปัญหา</h4><p>page_content · metadata · error ที่พบบ่อย</p></div></a>
+  </div>
+  <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บทนี้โค้ดสั้นมากครับ แค่ 4 บรรทัด แต่เป็นประตูบานแรกของการให้ AI ตอบจาก "เอกสารของเราเอง" ถ้าประตูนี้เปิดไม่ได้ ขั้นต่อไปทั้งหมดก็เดินต่อไม่ได้</div></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้อยู่ตรงไหนในหลักสูตร">
+<div class="wrap">
+ <p class="eyebrow">แผนที่หลักสูตร</p>
+ <h2 class="st">EP11 คือขั้นแรกของการลงมือทำ RAG: นำเอกสารเข้ามาในโปรแกรมก่อน</h2>
+ <div class="rule"></div>
+ {{ROADMAP:11}}
+ <div class="callout info"><b class="t">{{i:link}} ต่อจากบทที่แล้ว</b>EP10 เราเห็นภาพรวมของ RAG ว่า AI ตอบจากเอกสารของเราได้อย่างไร บทนี้เริ่มลงมือที่ขั้นแรกคือ "โหลดเอกสาร" แล้ว EP12–EP14 จะต่อด้วยการตัดเป็นชิ้น แปลงเป็นเวกเตอร์ และค้นคืน</div>
+</div>
+</section>
+
+<!-- ===== Part 1 ===== -->
+<section class="slide divider" data-group="1 · Document Loader คืออะไร" data-key="p1" data-title="ช่วงที่ 1 Document Loader คืออะไร">
+<div class="wrap">
+ <div>
+  <div class="num">1</div>
+  <h2>Document Loader คืออะไร</h2>
+  <p class="one">เครื่องมือที่อ่านไฟล์เอกสาร แล้วแปลงเป็นรูปแบบมาตรฐานที่ LangChain เข้าใจ</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Document Loader</span><span class="chip">Document</span><span class="chip">page_content</span><span class="chip">metadata</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="1 · Document Loader คืออะไร" data-title="Document Loader คือ เจ้าหน้าที่รับเอกสาร">
+<div class="wrap">
+ <p class="eyebrow">นิยามแบบเภสัชกร</p>
+ <h2 class="st">Document Loader อ่านไฟล์ของเรา แล้วส่งต่อเป็น "Document" ที่ทุกขั้นถัดไปใช้ได้ทันที</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <p><b>Document Loader</b> <span class="en">(ตัวโหลดเอกสาร)</span> คือ class สำเร็จรูปของ LangChain ที่เปิดไฟล์ อ่านเนื้อหา แล้วห่อเป็นวัตถุชื่อ <b>Document</b></p>
+   <ul class="tick" style="margin-top:10px">
+    <li>ไฟล์ข้อความ .txt ใช้ <kbd>TextLoader</kbd> ← บทนี้</li>
+    <li>ไฟล์ชนิดอื่นมี loader เฉพาะ เช่น PDF, เว็บเพจ, CSV</li>
+    <li>ไม่ว่าต้นทางเป็นไฟล์อะไร ผลลัพธ์เป็น Document หน้าตาเดียวกันเสมอ</li>
+   </ul>
+   <p class="small" style="margin-top:10px"><b>class</b> คือ "แม่แบบ" ของเครื่องมือ เราสร้างตัวใช้งานจริงจากแม่แบบนี้ เรียกว่า <b>object</b></p>
+  </div>
+  <div class="card big">
+   <div class="ic g">{{i:clipboard}}</div>
+   <h4>เปรียบเทียบกับห้องยา</h4>
+   <p>เหมือน <b>เจ้าหน้าที่รับใบสั่งยา</b> ใบสั่งมาจากหลายช่องทาง ทั้งกระดาษ ระบบ HIS หรือแฟกซ์ เจ้าหน้าที่คัดลอกเข้า "แบบฟอร์มมาตรฐาน" เดียวกัน</p>
+   <p style="margin-top:8px">เภสัชกรผู้คัดกรองจึงทำงานต่อได้ทันที โดยไม่ต้องสนใจว่าใบสั่งมาจากช่องทางไหน</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Document Loader คืออะไร" data-title="Loader อยู่ตรงไหนใน RAG">
+<div class="wrap">
+ <p class="eyebrow">ตำแหน่งใน RAG</p>
+ <h2 class="st">Document Loader คือขั้นแรกสุดของ RAG ก่อนตัดชิ้น แปลงเวกเตอร์ และค้นคืน</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 270" role="img" aria-label="ไฟล์เอกสาร เข้า Document Loader ได้ Document แล้วไปตัดชิ้น แปลงเวกเตอร์ เก็บใน vector store และค้นคืน">
+  <defs><marker id="a11" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="10" y="70" width="150" height="120" rx="14" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="85" y="115" text-anchor="middle" font-size="18" font-weight="700" style="fill:#1D2D5F">ไฟล์เอกสาร</text>
+  <text x="85" y="142" text-anchor="middle" font-size="14" style="fill:#1D2D5F">.txt · .pdf · เว็บ</text>
+  <text x="85" y="164" text-anchor="middle" font-size="14" style="fill:#1D2D5F">คู่มือยา high-alert</text>
+  <rect x="200" y="50" width="190" height="160" rx="16" fill="#FBEFEF" stroke="#C8102E" stroke-width="3"/>
+  <text x="295" y="95" text-anchor="middle" font-size="15" font-weight="700" style="fill:#C8102E">EP11 · บทนี้</text>
+  <text x="295" y="128" text-anchor="middle" font-size="20" font-weight="800" style="fill:#8B0000">Document</text>
+  <text x="295" y="154" text-anchor="middle" font-size="20" font-weight="800" style="fill:#8B0000">Loader</text>
+  <text x="295" y="184" text-anchor="middle" font-size="14" style="fill:#2C2C2C">TextLoader → load()</text>
+  <rect x="430" y="70" width="150" height="120" rx="14" fill="#FFF8D6" stroke="#B8860B" stroke-width="2"/>
+  <text x="505" y="118" text-anchor="middle" font-size="16" font-weight="700" style="fill:#6B4E00">ตัดเป็นชิ้น</text>
+  <text x="505" y="146" text-anchor="middle" font-size="14" style="fill:#6B4E00">Text Splitter</text>
+  <text x="505" y="168" text-anchor="middle" font-size="13" style="fill:#6B4E00">EP12</text>
+  <rect x="620" y="70" width="150" height="120" rx="14" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="695" y="118" text-anchor="middle" font-size="16" font-weight="700" style="fill:#006838">แปลงเวกเตอร์</text>
+  <text x="695" y="146" text-anchor="middle" font-size="14" style="fill:#006838">Embeddings + Store</text>
+  <text x="695" y="168" text-anchor="middle" font-size="13" style="fill:#006838">EP13</text>
+  <rect x="810" y="70" width="170" height="120" rx="14" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="895" y="118" text-anchor="middle" font-size="16" font-weight="700" style="fill:#1D2D5F">ค้นคืน + ตอบ</text>
+  <text x="895" y="146" text-anchor="middle" font-size="14" style="fill:#1D2D5F">Retriever + Chain</text>
+  <text x="895" y="168" text-anchor="middle" font-size="13" style="fill:#1D2D5F">EP14</text>
+  <path d="M162 130H196" stroke="#F4CD00" stroke-width="4" marker-end="url(#a11)"/>
+  <path d="M392 130H426" stroke="#F4CD00" stroke-width="4" marker-end="url(#a11)"/>
+  <path d="M582 130H616" stroke="#F4CD00" stroke-width="4" marker-end="url(#a11)"/>
+  <path d="M772 130H806" stroke="#F4CD00" stroke-width="4" marker-end="url(#a11)"/>
+  <text x="410" y="240" text-anchor="middle" font-size="15" style="fill:#2C2C2C">ส่งต่อเป็น list ของ Document</text>
+ </svg>
+ <div class="callout tip"><b class="t">{{i:bulb}} ทำไมต้องเริ่มที่นี่</b>โมเดลไม่ได้เปิดไฟล์ในเครื่องเราเอง เราต้องอ่านเนื้อหาเข้ามาในโปรแกรมก่อน แล้วจึงนำไปตัดชิ้น แปลงเป็นเวกเตอร์ เก็บลง vector store เพื่อให้ค้นเจอภายหลัง</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Document Loader คืออะไร" data-title="Document = page_content + metadata">
+<div class="wrap">
+ <p class="eyebrow">กายวิภาคของ Document</p>
+ <h2 class="st">Document หนึ่งชิ้นมี 2 ส่วน คือ เนื้อหา (page_content) กับ ข้อมูลกำกับ (metadata)</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <svg class="dia" viewBox="0 0 560 330" role="img" aria-label="Document เปรียบเหมือนฉลากยา ส่วนเนื้อหาคือวิธีใช้ ส่วน metadata คือเลขที่ผลิตและวันหมดอายุ">
+   <rect x="10" y="10" width="540" height="310" rx="18" fill="#FFFFFF" stroke="#1D2D5F" stroke-width="3"/>
+   <rect x="10" y="10" width="540" height="48" rx="18" fill="#1D2D5F"/>
+   <rect x="10" y="40" width="540" height="18" fill="#1D2D5F"/>
+   <text x="280" y="42" text-anchor="middle" font-size="20" font-weight="800" style="fill:#FFFFFF">Document</text>
+   <rect x="30" y="74" width="320" height="230" rx="12" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+   <text x="190" y="102" text-anchor="middle" font-size="17" font-weight="800" style="fill:#006838">page_content</text>
+   <text x="190" y="124" text-anchor="middle" font-size="13" style="fill:#006838">เนื้อหาที่ AI จะอ่าน</text>
+   <text x="48" y="160" font-size="14" style="fill:#2C2C2C">Potassium chloride inj.</text>
+   <text x="48" y="186" font-size="14" style="fill:#2C2C2C">ห้ามฉีดเข้าหลอดเลือดโดยตรง</text>
+   <text x="48" y="212" font-size="14" style="fill:#2C2C2C">ต้องเจือจางก่อนให้ทุกครั้ง</text>
+   <text x="48" y="238" font-size="14" style="fill:#2C2C2C">ตรวจสอบซ้ำโดยบุคลากร 2 คน</text>
+   <text x="48" y="264" font-size="14" style="fill:#2C2C2C">...</text>
+   <rect x="370" y="74" width="160" height="230" rx="12" fill="#FFF8D6" stroke="#B8860B" stroke-width="2"/>
+   <text x="450" y="102" text-anchor="middle" font-size="17" font-weight="800" style="fill:#6B4E00">metadata</text>
+   <text x="450" y="124" text-anchor="middle" font-size="13" style="fill:#6B4E00">บอกว่ามาจากไหน</text>
+   <text x="386" y="164" font-size="13" style="fill:#2C2C2C">source:</text>
+   <text x="386" y="184" font-size="12" style="fill:#2C2C2C">high_alert_drugs.txt</text>
+   <text x="386" y="220" font-size="13" style="fill:#2C2C2C">page: (เฉพาะ PDF)</text>
+   <text x="386" y="256" font-size="13" style="fill:#2C2C2C">เทียบได้กับ</text>
+   <text x="386" y="276" font-size="13" style="fill:#2C2C2C">Lot · EXP บนฉลาก</text>
+  </svg>
+  <div>
+   <div class="card"><div class="ic g">{{i:doc}}</div><h4>page_content = ตัวฉลาก</h4><p>ข้อความจริงในเอกสาร เหมือนวิธีใช้และคำเตือนบนฉลากยา เป็นส่วนที่ AI จะอ่านและนำไปตอบ</p></div>
+   <div class="card" style="margin-top:10px"><div class="ic y">{{i:tag}}</div><h4>metadata = Lot / EXP</h4><p>ข้อมูลกำกับว่าเนื้อหามาจากไฟล์ไหน หน้าไหน เหมือนเลขที่ผลิตที่ทำให้เราสอบย้อนกลับได้</p></div>
+   <p class="small" style="margin-top:8px">metadata คือเหตุผลที่แอป RAG อ้างอิงได้ว่า "คำตอบนี้มาจากเอกสารฉบับไหน"</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Document Loader คืออะไร" data-title="Loader สำหรับแหล่งข้อมูลในงานเภสัช">
+<div class="wrap">
+ <p class="eyebrow">เลือก loader ให้ตรงชนิดไฟล์</p>
+ <h2 class="st">เอกสารแต่ละชนิดมี loader ของตัวเอง แต่ผลลัพธ์เป็น Document เหมือนกันหมด</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>แหล่งข้อมูลในงานเภสัช</th><th>ชนิดไฟล์</th><th>Loader</th><th>ต้องติดตั้งเพิ่ม</th></tr></thead>
+  <tbody>
+   <tr><td><b>คู่มือยา high-alert ที่พิมพ์เป็นข้อความ</b> ← บทนี้</td><td>.txt</td><td><kbd>TextLoader</kbd></td><td>langchain-community</td></tr>
+   <tr><td>บัญชียาโรงพยาบาล, monograph, SOP ห้องยา</td><td>.pdf</td><td><kbd>PyPDFLoader</kbd></td><td>+ pypdf</td></tr>
+   <tr><td>หน้าประกาศ safety alert สาธารณะของ อย./FDA</td><td>เว็บเพจ</td><td><kbd>WebBaseLoader</kbd></td><td>+ beautifulsoup4</td></tr>
+   <tr><td>ตารางยา LASA, รายการยาเด็กพร้อมขนาด</td><td>.csv</td><td><kbd>CSVLoader</kbd></td><td>ไม่ต้อง</td></tr>
+   <tr><td>เอกสารแนะนำผู้ป่วยที่เขียนใน Word</td><td>.docx</td><td><kbd>Docx2txtLoader</kbd></td><td>+ docx2txt</td></tr>
+  </tbody>
+ </table>
+ <div class="callout info"><b class="t">{{i:book}} เสริม</b>บทเรียนหลักใช้เฉพาะ <kbd>TextLoader</kbd> แถวอื่นเป็นข้อมูลเสริมให้รู้ว่ามีทางเลือก ทุกตัว import จาก <code class="i">langchain_community.document_loaders</code> และเรียก <code class="i">.load()</code> เหมือนกัน ชื่อและ package อ้างอิง ณ ธันวาคม 2569</div>
+</div>
+</section>
+
+<!-- ===== Part 2 ===== -->
+<section class="slide divider" data-group="2 · เตรียมโปรเจกต์" data-key="p2" data-title="ช่วงที่ 2 เตรียมโปรเจกต์และไฟล์เอกสาร">
+<div class="wrap">
+ <div>
+  <div class="num">2</div>
+  <h2>เตรียมโปรเจกต์และไฟล์เอกสาร</h2>
+  <p class="one">สร้างไฟล์ข้อมูลตัวอย่าง ตรวจเรื่อง PDPA แล้วติดตั้ง package ที่มี loader</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">high_alert_drugs.txt</span><span class="chip">app.py</span><span class="chip">PDPA</span><span class="chip">pip install langchain-community</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="2 · เตรียมโปรเจกต์" data-title="ขั้นตอนทั้งบท (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมการลงมือ</p>
+ <h2 class="st">6 ขั้นตอน จากไฟล์ข้อความธรรมดา ไปเป็น Document ที่พิมพ์ดูได้</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>เตรียมไฟล์เอกสาร</h4><p>บันทึกเป็น UTF-8</p><kbd>high_alert_drugs.txt</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>สร้างไฟล์โค้ด</h4><p>ไว้โฟลเดอร์เดียวกัน</p><kbd>app.py</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>ติดตั้ง package</h4><p>ทำครั้งเดียวต่อเครื่อง</p><kbd>pip install langchain-community</kbd></div>
+ </div>
+ <div class="flow">
+  <div class="node key"><span class="n">4</span><h4>import และสร้าง loader</h4><p>ระบุไฟล์ + encoding</p><kbd>TextLoader</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">5</span><h4>อ่านเอกสาร</h4><p>เก็บในตัวแปร documents</p><kbd>loader.load()</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">6</span><h4>พิมพ์ดูผล</h4><p>เห็น metadata + page_content</p><kbd>print(documents)</kbd></div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>ขั้น 4–6 คือโค้ด 4 บรรทัดเท่านั้นครับ ส่วนที่ต้องใส่ใจจริง ๆ คือขั้น 1 เพราะ "ข้อมูลดี AI ก็ตอบดี" และข้อมูลต้องไม่มีชื่อผู้ป่วย</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · เตรียมโปรเจกต์" data-title="จอจำลอง: ไฟล์เอกสาร high_alert_drugs.txt">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 1–2 · จอจำลอง VS Code</p>
+ <h2 class="st">วางไฟล์เอกสารไว้โฟลเดอร์เดียวกับ app.py เนื้อหาเป็นภาษาไทยได้เต็มที่</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">high_alert_drugs.txt — pharm-langchain — Visual Studio Code</span></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;.env</div><div>&nbsp;&nbsp;app.py <span class="pin">2</span></div><div class="on">&nbsp;&nbsp;high_alert_drugs.txt <span class="pin">1</span></div><div style="color:#888">&nbsp;&nbsp;formulary.pdf (เสริม)</div><div style="margin-top:14px;color:#F4CD00">UTF-8 <span class="pin">3</span></div></div>
+   <div class="ed"><span class="ln">1</span>คู่มือยาที่ต้องระมัดระวังสูง (High-Alert Drugs)
+<span class="ln">2</span>หน่วยงาน: กลุ่มงานเภสัชกรรม โรงพยาบาลตัวอย่าง (ข้อมูลสมมติ)
+<span class="ln">3</span>ฉบับปรับปรุง: พ.ศ. 2569
+<span class="ln">4</span>
+<span class="ln">5</span>รายการยา: Potassium chloride inj., Insulin, Heparin,
+<span class="ln">6</span>Morphine inj., Warfarin
+<span class="ln">7</span>
+<span class="ln">8</span>ข้อปฏิบัติ: แยกเก็บ ติดสติกเกอร์สีแดง
+<span class="ln">9</span>ตรวจสอบซ้ำโดยบุคลากร 2 คนก่อนให้ยา
+<span class="ln">10</span>KCl ห้ามฉีดเข้าหลอดเลือดโดยตรง ต้องเจือจางก่อนเสมอ
+<span class="ln">11</span>
+<span class="ln">12</span>ติดต่อ: ห้องยาผู้ป่วยใน โทรภายใน 1234</div>
+  </div>
+ </div>
+ <div class="g3">
+  <div class="card"><h4><span class="pin">1</span>ไฟล์เอกสาร</h4><p>คลิกขวาที่โฟลเดอร์ → <kbd>New File…</kbd> ตั้งชื่อ <code class="i">high_alert_drugs.txt</code></p></div>
+  <div class="card"><h4><span class="pin">2</span>ไฟล์โค้ด</h4><p>สร้าง <code class="i">app.py</code> ไว้ระดับเดียวกัน จะได้อ้างชื่อไฟล์ได้ตรง ๆ</p></div>
+  <div class="card"><h4><span class="pin">3</span>ตรวจ encoding</h4><p>มุมขวาล่างของ VS Code ต้องขึ้น <b>UTF-8</b> ถ้าไม่ใช่ ให้คลิกแล้วเลือก Save with Encoding</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · เตรียมโปรเจกต์" data-title="ไม่มีไฟล์? ให้ AI ช่วยร่างข้อมูลสมมติ">
+<div class="wrap">
+ <p class="eyebrow">เตรียมข้อมูลฝึก</p>
+ <h2 class="st">ยังไม่มีเอกสารฝึก ให้ AI ร่างคู่มือสมมติ แล้วเภสัชกรตรวจทานก่อนใช้</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context บริบท</span><span><i style="background:#ffd479"></i>Task งานที่สั่ง</span><span><i style="background:#b6f09c"></i>Format รูปแบบคำตอบ</span></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">แบบอ่อน</b></p>
+   <div class="prompt"><div class="bar"><span>prompt แบบอ่อน</span><button class="cp">คัดลอก</button></div><pre>เขียนข้อมูลยา high alert ให้หน่อย</pre></div>
+   <p class="small">ได้บทความยาว มีหัวข้อ markdown และสัญลักษณ์ปน ไม่รู้ว่าเหมาะกับโรงพยาบาลแบบไหน และอาจมีข้อมูลที่ไม่ถูกต้อง</p>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แบบมีโครง</b></p>
+   <div class="prompt"><div class="bar"><span>prompt ร่างไฟล์ฝึก high_alert_drugs.txt</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">ฉันเป็นเภสัชกรโรงพยาบาลชุมชน กำลังฝึกเขียนโปรแกรมให้ AI อ่านคู่มือยา ต้องการไฟล์ตัวอย่างที่เป็นข้อมูลสมมติ ไม่มีข้อมูลผู้ป่วย</span>
+<span class="tsk">ร่างคู่มือยาที่ต้องระมัดระวังสูง 5 รายการ ได้แก่ KCl inj., Insulin, Heparin, Morphine inj., Warfarin ระบุข้อปฏิบัติในการเก็บ การจ่าย และการตรวจสอบซ้ำ</span>
+<span class="fmt">เขียนเป็นข้อความธรรมดาภาษาไทย ไม่ใช้ markdown ยาวไม่เกิน 30 บรรทัด ขึ้นต้นด้วยชื่อเอกสาร หน่วยงาน และปีที่ปรับปรุง</span></pre></div>
+  </div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} ตรวจทานก่อนใช้</b>ข้อมูลยาที่ AI ร่างอาจผิด แม้เป็นไฟล์ฝึก ให้เภสัชกรตรวจทุกบรรทัด เพราะในบทถัดไปแอปของเราจะตอบคำถามจากไฟล์นี้</div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · เตรียมโปรเจกต์" data-title="PDPA: เอกสารแบบไหนห้ามนำเข้า">
+<div class="wrap">
+ <p class="eyebrow">ความปลอดภัยของข้อมูล</p>
+ <h2 class="st">เอกสารที่โหลดเข้ามา จะถูกส่งออกไปหาโมเดลภายนอกในขั้นต่อไป จึงต้องคัดตั้งแต่ตอนนี้</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="bad">
+   <h4>{{i:x}} ห้ามนำมาใช้กับ API ภายนอก</h4>
+   <ul class="tick">
+    <li>ใบสั่งยา หรือเวชระเบียนที่มีชื่อ HN เลขบัตรประชาชน</li>
+    <li>รายงาน ADR ที่ยังไม่ได้ลบข้อมูลระบุตัวผู้ป่วย</li>
+    <li>ใบเสนอราคายาและสัญญาจัดซื้อที่เป็นความลับ</li>
+    <li>เอกสารภายในที่ยังไม่ได้รับอนุญาตให้เผยแพร่</li>
+   </ul>
+  </div>
+  <div class="good">
+   <h4>{{i:check}} ใช้ฝึกได้</h4>
+   <ul class="tick g">
+    <li>ข้อมูลสมมติที่เราสร้างขึ้นเอง</li>
+    <li>เอกสารสาธารณะ เช่น ประกาศ อย. ฉลากยาที่เผยแพร่</li>
+    <li>คู่มือหน่วยงานที่ผู้บริหารอนุญาตแล้ว และไม่มีข้อมูลบุคคล</li>
+    <li>กรณีศึกษาที่ลบข้อมูลระบุตัวตนครบถ้วนแล้ว</li>
+   </ul>
+  </div>
+ </div>
+ <div class="callout info"><b class="t">{{i:shield}} ข้อเท็จจริงที่ควรรู้</b><kbd>TextLoader</kbd> อ่านไฟล์ในเครื่องเราเท่านั้น ยังไม่ส่งอะไรออกไป แต่ข้อมูลจะออกนอกโรงพยาบาลเมื่อเราส่ง Document ไปทำ embeddings หรือถามโมเดล (EP13–EP14) จึงต้องคัดเอกสารตั้งแต่ขั้นโหลด และปรึกษา IT/DPO ของหน่วยงานก่อนใช้เอกสารจริง</div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · เตรียมโปรเจกต์" data-title="ติดตั้ง langchain-community">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 3 · พิมพ์คำสั่งใน Terminal</p>
+ <h2 class="st">Loader ทั้งหมดอยู่ใน package ชื่อ langchain-community ต้องติดตั้งเพิ่มก่อนใช้</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">PS C:\pharm-langchain&gt;</span> pip install langchain-community
+<span class="o">Collecting langchain-community
+  Downloading langchain_community-0.3.x-py3-none-any.whl
+Collecting SQLAlchemy ...
+Collecting aiohttp ...
+Collecting dataclasses-json ...
+Requirement already satisfied: langchain-core ...
+...</span>
+<span class="hi">Successfully installed langchain-community-0.3.x ...</span></pre></div>
+  <div>
+   <div class="code"><div class="bar"><span>คำสั่ง (Windows)</span><button class="cp">คัดลอก</button></div><pre>pip install langchain-community</pre></div>
+   <div class="code"><div class="bar"><span>คำสั่ง (macOS)</span><button class="cp">คัดลอก</button></div><pre>pip3 install langchain-community</pre></div>
+   <div class="card" style="margin-top:10px"><div class="ic y">{{i:layers}}</div><h4>community คืออะไร</h4><p>คลังเครื่องมือที่ชุมชนนักพัฒนาช่วยกันสร้าง รวม loader หลายร้อยตัว จึงแยกออกจาก langchain หลักเพื่อไม่ให้ตัวหลักใหญ่เกินไป</p></div>
+   <p class="small">ชื่อ package ใช้ขีดกลาง <code class="i">langchain-community</code> แต่ตอน import ในโค้ดใช้ขีดล่าง <code class="i">langchain_community</code> เลขเวอร์ชันเป็นตัวอย่าง ณ ธันวาคม 2569</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<!-- ===== Part 3 ===== -->
+<section class="slide divider" data-group="3 · เขียนโค้ดโหลดเอกสาร" data-key="p3" data-title="ช่วงที่ 3 เขียนโค้ดโหลดเอกสาร">
+<div class="wrap">
+ <div>
+  <div class="num">3</div>
+  <h2>เขียนโค้ดโหลดเอกสาร</h2>
+  <p class="one">import TextLoader สร้าง loader ระบุไฟล์และ encoding แล้วเรียก load()</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">from … import TextLoader</span><span class="chip">encoding="utf-8"</span><span class="chip">loader</span><span class="chip">documents = loader.load()</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="3 · เขียนโค้ดโหลดเอกสาร" data-title="โค้ดทั้งหมด app.py">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 4–6 · โค้ดฉบับเต็ม</p>
+ <h2 class="st">โค้ดโหลดเอกสารทั้งหมดมีเพียง 4 บรรทัดที่ทำงานจริง</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>app.py · LangChain 0.3.x</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain_community.document_loaders <span class="k">import</span> <span class="f">TextLoader</span>
+
+<span class="c"># โหลดเอกสาร</span>
+loader = <span class="f">TextLoader</span>(<span class="s">"high_alert_drugs.txt"</span>, encoding=<span class="s">"utf-8"</span>)
+documents = loader.<span class="f">load</span>()
+
+<span class="f">print</span>(documents)</pre></div>
+  <div>
+   <ol class="steps">
+    <li><b>import</b> เรียก class <kbd>TextLoader</kbd> จากคลัง loader ของ community</li>
+    <li><b>สร้าง loader</b> บอกชื่อไฟล์ และบอกว่าไฟล์เข้ารหัสแบบ UTF-8</li>
+    <li><b>load()</b> สั่งอ่านไฟล์จริง ได้ผลเป็น list ของ Document เก็บไว้ใน <code class="i">documents</code></li>
+    <li><b>print</b> พิมพ์ออกมาดูว่าหน้าตาเป็นอย่างไร</li>
+   </ol>
+   <div class="callout tip"><b class="t">{{i:play}} รันโค้ด</b>พิมพ์ <code class="i">python app.py</code> ใน Terminal (Mac ใช้ <code class="i">python3 app.py</code>) หรือกดปุ่มรันมุมขวาบนของ VS Code</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · เขียนโค้ดโหลดเอกสาร" data-title="อ่านโค้ดทีละบรรทัด">
+<div class="wrap">
+ <p class="eyebrow">แปลโค้ดเป็นภาษาคน</p>
+ <h2 class="st">แต่ละบรรทัดทำอะไร เทียบกับขั้นตอนการรับเอกสารเข้าห้องยา</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>โค้ด</th><th>ความหมาย</th><th>เทียบกับงานเภสัช</th></tr></thead>
+  <tbody>
+   <tr><td><code class="i">from langchain_community.document_loaders import TextLoader</code></td><td>หยิบเครื่องมืออ่านไฟล์ข้อความมาเตรียมไว้</td><td>เบิกแบบฟอร์มรับเอกสารจากคลัง</td></tr>
+   <tr><td><code class="i"># โหลดเอกสาร</code></td><td>comment บันทึกช่วยจำ โปรแกรมไม่ทำงานตามบรรทัดนี้</td><td>โน้ตกำกับใน SOP</td></tr>
+   <tr><td><code class="i">loader = TextLoader("high_alert_drugs.txt", encoding="utf-8")</code></td><td>สร้าง "ตัวโหลด" ที่รู้ว่าจะอ่านไฟล์ไหน ด้วยการเข้ารหัสแบบใด ยังไม่ได้อ่านจริง</td><td>มอบหมายเจ้าหน้าที่ บอกว่าต้องไปรับเอกสารฉบับไหน</td></tr>
+   <tr><td><code class="i">documents = loader.load()</code></td><td>อ่านไฟล์จริง ห่อเป็น Document แล้วเก็บลงตัวแปร</td><td>เจ้าหน้าที่ไปรับเอกสาร คัดลอกลงแบบฟอร์มมาตรฐาน</td></tr>
+   <tr><td><code class="i">print(documents)</code></td><td>แสดงผลบน Terminal</td><td>วางเอกสารบนโต๊ะให้เราตรวจ</td></tr>
+  </tbody>
+ </table>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>จำง่าย ๆ ครับ <b>loader</b> คือ "คนอ่าน" ส่วน <b>documents</b> คือ "สิ่งที่อ่านได้" เราจะส่ง documents ต่อไปยังขั้นตัดชิ้นใน EP12</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · เขียนโค้ดโหลดเอกสาร" data-title="จอจำลอง: เขียน app.py ใน VS Code">
+<div class="wrap">
+ <p class="eyebrow">จอจำลอง VS Code</p>
+ <h2 class="st">เปิด app.py พิมพ์โค้ด บันทึก แล้วรันจาก Terminal ด้านล่าง</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">app.py — pharm-langchain — Visual Studio Code</span></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;.env</div><div class="on">&nbsp;&nbsp;app.py</div><div>&nbsp;&nbsp;high_alert_drugs.txt</div><div style="color:#888">&nbsp;&nbsp;formulary.pdf (เสริม)</div></div>
+   <div class="ed"><span class="ln">1</span><span class="k">from</span> langchain_community.document_loaders <span class="k">import</span> <span class="f">TextLoader</span> <span class="pin">1</span>
+<span class="ln">2</span>
+<span class="ln">3</span><span class="c"># โหลดเอกสาร</span>
+<span class="ln">4</span>loader = <span class="f">TextLoader</span>(<span class="s">"high_alert_drugs.txt"</span>, <span class="ring">encoding=<span class="s">"utf-8"</span></span>) <span class="pin">2</span>
+<span class="ln">5</span>documents = loader.<span class="f">load</span>() <span class="pin">3</span>
+<span class="ln">6</span>
+<span class="ln">7</span><span class="f">print</span>(documents)</div>
+  </div>
+  <div class="term"><pre><span class="o">TERMINAL</span>
+<span class="ps">PS C:\pharm-langchain&gt;</span> python app.py <span class="pin">4</span></pre></div>
+ </div>
+ <div class="g4">
+  <div class="card"><h4><span class="pin">1</span>import</h4><p>ขีดล่าง <code class="i">langchain_community</code> และ T, L ตัวใหญ่</p></div>
+  <div class="card"><h4><span class="pin">2</span>encoding</h4><p>จำเป็นสำหรับไฟล์ภาษาไทย</p></div>
+  <div class="card"><h4><span class="pin">3</span>load()</h4><p>อย่าลืมวงเล็บเปิดปิด</p></div>
+  <div class="card"><h4><span class="pin">4</span>รัน</h4><p>บันทึกไฟล์ก่อน <kbd>Ctrl</kbd>+<kbd>S</kbd></p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · เขียนโค้ดโหลดเอกสาร" data-title="ทำไมต้อง encoding=&quot;utf-8&quot;">
+<div class="wrap">
+ <p class="eyebrow">จุดที่พลาดบ่อยกับเอกสารภาษาไทย</p>
+ <h2 class="st">ใส่ encoding="utf-8" ทุกครั้งที่โหลดเอกสารภาษาไทย เพื่อให้อ่านตัวอักษรได้ถูกต้อง</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="bad">
+   <h4>{{i:x}} ไม่ระบุ encoding</h4>
+   <div class="code"><div class="bar"><span>ไม่แนะนำ</span><button class="cp">คัดลอก</button></div><pre>loader = <span class="f">TextLoader</span>(<span class="s">"high_alert_drugs.txt"</span>)</pre></div>
+   <ul class="tick">
+    <li>Python ใช้ค่าตั้งต้นของเครื่อง ซึ่งบน Windows มักไม่ใช่ UTF-8</li>
+    <li>ได้ error <code class="i">RuntimeError: Error loading …</code> หรือได้อักษรเพี้ยนอ่านไม่ออก</li>
+   </ul>
+  </div>
+  <div class="good">
+   <h4>{{i:check}} ระบุ encoding="utf-8"</h4>
+   <div class="code"><div class="bar"><span>แนะนำ</span><button class="cp">คัดลอก</button></div><pre>loader = <span class="f">TextLoader</span>(<span class="s">"high_alert_drugs.txt"</span>, encoding=<span class="s">"utf-8"</span>)</pre></div>
+   <ul class="tick g">
+    <li>อ่านภาษาไทย ชื่อยาภาษาอังกฤษ และสัญลักษณ์ได้ครบ</li>
+    <li>ผลเหมือนกันทั้ง Windows และ Mac</li>
+   </ul>
+  </div>
+ </div>
+ <div class="callout info"><b class="t">{{i:bulb}} encoding คืออะไร</b><b>encoding</b> <span class="en">(การเข้ารหัสตัวอักษร)</span> คือ "รหัสแปลง" ระหว่างตัวเลขในไฟล์กับตัวอักษรที่เราเห็น เหมือนอ่านใบสั่งยาที่ใช้ตัวย่อ ถ้าใช้คู่มือตัวย่อผิดฉบับ ก็อ่านผิดทั้งใบ UTF-8 คือมาตรฐานสากลที่รองรับภาษาไทย</div>
+</div>
+</section>
+
+<!-- ===== Part 4 ===== -->
+<section class="slide divider" data-group="4 · อ่านผลลัพธ์และแก้ปัญหา" data-key="p4" data-title="ช่วงที่ 4 อ่านผลลัพธ์และแก้ปัญหา">
+<div class="wrap">
+ <div>
+  <div class="num">4</div>
+  <h2>อ่านผลลัพธ์และแก้ปัญหา</h2>
+  <p class="one">ดูหน้าตา Document ที่ได้ เข้าใจแต่ละส่วน และแก้ error ที่มือใหม่เจอบ่อย</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">[Document(...)]</span><span class="chip">metadata source</span><span class="chip">page_content</span><span class="chip">แก้ error</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="4 · อ่านผลลัพธ์และแก้ปัญหา" data-title="ผลลัพธ์เมื่อรัน app.py">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 6 · ผลลัพธ์ใน Terminal</p>
+ <h2 class="st">ผลที่ได้คือ list ที่มี Document 1 ชิ้น บรรจุเนื้อหาทั้งไฟล์และชื่อไฟล์ต้นทาง</h2>
+ <div class="rule"></div>
+ <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">PS C:\pharm-langchain&gt;</span> python app.py
+<span class="o">[Document(</span><span class="hi">metadata={'source': 'high_alert_drugs.txt'}</span><span class="o">, </span><span class="hi">page_content='คู่มือยาที่ต้องระมัดระวังสูง (High-Alert Drugs)\nหน่วยงาน: กลุ่มงานเภสัชกรรม โรงพยาบาลตัวอย่าง (ข้อมูลสมมติ)\nฉบับปรับปรุง: พ.ศ. 2569\n\nรายการยา: Potassium chloride inj., Insulin, Heparin,\nMorphine inj., Warfarin\n\nข้อปฏิบัติ: แยกเก็บ ติดสติกเกอร์สีแดง\nตรวจสอบซ้ำโดยบุคลากร 2 คนก่อนให้ยา\nKCl ห้ามฉีดเข้าหลอดเลือดโดยตรง ต้องเจือจางก่อนเสมอ\n\nติดต่อ: ห้องยาผู้ป่วยใน โทรภายใน 1234'</span><span class="o">)]</span></pre></div>
+ <div class="g3">
+  <div class="card"><div class="ic">{{i:list}}</div><h4><code class="i">[ ... ]</code></h4><p>วงเล็บเหลี่ยม แปลว่าเป็น list ไฟล์ .txt หนึ่งไฟล์ได้ Document 1 ชิ้น</p></div>
+  <div class="card"><div class="ic y">{{i:tag}}</div><h4>metadata</h4><p><code class="i">source</code> บอกชื่อไฟล์ต้นทาง ใช้อ้างอิงที่มาของคำตอบภายหลัง</p></div>
+  <div class="card"><div class="ic g">{{i:doc}}</div><h4>page_content</h4><p>เนื้อหาทั้งไฟล์ <code class="i">\n</code> คือสัญลักษณ์ขึ้นบรรทัดใหม่</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · อ่านผลลัพธ์และแก้ปัญหา" data-title="เสริม: หยิบเนื้อหาและ metadata ออกมาดู">
+<div class="wrap">
+ <p class="eyebrow">เสริม · ต่อยอดจากบทเรียน</p>
+ <h2 class="st">อยากเห็นข้อความอ่านง่าย ให้หยิบ page_content และ metadata ของ Document ชิ้นแรกออกมาพิมพ์</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>เพิ่มต่อท้าย app.py</span><button class="cp">คัดลอก</button></div><pre><span class="f">print</span>(<span class="s">"จำนวน Document:"</span>, <span class="f">len</span>(documents))
+
+doc = documents[<span class="v">0</span>]          <span class="c"># Document ชิ้นแรก</span>
+<span class="f">print</span>(<span class="s">"ที่มา:"</span>, doc.metadata[<span class="s">"source"</span>])
+<span class="f">print</span>(<span class="s">"ความยาว:"</span>, <span class="f">len</span>(doc.page_content), <span class="s">"ตัวอักษร"</span>)
+<span class="f">print</span>(doc.page_content)</pre></div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python app.py
+<span class="o">...</span>
+<span class="hi">จำนวน Document: 1</span>
+<span class="hi">ที่มา: high_alert_drugs.txt</span>
+<span class="o">ความยาว: 373 ตัวอักษร
+คู่มือยาที่ต้องระมัดระวังสูง (High-Alert Drugs)
+หน่วยงาน: กลุ่มงานเภสัชกรรม โรงพยาบาลตัวอย่าง ...
+ฉบับปรับปรุง: พ.ศ. 2569
+
+รายการยา: Potassium chloride inj., Insulin, Heparin,
+...</span></pre></div>
+ </div>
+ <ul class="tick">
+  <li><code class="i">documents[0]</code> เลข 0 คือชิ้นแรก Python เริ่มนับจาก 0</li>
+  <li>พิมพ์ <code class="i">page_content</code> ตรง ๆ จะเห็นการขึ้นบรรทัดจริง ไม่ใช่ <code class="i">\n</code></li>
+  <li>ความยาวเอกสารสำคัญมากใน EP12 เพราะเอกสารยาว ๆ ต้องตัดเป็นชิ้นก่อนส่งให้โมเดล</li>
+ </ul>
+</div>
+</section>
+
+<section class="slide" data-group="4 · อ่านผลลัพธ์และแก้ปัญหา" data-title="เสริม: โหลดบัญชียาจากไฟล์ PDF">
+<div class="wrap">
+ <p class="eyebrow">เสริม · ไม่อยู่ในบทเรียนหลัก</p>
+ <h2 class="st">เปลี่ยนเป็น PDF ก็ใช้รูปแบบเดิม แต่จะได้ Document แยกตามหน้า พร้อมเลขหน้าใน metadata</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>ติดตั้งเพิ่ม</span><button class="cp">คัดลอก</button></div><pre>pip install pypdf</pre></div>
+   <div class="code"><div class="bar"><span>load_pdf.py · ตัวอย่างเสริม</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain_community.document_loaders <span class="k">import</span> <span class="f">PyPDFLoader</span>
+
+loader = <span class="f">PyPDFLoader</span>(<span class="s">"formulary.pdf"</span>)
+documents = loader.<span class="f">load</span>()
+
+<span class="f">print</span>(<span class="f">len</span>(documents))
+<span class="f">print</span>(documents[<span class="v">0</span>].metadata)</pre></div>
+  </div>
+  <div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python load_pdf.py
+<span class="hi">12</span>
+<span class="o">{..., </span><span class="hi">'source': 'formulary.pdf'</span><span class="o">, 'total_pages': 12, </span><span class="hi">'page': 0</span><span class="o">, 'page_label': '1'}</span></pre></div>
+   <table class="tbl" style="margin-top:10px">
+    <thead><tr><th></th><th>TextLoader</th><th>PyPDFLoader</th></tr></thead>
+    <tbody>
+     <tr><td>จำนวน Document</td><td>1 ต่อไฟล์</td><td>1 ต่อหน้า</td></tr>
+     <tr><td>metadata</td><td>source</td><td>source + page + อื่น ๆ</td></tr>
+     <tr><td>encoding</td><td>ต้องระบุ</td><td>ไม่ต้อง</td></tr>
+    </tbody>
+   </table>
+   <p class="small" style="margin-top:6px">PDF ที่เป็นภาพสแกนจะอ่านข้อความไม่ได้ ต้องทำ OCR ก่อน · คีย์ใน metadata อาจต่างตามเวอร์ชัน ณ ธันวาคม 2569</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · อ่านผลลัพธ์และแก้ปัญหา" data-title="ปัญหาที่พบบ่อยและวิธีแก้">
+<div class="wrap">
+ <p class="eyebrow">แก้ปัญหา</p>
+ <h2 class="st">error ที่เจอบ่อยตอนโหลดเอกสาร และวิธีแก้</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>อาการที่เห็น</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+  <tbody>
+   <tr><td><code class="i">ModuleNotFoundError: No module named 'langchain_community'</code></td><td>ยังไม่ได้ติดตั้ง หรือติดตั้งคนละ Python</td><td><code class="i">pip install langchain-community</code> แล้วเลือก interpreter ให้ตรง</td></tr>
+   <tr><td><code class="i">RuntimeError: Error loading high_alert_drugs.txt</code> และด้านบนมี <code class="i">FileNotFoundError</code></td><td>ชื่อไฟล์สะกดผิด หรือไฟล์ไม่ได้อยู่โฟลเดอร์เดียวกับที่รัน</td><td>ตรวจชื่อไฟล์และนามสกุล รันจากโฟลเดอร์โปรเจกต์</td></tr>
+   <tr><td><code class="i">RuntimeError: Error loading …</code> และด้านบนมี <code class="i">UnicodeDecodeError</code></td><td>ไม่ได้ใส่ encoding หรือไฟล์ไม่ได้บันทึกเป็น UTF-8</td><td>ใส่ <code class="i">encoding="utf-8"</code> และ Save with Encoding → UTF-8</td></tr>
+   <tr><td>ภาษาไทยเป็นอักษรเพี้ยน</td><td>ไฟล์บันทึกจากโปรแกรมเก่าด้วยรหัสอื่น</td><td>เปิดใน VS Code แล้วบันทึกใหม่เป็น UTF-8</td></tr>
+   <tr><td><code class="i">AttributeError: 'list' object has no attribute 'page_content'</code></td><td>เรียก <code class="i">documents.page_content</code> ตรง ๆ ทั้งที่เป็น list</td><td>ใช้ <code class="i">documents[0].page_content</code></td></tr>
+  </tbody>
+ </table>
+ <div class="callout tip"><b class="t">{{i:bulb}} อ่าน error จากล่างขึ้นบน</b>บรรทัดสุดท้ายบอกชนิด error ส่วนบรรทัด "The above exception was the direct cause…" บอกสาเหตุจริง ถ้าติดอยู่ คัดลอกไปถาม AI ได้ โดยลบชื่อผู้ใช้หรือข้อมูลส่วนตัวในเส้นทางไฟล์ออกก่อน</div>
+</div>
+</section>
+
+<!-- ===== Summary ===== -->
+<section class="slide" data-group="สรุป" data-title="สรุป EP11 และการบ้าน">
+<div class="wrap">
+ <p class="eyebrow">สรุปบทนี้</p>
+ <h2 class="st">ไฟล์เอกสาร + TextLoader + load() = Document ที่พร้อมส่งต่อให้ขั้นตัดชิ้น</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>ไฟล์ UTF-8</h4><p>ข้อมูลสมมติ ไม่มีข้อมูลผู้ป่วย</p></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>สร้าง loader</h4><p>ระบุไฟล์ + encoding</p><kbd>TextLoader</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>อ่านไฟล์</h4><p>ได้ list ของ Document</p><kbd>load()</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>Document</h4><p>page_content + metadata</p></div>
+ </div>
+ <div class="g2">
+  <div class="hw"><b class="t">การบ้าน EP11</b>
+   <ol class="steps">
+    <li>สร้างไฟล์ .txt ข้อมูลสมมติของหน่วยงานเรา 1 ไฟล์ เช่น ขั้นตอนการผสมยาฉีดที่ใช้บ่อย หรือรายการยา LASA</li>
+    <li>โหลดด้วย TextLoader แล้วพิมพ์ <code class="i">metadata</code> และความยาวของ <code class="i">page_content</code></li>
+    <li>ลองลบ <code class="i">encoding="utf-8"</code> ออก แล้วสังเกตผลบนเครื่องของเรา</li>
+   </ol>
+  </div>
+  <div class="callout info" style="margin:0"><b class="t">{{i:scissors}} บทถัดไป EP12</b>Text Splitters: ตัด Document ยาว ๆ เป็นชิ้นเล็ก (chunks) เพื่อให้ค้นเจอแม่นขึ้นและส่งให้โมเดลได้พอดี เหมือนแบ่งคู่มือยาเป็นหัวข้อย่อยรายตัวยา</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ผู้จัดทำและคำถามชวนคิด">
+<div class="wrap">
+ <p class="eyebrow">ปิดท้าย</p>
+ <h2 class="st">คำถามชวนคิดก่อนเข้าบทถัดไป</h2>
+ <div class="rule"></div>
+ <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี ชวนคิด</b><span style="font-size:20px">ถ้าเราจะสร้างแชตบอตตอบคำถามพยาบาลเรื่องยา high-alert เอกสารฉบับไหนในหน่วยงานของเราที่ "พร้อม" ให้โหลดเข้ามาได้ทันที และฉบับไหนต้องปรับปรุงหรือลบข้อมูลบุคคลก่อน</span></div></div>
+ <div class="callout info"><b class="t">{{i:clock}} ข้อมูลที่อาจเปลี่ยน</b>ชื่อ package, ชื่อ loader, คีย์ใน metadata และเลขเวอร์ชันของ langchain-community อ้างอิง ณ ธันวาคม 2569</div>
+ {{CREDIT}}
+</div>
+</section>

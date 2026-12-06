@@ -1,0 +1,702 @@
+<!--META {"title":"EP08 Output Parser","deck":"LangChain สำหรับเภสัชกร · EP08 Output Parser","sub":"บรรยายโดย อ.หมี · ดร.ภก.วิรุณ เวชศิริ","out":"EP08-Output-Parser.html"} -->
+
+<section class="slide hero" data-group="เริ่มต้น" data-title="หน้าเปิด">
+<div class="wrap">
+ <div>
+  <span class="tag">หลักสูตร LangChain สำหรับเภสัชกร · EP08 / 14</span>
+  <h1>Output Parser<br>จัดรูปคำตอบของ AI ให้พร้อมใช้งานต่อ</h1>
+  <p class="sub">จากก้อน AIMessage ยาว ๆ สู่ข้อความสะอาด รายการ และข้อมูลโครงสร้าง</p>
+  <div class="goldline"></div>
+  <p class="who">บรรยายโดย <b>อ.หมี</b> · ดร.ภก.วิรุณ เวชศิริ<br>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์</p>
+  <p class="hint">เลื่อนหน้าด้วย <kbd>←</kbd> <kbd>→</kbd> หรือปุ่มด้านล่าง · กด <kbd>F</kbd> เพื่อเต็มจอ</p>
+ </div>
+ <img class="m" alt="อ.หมี ผู้บรรยาย">
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้เราจะเรียนอะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม EP08</p>
+ <h2 class="st">บทนี้มี 4 ช่วง กดที่หัวข้อเพื่อข้ามไปได้เลย</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="map">
+   <a data-go="p1" href="#"><span class="n">1</span><div><h4>Output Parser คืออะไร</h4><p>ทำไมคำตอบของโมเดลยังใช้ต่อไม่สะดวก และ parser เข้ามาช่วยตรงไหน</p></div></a>
+   <a data-go="p2" href="#"><span class="n">2</span><div><h4>StrOutputParser</h4><p>แปลง AIMessage ให้เหลือแค่ข้อความ (string)</p></div></a>
+   <a data-go="p3" href="#"><span class="n">3</span><div><h4>CommaSeparatedListOutputParser</h4><p>แปลงคำตอบเป็นรายการ (list) หยิบทีละข้อด้วยเลข index</p></div></a>
+   <a data-go="p4" href="#"><span class="n">4</span><div><h4>ต่อยอดและความปลอดภัย</h4><p>เสริม: ถอดคำสั่งใช้ยาเป็น JSON · ทำไมเภสัชกรต้องตรวจเสมอ</p></div></a>
+  </div>
+  <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บทนี้สั้นแต่ใช้บ่อยมากครับ เราจะเติมชิ้นส่วนเดียวต่อท้าย chain แล้วคำตอบจากโมเดลจะ "หยิบไปใช้ต่อ" ได้ทันที ไม่ต้องมานั่งแกะเอง</div></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="แผนที่หลักสูตร">
+<div class="wrap">
+ <p class="eyebrow">แผนที่หลักสูตร</p>
+ <h2 class="st">EP08 ปิดท้ายช่วงพื้นฐานของ chain ก่อนเราจะออกไปค้นเว็บใน EP09</h2>
+ <div class="rule"></div>
+ {{ROADMAP:8}}
+ <div class="callout info"><b class="t">{{i:chain}} บทนี้อยู่ตรงไหน</b>EP06 เราสร้าง chain แบบ <code class="i">prompt | llm</code> และ EP07 แยกข้อความเป็น system กับ human แล้ว บทนี้เราเติมชิ้นที่สามต่อท้าย กลายเป็น <code class="i">prompt | llm | parser</code></div>
+</div>
+</section>
+
+<!-- ===== Part 1 ===== -->
+<section class="slide divider" data-group="1 · Output Parser คืออะไร" data-key="p1" data-title="ช่วงที่ 1 Output Parser คืออะไร">
+<div class="wrap">
+ <div>
+  <div class="num">1</div>
+  <h2>Output Parser คืออะไร</h2>
+  <p class="one">เข้าใจว่าคำตอบที่โมเดลส่งกลับมาหน้าตาเป็นอย่างไร และทำไมต้องมีตัวแปลงรูป</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">AIMessage</span><span class="chip">string</span><span class="chip">list</span><span class="chip">prompt | llm | parser</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="1 · Output Parser คืออะไร" data-title="ปัญหา: คำตอบติดข้อมูลอื่นมาเยอะ">
+<div class="wrap">
+ <p class="eyebrow">ย้อนดูผลจาก EP07</p>
+ <h2 class="st">เมื่อรัน chain แบบเดิม เราได้ AIMessage ทั้งก้อน ไม่ใช่แค่ข้อความที่อยากได้</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal · ผลจาก print(response)</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">content=</span><span class="hi">'Potassium chloride ชนิดเข้มข้นต้องเจือจางก่อนให้ทางหลอดเลือดดำทุกครั้ง ห้ามฉีดเข้าหลอดเลือดโดยตรง'</span>
+<span class="o">additional_kwargs={'refusal': None}
+response_metadata={'token_usage': {'completion_tokens': 48,
+  'prompt_tokens': 61, 'total_tokens': 109, ...},
+  'model_name': 'gpt-4o-mini-2024-07-18',
+  'finish_reason': 'stop', ...}
+id='run-7c1e...-0'
+usage_metadata={'input_tokens': 61, 'output_tokens': 48, ...}</span></pre></div>
+  <div>
+   <p>สิ่งที่เราอยากได้มีแค่บรรทัด <b>content</b> ส่วนที่เหลือคือ <b>ข้อมูลประกอบ</b> <span class="en">(metadata)</span> เช่น จำนวน token ชื่อรุ่นโมเดล และรหัสการรัน</p>
+   <div class="card" style="margin-top:10px"><div class="ic y">{{i:clipboard}}</div><h4>เทียบกับงานเรา</h4><p>เหมือนได้รับ "ใบสั่งยาฉบับเต็ม" ที่มีทั้งเลขที่ใบ วันที่ รหัสแพทย์ ทั้งที่ตอนจัดยาเราต้องการแค่บรรทัดรายการยา</p></div>
+   <p class="small" style="margin-top:8px">ตัวเลข token และชื่อรุ่นในจอจำลองเป็นตัวอย่าง ณ ธันวาคม 2569</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Output Parser คืออะไร" data-title="Output Parser ทำหน้าที่อะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมการทำงาน</p>
+ <h2 class="st">Output Parser คือตัวแปลงคำตอบดิบของโมเดล ให้อยู่ในรูปที่โปรแกรมนำไปใช้ต่อได้ทันที</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 330" role="img" aria-label="AIMessage ดิบเข้าสู่ Output Parser แล้วออกมาเป็นข้อความ รายการ หรือ JSON">
+  <defs><marker id="a8" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="20" y="40" width="300" height="250" rx="16" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="170" y="76" text-anchor="middle" font-size="22" font-weight="800" style="fill:#1D2D5F">AIMessage (คำตอบดิบ)</text>
+  <rect x="44" y="96" width="252" height="40" rx="8" fill="#FFF6CC" stroke="#F4CD00" stroke-width="2"/>
+  <text x="170" y="122" text-anchor="middle" font-size="17" font-weight="700" style="fill:#8B0000">content = "ข้อความคำตอบ"</text>
+  <text x="170" y="166" text-anchor="middle" font-size="16" style="fill:#5A5A5A">additional_kwargs</text>
+  <text x="170" y="194" text-anchor="middle" font-size="16" style="fill:#5A5A5A">response_metadata (token, รุ่นโมเดล)</text>
+  <text x="170" y="222" text-anchor="middle" font-size="16" style="fill:#5A5A5A">id</text>
+  <text x="170" y="250" text-anchor="middle" font-size="16" style="fill:#5A5A5A">usage_metadata</text>
+  <path d="M330 165H408" stroke="#F4CD00" stroke-width="4" marker-end="url(#a8)"/>
+  <path d="M420 85H600L560 165V250H460V165Z" fill="#FBEFEF" stroke="#C8102E" stroke-width="3"/>
+  <text x="510" y="122" text-anchor="middle" font-size="21" font-weight="800" style="fill:#C8102E">Output</text>
+  <text x="510" y="148" text-anchor="middle" font-size="21" font-weight="800" style="fill:#C8102E">Parser</text>
+  <text x="510" y="200" text-anchor="middle" font-size="15" style="fill:#2C2C2C">กรอง · แยก</text>
+  <text x="510" y="222" text-anchor="middle" font-size="15" style="fill:#2C2C2C">· แปลงชนิด</text>
+  <path d="M570 130L668 70" stroke="#F4CD00" stroke-width="4" marker-end="url(#a8)"/>
+  <path d="M572 168H668" stroke="#F4CD00" stroke-width="4" marker-end="url(#a8)"/>
+  <path d="M570 205L668 262" stroke="#9E9E9E" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#a8)"/>
+  <rect x="680" y="30" width="300" height="76" rx="14" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="830" y="60" text-anchor="middle" font-size="18" font-weight="800" style="fill:#006838">StrOutputParser → str</text>
+  <text x="830" y="88" text-anchor="middle" font-size="15" style="fill:#006838">"KCl เข้มข้นต้องเจือจางก่อน..."</text>
+  <rect x="680" y="128" width="300" height="76" rx="14" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="830" y="158" text-anchor="middle" font-size="18" font-weight="800" style="fill:#006838">CommaSeparatedList → list</text>
+  <text x="830" y="186" text-anchor="middle" font-size="15" style="fill:#006838">['Hydralazine/Hydroxyzine', ...]</text>
+  <rect x="680" y="226" width="300" height="76" rx="14" fill="#FFFFFF" stroke="#9E9E9E" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="830" y="256" text-anchor="middle" font-size="18" font-weight="800" style="fill:#5A5A5A">JsonOutputParser → dict (เสริม)</text>
+  <text x="830" y="284" text-anchor="middle" font-size="15" style="fill:#5A5A5A">{'drug': ..., 'dose': ...}</text>
+ </svg>
+ <div class="callout info"><b class="t">{{i:bulb}} เปรียบเทียบ</b>parser เหมือนเภสัชกรที่ "ถอด" ใบสั่งลายมือแพทย์ ลงช่องในระบบ: ช่องชื่อยา ช่องขนาด ช่องวิธีใช้ ข้อมูลเดิม แต่จัดให้อยู่ในรูปที่ระบบถัดไปอ่านได้</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Output Parser คืออะไร" data-title="parser 2 ตัวในบทนี้">
+<div class="wrap">
+ <p class="eyebrow">เครื่องมือที่เราจะใช้</p>
+ <h2 class="st">บทนี้ฝึก parser พื้นฐาน 2 ตัว แต่ละตัวคืนค่าคนละชนิด</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div class="card big"><div class="ic g">{{i:doc}}</div><h4>StrOutputParser</h4><p>ดึงเฉพาะ <b>content</b> ออกมาเป็นข้อความ <span class="en">(string / str)</span> ทิ้งข้อมูลประกอบทั้งหมด</p><p class="small" style="margin-top:8px">ใช้เมื่อ: อยากได้ข้อความไปแสดงผล บันทึกไฟล์ หรือส่งต่อให้ขั้นถัดไป เช่น เอกสารแนะนำผู้ป่วย</p></div>
+  <div class="card big"><div class="ic">{{i:list}}</div><h4>CommaSeparatedListOutputParser</h4><p>ตัดคำตอบตาม <b>เครื่องหมายจุลภาค</b> <span class="en">(comma ,)</span> แล้วคืนเป็นรายการ <span class="en">(list)</span></p><p class="small" style="margin-top:8px">ใช้เมื่อ: อยากหยิบทีละข้อ เช่น รายชื่อคู่ยา LASA แล้วนำแต่ละคู่ไปทำป้ายเตือน</p></div>
+ </div>
+ <table class="tbl" style="margin-top:14px">
+  <thead><tr><th>ไม่มี parser</th><th>StrOutputParser</th><th>CommaSeparatedListOutputParser</th></tr></thead>
+  <tbody><tr><td><code class="i">AIMessage</code></td><td><code class="i">str</code></td><td><code class="i">list</code> ของ str</td></tr></tbody>
+ </table>
+ <p class="small" style="margin-top:8px">ทั้งสองตัว import มาจาก <code class="i">langchain_core.output_parsers</code></p>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Output Parser คืออะไร" data-title="parser อยู่ตรงไหนใน chain">
+<div class="wrap">
+ <p class="eyebrow">ตำแหน่งใน chain</p>
+ <h2 class="st">parser ต่อท้าย chain ด้วยเครื่องหมาย | เป็นด่านสุดท้ายก่อนคำตอบถึงมือเรา</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>เติมข้อมูลลง prompt</h4><p>ใส่ตัวแปร เช่น ชื่อยา จำนวนรายการ</p><kbd>ChatPromptTemplate</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>ส่งให้โมเดลตอบ</h4><p>ได้ AIMessage กลับมา</p><kbd>ChatOpenAI</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>แปลงรูปคำตอบ</h4><p>เหลือแค่ข้อความ หรือแยกเป็นรายการ</p><kbd>OutputParser</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>ได้ผลพร้อมใช้</h4><p>str หรือ list เก็บในตัวแปร response</p></div>
+ </div>
+ <div class="code"><div class="bar"><span>รูปแบบ chain ของบทนี้</span><button class="cp">คัดลอก</button></div><pre>chain = prompt | llm | parser
+response = chain.<span class="f">invoke</span>({...})</pre></div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>เครื่องหมาย <code class="i">|</code> อ่านว่า "ส่งต่อให้" ครับ เหมือนสายงานจ่ายยา รับใบสั่ง → จัดยา → ติดฉลาก ผลของขั้นหนึ่งไหลไปเป็นวัตถุดิบของขั้นถัดไป</div></div>
+</div>
+</section>
+
+<!-- ===== Part 2 ===== -->
+<section class="slide divider" data-group="2 · StrOutputParser" data-key="p2" data-title="ช่วงที่ 2 StrOutputParser">
+<div class="wrap">
+ <div>
+  <div class="num">2</div>
+  <h2>StrOutputParser</h2>
+  <p class="one">parser ที่ง่ายที่สุด: ตัดข้อมูลประกอบทิ้ง เหลือแต่ข้อความคำตอบ</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">import</span><span class="chip">parser = StrOutputParser()</span><span class="chip">type(response)</span><span class="chip">&lt;class 'str'&gt;</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="2 · StrOutputParser" data-title="ขั้นตอนใช้ StrOutputParser">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมขั้นตอน</p>
+ <h2 class="st">4 ขั้น เปลี่ยนจาก response.content มาเป็นให้ parser จัดการให้</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>import</h4><p>นำ class เข้ามาใช้</p><kbd>from langchain_core.output_parsers import StrOutputParser</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>สร้างตัวแปร parser</h4><p>สะกด p-a-r-s-e-r ให้ถูก</p><kbd>parser = StrOutputParser()</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>ต่อท้าย chain</h4><p>เพิ่ม | parser</p><kbd>prompt | llm | parser</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>รันและตรวจชนิด</h4><p>ต้องได้ class str</p><kbd>type(response)</kbd></div>
+ </div>
+ <div class="branch">
+  <div class="bad"><h4>{{i:x}} วิธีเดิม</h4><p>รัน chain แล้วเขียน <code class="i">response.content</code> ทุกครั้งที่จะใช้ ลืมเมื่อไหร่ได้ก้อน AIMessage ทั้งก้อน</p></div>
+  <div class="good"><h4>{{i:check}} ใช้ parser</h4><p>chain คืนข้อความให้เลย <code class="i">print(response)</code> ได้ข้อความล้วน ส่งต่อให้ฟังก์ชันอื่นได้ทันที</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · StrOutputParser" data-title="จอจำลอง: โค้ดใน VS Code">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 1–3 · จอจำลอง</p>
+ <h2 class="st">เพิ่มโค้ดเพียง 3 จุดจากไฟล์ของ EP07 แล้ว chain จะคืนข้อความล้วน</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">main.py — pharm-langchain — Visual Studio Code</span></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;.env</div><div class="on">&nbsp;&nbsp;main.py</div><div style="margin-top:14px;color:#F4CD00">จุดที่เพิ่ม</div><div><span class="pin">1</span> import</div><div><span class="pin">2</span> parser</div><div><span class="pin">3</span> | parser</div></div>
+   <div class="ed"><span class="ln">1</span><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="ln">2</span><span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+<span class="ln">3</span><span class="k">from</span> langchain_core.prompts <span class="k">import</span> ChatPromptTemplate
+<span class="ln">4</span><span class="k">from</span> langchain_core.output_parsers <span class="k">import</span> <span class="f">StrOutputParser</span>  <span class="c"># 1</span>
+<span class="ln">5</span>
+<span class="ln">6</span><span class="f">load_dotenv</span>()
+<span class="ln">7</span>llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>)
+<span class="ln">8</span>prompt = ChatPromptTemplate.<span class="f">from_messages</span>([
+<span class="ln">9</span>    (<span class="s">"system"</span>, <span class="s">"คุณเป็นเภสัชกรผู้เชี่ยวชาญด้าน{field}"</span>),
+<span class="ln">10</span>    (<span class="s">"human"</span>, <span class="s">"อธิบายเกี่ยวกับ{topic} ให้พยาบาลเข้าใจง่ายใน {word} ประโยค"</span>),
+<span class="ln">11</span>])
+<span class="ln">12</span>parser = <span class="f">StrOutputParser</span>()                <span class="c"># 2</span>
+<span class="ln">13</span>chain = prompt | llm | parser              <span class="c"># 3</span>
+<span class="ln">14</span>response = chain.<span class="f">invoke</span>({<span class="s">"field"</span>: <span class="s">"ยาความเสี่ยงสูง"</span>,
+<span class="ln">15</span>    <span class="s">"topic"</span>: <span class="s">"Potassium chloride ชนิดฉีดเข้มข้น"</span>, <span class="s">"word"</span>: <span class="v">1</span>})
+<span class="ln">16</span><span class="f">print</span>(response)
+<span class="ln">17</span><span class="f">print</span>(<span class="f">type</span>(response))</div>
+  </div>
+ </div>
+ <p class="small" style="margin-top:8px">ไฟล์ <code class="i">.env</code> เก็บ OPENAI_API_KEY ตามที่ตั้งไว้ใน EP04 · ชื่อรุ่นโมเดล ณ ธันวาคม 2569</p>
+</div>
+</section>
+
+<section class="slide" data-group="2 · StrOutputParser" data-title="โค้ดเต็ม StrOutputParser (ส่วนที่ 1)">
+<div class="wrap">
+ <p class="eyebrow">โค้ดพร้อมคัดลอก · ส่วนที่ 1 จาก 2</p>
+ <h2 class="st">ส่วนแรกเตรียมโมเดลและ prompt ที่มีตัวแปร 3 ตัว เหมือนที่ทำใน EP06–07</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>main.py · ส่วนที่ 1 (import, โมเดล, prompt)</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+<span class="k">from</span> langchain_core.prompts <span class="k">import</span> ChatPromptTemplate
+<span class="k">from</span> langchain_core.output_parsers <span class="k">import</span> StrOutputParser
+
+<span class="f">load_dotenv</span>()
+llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>)
+
+prompt = ChatPromptTemplate.<span class="f">from_messages</span>([
+    (<span class="s">"system"</span>, <span class="s">"คุณเป็นเภสัชกรผู้เชี่ยวชาญด้าน{field}"</span>),
+    (<span class="s">"human"</span>, <span class="s">"อธิบายเกี่ยวกับ{topic} ให้พยาบาลเข้าใจง่ายใน {word} ประโยค"</span>),
+])</pre></div>
+ <ul class="tick">
+  <li>ข้อความในตัวแปร <code class="i">{field}</code> <code class="i">{topic}</code> <code class="i">{word}</code> ถูกเติมจาก dictionary ตอน <code class="i">invoke</code> เหมือน EP06</li>
+ </ul>
+</div>
+</section>
+
+<section class="slide" data-group="2 · StrOutputParser" data-title="โค้ดเต็ม StrOutputParser (ส่วนที่ 2)">
+<div class="wrap">
+ <p class="eyebrow">โค้ดพร้อมคัดลอก · ส่วนที่ 2 จาก 2</p>
+ <h2 class="st">ส่วนที่สองสร้าง parser ต่อท้าย chain แล้วสั่งพิมพ์ทั้งคำตอบและชนิดข้อมูล</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>main.py · ส่วนที่ 2 (วางต่อจากส่วนที่ 1 ในไฟล์เดียวกัน)</span><button class="cp">คัดลอก</button></div><pre><span class="c"># สร้าง parser แล้วต่อท้าย chain</span>
+parser = <span class="f">StrOutputParser</span>()
+chain = prompt | llm | parser
+
+response = chain.<span class="f">invoke</span>({
+    <span class="s">"field"</span>: <span class="s">"ยาความเสี่ยงสูง (high-alert drugs)"</span>,
+    <span class="s">"topic"</span>: <span class="s">"Potassium chloride ชนิดฉีดเข้มข้น"</span>,
+    <span class="s">"word"</span>: <span class="v">1</span>,
+})
+<span class="f">print</span>(response)
+<span class="f">print</span>(<span class="f">type</span>(response))</pre></div>
+ <ul class="tick">
+  <li><code class="i">type(...)</code> คือฟังก์ชันของ Python ที่บอกว่าข้อมูลในตัวแปรเป็น "ชนิด" อะไร</li>
+  <li>ส่วนที่ 1 และ 2 รวมกันคือไฟล์เดียว กดรันครั้งเดียว</li>
+ </ul>
+</div>
+</section>
+
+<section class="slide" data-group="2 · StrOutputParser" data-title="ผลก่อนและหลังใส่ parser">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 4 · เทียบผลใน Terminal</p>
+ <h2 class="st">ใส่ parser แล้ว เหลือแต่ข้อความ และชนิดข้อมูลเปลี่ยนจาก AIMessage เป็น str</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">ก่อน: chain = prompt | llm</b></p>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">content='Potassium chloride ชนิดเข้มข้น
+ต้องเจือจางก่อนให้ทางหลอดเลือดดำ...'
+additional_kwargs={'refusal': None}
+response_metadata={'token_usage': {...},
+ 'model_name': 'gpt-4o-mini-...', ...}
+id='run-7c1e...-0' usage_metadata={...}</span>
+<span class="hi">&lt;class 'langchain_core.messages.ai.AIMessage'&gt;</span></pre></div>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">หลัง: chain = prompt | llm | parser</b></p>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">Potassium chloride ชนิดเข้มข้นเป็นยาความเสี่ยงสูง
+ต้องเจือจางในสารน้ำก่อนให้ทางหลอดเลือดดำทุกครั้ง
+และห้ามฉีดเข้าหลอดเลือดดำโดยตรง (IV push)</span>
+<span class="hi">&lt;class 'str'&gt;</span></pre></div>
+  </div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} อ่านคำตอบด้วยตาเภสัชกร</b>parser เปลี่ยนแค่ "รูป" ของคำตอบ ไม่ได้ตรวจว่าเนื้อหาถูกต้อง ข้อความเรื่องยา high-alert ต้องเทียบกับคู่มือของโรงพยาบาลก่อนเผยแพร่ทุกครั้ง</div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · StrOutputParser" data-title="เขียนสั้นลง: ไม่ต้องเก็บใส่ตัวแปร">
+<div class="wrap">
+ <p class="eyebrow">อีกวิธีที่ได้ผลเหมือนกัน</p>
+ <h2 class="st">StrOutputParser ไม่มีตัวเลือกให้ตั้งค่า จะสร้างไว้ในตัวแปรหรือเขียนต่อท้าย chain เลยก็ได้</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div>
+   <div class="code"><div class="bar"><span>แบบที่ 1 · เก็บในตัวแปร</span><button class="cp">คัดลอก</button></div><pre>parser = <span class="f">StrOutputParser</span>()
+chain = prompt | llm | parser</pre></div>
+   <p class="small">เหมาะเมื่อจะใช้ parser ตัวเดิมซ้ำหลาย chain หรือจะเรียกเมธอดของ parser ภายหลัง (เราจะได้ใช้ในช่วงที่ 3)</p>
+  </div>
+  <div>
+   <div class="code"><div class="bar"><span>แบบที่ 2 · เขียนในบรรทัดเดียว</span><button class="cp">คัดลอก</button></div><pre>chain = prompt | llm | <span class="f">StrOutputParser</span>()</pre></div>
+   <p class="small">สั้นกว่า อ่านง่าย ผลลัพธ์เหมือนแบบที่ 1 ทุกประการ</p>
+  </div>
+ </div>
+ <div class="g3" style="margin-top:12px">
+  <div class="card"><div class="ic g">{{i:doc}}</div><h4>เอกสารแนะนำผู้ป่วย</h4><p>ได้ข้อความล้วน นำไปวางในแม่แบบเอกสารได้ทันที</p></div>
+  <div class="card"><div class="ic">{{i:download}}</div><h4>บันทึกเป็นไฟล์</h4><p>เขียนลงไฟล์ .txt สรุป in-service ได้โดยไม่ติดข้อมูล token</p></div>
+  <div class="card"><div class="ic y">{{i:chain}}</div><h4>ส่งต่อ chain ถัดไป</h4><p>ข้อความล้วนนำไปเป็น input ของ prompt ถัดไปได้</p></div>
+ </div>
+</div>
+</section>
+
+<!-- ===== Part 3 ===== -->
+<section class="slide divider" data-group="3 · CommaSeparatedList" data-key="p3" data-title="ช่วงที่ 3 CommaSeparatedListOutputParser">
+<div class="wrap">
+ <div>
+  <div class="num">3</div>
+  <h2>CommaSeparatedListOutputParser</h2>
+  <p class="one">เปลี่ยนคำตอบก้อนเดียว ให้กลายเป็นรายการที่หยิบใช้ทีละข้อได้</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">list</span><span class="chip">index 0, 1, 2</span><span class="chip">คู่ยา LASA</span><span class="chip">format instructions (เสริม)</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="3 · CommaSeparatedList" data-title="โจทย์: ขอรายชื่อคู่ยา LASA">
+<div class="wrap">
+ <p class="eyebrow">โจทย์ใหม่</p>
+ <h2 class="st">ขอคู่ยา LASA 5 คู่ ถ้าใช้ StrOutputParser จะได้ข้อความก้อนเดียว หยิบทีละคู่ไม่ได้</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>ปรับ prompt · เปลี่ยนตัวแปร word เป็น amount</span><button class="cp">คัดลอก</button></div><pre>prompt = ChatPromptTemplate.<span class="f">from_messages</span>([
+    (<span class="s">"system"</span>, <span class="s">"คุณเป็นเภสัชกรผู้เชี่ยวชาญด้าน{field}"</span>),
+    (<span class="s">"human"</span>, <span class="s">"แนะนำ{topic} จำนวน {amount} รายการ"</span>),
+])
+chain = prompt | llm | <span class="f">StrOutputParser</span>()
+response = chain.<span class="f">invoke</span>({
+    <span class="s">"field"</span>: <span class="s">"ความปลอดภัยด้านยา"</span>,
+    <span class="s">"topic"</span>: <span class="s">"คู่ยาชื่อพ้องมองคล้าย (LASA) ที่พบบ่อยในห้องยาผู้ป่วยนอก"</span>,
+    <span class="s">"amount"</span>: <span class="v">5</span>,
+})</pre></div>
+  </div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="o">แน่นอนครับ นี่คือคู่ยา LASA 5 คู่ที่พบบ่อย:
+
+1. Hydralazine – Hydroxyzine: ชื่อขึ้นต้น
+   คล้ายกัน แต่ใช้คนละข้อบ่งใช้
+2. Clonazepam – Clonidine: ...
+3. Metformin – Metronidazole: ...
+4. Dopamine – Dobutamine: ...
+5. Glipizide – Glyburide: ...</span>
+<span class="hi">&lt;class 'str'&gt;</span></pre></div>
+ </div>
+ <div class="callout info"><b class="t">{{i:search}} ปัญหาคืออะไร</b>ถ้าเราอยากหยิบเฉพาะคู่ที่ 2 ไปทำป้ายเตือนติดชั้นยา เราต้องมานั่งตัดข้อความเอง เพราะทั้งหมดเป็น string ก้อนเดียว</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · CommaSeparatedList" data-title="สลับมาใช้ list parser">
+<div class="wrap">
+ <p class="eyebrow">เปลี่ยน parser</p>
+ <h2 class="st">import CommaSeparatedListOutputParser แล้วใส่แทนตัวเดิม คำตอบจะกลายเป็น list</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>main.py · ส่วนที่เปลี่ยน</span><button class="cp">คัดลอก</button></div><pre><span class="c"># import อื่นและ llm เหมือนส่วนที่ 1 เปลี่ยนเฉพาะบรรทัด import ของ parser</span>
+<span class="k">from</span> langchain_core.output_parsers <span class="k">import</span> CommaSeparatedListOutputParser
+
+prompt = ChatPromptTemplate.<span class="f">from_messages</span>([
+    (<span class="s">"system"</span>, <span class="s">"คุณเป็นเภสัชกรผู้เชี่ยวชาญด้าน{field}"</span>),
+    (<span class="s">"human"</span>, <span class="s">"แนะนำ{topic} จำนวน {amount} รายการ"</span>),
+])
+parser = <span class="f">CommaSeparatedListOutputParser</span>()
+chain = prompt | llm | parser
+
+response = chain.<span class="f">invoke</span>({
+    <span class="s">"field"</span>: <span class="s">"ความปลอดภัยด้านยา"</span>,
+    <span class="s">"topic"</span>: <span class="s">"คู่ยาชื่อพ้องมองคล้าย (LASA) ที่พบบ่อยในห้องยาผู้ป่วยนอก"</span>,
+    <span class="s">"amount"</span>: <span class="v">5</span>,
+})
+<span class="f">print</span>(<span class="f">type</span>(response))
+<span class="f">print</span>(response)</pre></div>
+ <p class="small">ชื่อ class ยาวมาก พิมพ์ผิดง่าย แนะนำให้คัดลอกจากกล่องนี้ หรือพิมพ์ไม่กี่ตัวแล้วให้ VS Code เติมคำให้</p>
+</div>
+</section>
+
+<section class="slide" data-group="3 · CommaSeparatedList" data-title="ผลลัพธ์: ได้ list แต่ยังไม่เรียบร้อย">
+<div class="wrap">
+ <p class="eyebrow">รันดูผล</p>
+ <h2 class="st">ได้ class list จริง แต่ถูกตัดตามจุลภาคทุกตัว ข้อแรกจึงกลายเป็นประโยคเกริ่นนำ</h2>
+ <div class="rule"></div>
+ <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="hi">&lt;class 'list'&gt;</span>
+<span class="o">[</span><span class="hi">'แน่นอนครับ นี่คือคู่ยา LASA 5 คู่ที่พบบ่อยในห้องยาผู้ป่วยนอก:\n\n1. Hydralazine – Hydroxyzine: ชื่อขึ้นต้นคล้ายกัน'</span><span class="o">,
+ 'แต่ใช้คนละข้อบ่งใช้\n2. Clonazepam – Clonidine: สะกดคล้ายกัน',
+ 'ทั้งคู่ใช้ขนาดยาต่ำ\n3. Metformin – Metronidazole: ...',
+ 'อาจหยิบสลับกันบนชั้นยา\n4. Dopamine – Dobutamine: ...',
+ '...\n5. Glipizide – Glyburide: ...']</span></pre></div>
+ <div class="g2" style="margin-top:12px">
+  <div class="card"><div class="ic">{{i:scissors}}</div><h4>parser ทำงานอย่างไร</h4><p>มันแค่ "ตัดทุกจุลภาค" <span class="en">(,)</span> ไม่ได้เข้าใจว่าข้อไหนคือคู่ยา ถ้าโมเดลตอบเป็นย่อหน้ายาวที่มีจุลภาคปน รายการก็จะเพี้ยน</p></div>
+  <div class="card"><div class="ic y">{{i:eye}}</div><h4>วงเล็บเหลี่ยม [ ]</h4><p>list ของ Python ขึ้นต้นด้วย <code class="i">[</code> จบด้วย <code class="i">]</code> สมาชิกแต่ละตัวอยู่ในเครื่องหมายคำพูด คั่นด้วยจุลภาค</p></div>
+ </div>
+ <p class="small" style="margin-top:8px">ผลลัพธ์เป็นตัวอย่าง ข้อความจริงเปลี่ยนไปทุกครั้งที่รัน</p>
+</div>
+</section>
+
+<section class="slide" data-group="3 · CommaSeparatedList" data-title="list และเลข index">
+<div class="wrap">
+ <p class="eyebrow">พื้นฐาน Python ที่ต้องรู้</p>
+ <h2 class="st">สมาชิกใน list หยิบได้ด้วยเลขลำดับ (index) ซึ่งเริ่มนับจาก 0 ไม่ใช่ 1</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 250" role="img" aria-label="ตู้ลิ้นชักยา 5 ช่อง หมายเลข 0 ถึง 4 แทนสมาชิกของ list">
+  <text x="500" y="30" text-anchor="middle" font-size="18" font-weight="700" style="fill:#1D2D5F">response = ตู้ลิ้นชักยา 5 ช่อง (list)</text>
+  <rect x="30" y="50" width="176" height="120" rx="12" fill="#FFF6CC" stroke="#F4CD00" stroke-width="2"/>
+  <text x="118" y="100" text-anchor="middle" font-size="15" style="fill:#8B0000">ประโยคเกริ่น +</text>
+  <text x="118" y="124" text-anchor="middle" font-size="15" style="fill:#8B0000">Hydralazine...</text>
+  <rect x="222" y="50" width="176" height="120" rx="12" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="310" y="112" text-anchor="middle" font-size="15" style="fill:#006838">...Clonazepam...</text>
+  <rect x="414" y="50" width="176" height="120" rx="12" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="502" y="112" text-anchor="middle" font-size="15" style="fill:#006838">...Metformin...</text>
+  <rect x="606" y="50" width="176" height="120" rx="12" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="694" y="112" text-anchor="middle" font-size="15" style="fill:#1D2D5F">...Dopamine...</text>
+  <rect x="798" y="50" width="176" height="120" rx="12" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="886" y="112" text-anchor="middle" font-size="15" style="fill:#1D2D5F">...Glipizide...</text>
+  <text x="118" y="206" text-anchor="middle" font-size="20" font-weight="800" style="fill:#C8102E">response[0]</text>
+  <text x="310" y="206" text-anchor="middle" font-size="20" font-weight="800" style="fill:#006838">response[1]</text>
+  <text x="502" y="206" text-anchor="middle" font-size="20" font-weight="800" style="fill:#006838">response[2]</text>
+  <text x="694" y="206" text-anchor="middle" font-size="20" font-weight="800" style="fill:#1D2D5F">response[3]</text>
+  <text x="886" y="206" text-anchor="middle" font-size="20" font-weight="800" style="fill:#1D2D5F">response[4]</text>
+  <text x="500" y="240" text-anchor="middle" font-size="15" style="fill:#5A5A5A">ช่องแรกคือเลข 0 · ช่องสุดท้ายคือ จำนวนสมาชิก − 1</text>
+ </svg>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>นึกถึงตู้ลิ้นชักยาที่เบอร์ช่องเริ่มที่ 0 ครับ อยากได้ช่องที่สองก็เปิด <code class="i">response[1]</code> ถ้าเปิดช่องที่ไม่มีอยู่จริง เช่น <code class="i">response[9]</code> Python จะแจ้ง IndexError</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · CommaSeparatedList" data-title="หยิบทีละรายการด้วย index">
+<div class="wrap">
+ <p class="eyebrow">ใช้งาน list</p>
+ <h2 class="st">print ทีละ index เพื่อดูว่าแต่ละช่องเก็บอะไร แล้วเลือกเฉพาะช่องที่ต้องการ</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>ต่อท้าย main.py</span><button class="cp">คัดลอก</button></div><pre><span class="c"># สำรวจทีละช่อง</span>
+<span class="f">print</span>(response[<span class="v">0</span>])
+<span class="f">print</span>(response[<span class="v">1</span>])
+<span class="f">print</span>(response[<span class="v">2</span>])
+
+<span class="c"># ไม่เอาช่อง 0 (ประโยคเกริ่น) ใช้แค่ช่อง 1 กับ 2</span>
+<span class="f">print</span>(response[<span class="v">1</span>])
+<span class="f">print</span>(response[<span class="v">2</span>])</pre></div>
+   <ol class="steps">
+    <li>พิมพ์ <code class="i">print(response)</code> ดูโครงสร้างทั้งหมดก่อน</li>
+    <li>ไล่ดูว่า index 0, 1, 2 … เก็บข้อความอะไร</li>
+    <li>ลบบรรทัดของช่องที่ไม่ต้องการออก แล้วรันใหม่</li>
+   </ol>
+  </div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">แต่ใช้คนละข้อบ่งใช้
+2. Clonazepam – Clonidine: สะกดคล้ายกัน
+ทั้งคู่ใช้ขนาดยาต่ำ
+3. Metformin – Metronidazole: ...</span>
+<span class="hi">◀ ได้ทีละช่องแล้ว แต่เนื้อหาในช่อง
+  ยังปนกันระหว่างคู่ยา</span></pre></div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} ต้องดูโครงสร้างจริงก่อนเสมอ</b>คำตอบของโมเดลเปลี่ยนทุกครั้งที่รัน วันนี้ index 1 อาจเป็นคู่ยาหนึ่ง พรุ่งนี้อาจเป็นอีกคู่ อย่าเขียนโปรแกรมโดยเดาตำแหน่งไว้ล่วงหน้า</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · CommaSeparatedList" data-title="บอกโมเดลให้ตอบแบบคั่นจุลภาค">
+<div class="wrap">
+ <p class="eyebrow">ทำให้ list สะอาด</p>
+ <h2 class="st">list จะเรียบร้อยเมื่อ prompt สั่งรูปแบบคำตอบให้ตรงกับที่ parser ต้องการ</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context บริบท</span><span><i style="background:#ffd479"></i>Task งานที่สั่ง</span><span><i style="background:#b6f09c"></i>Format รูปแบบคำตอบ</span></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">แบบอ่อน</b></p>
+   <div class="prompt"><div class="bar"><span>prompt แบบอ่อน</span><button class="cp">คัดลอก</button></div><pre>แนะนำคู่ยา LASA 5 รายการ</pre></div>
+   <p class="small">โมเดลตอบเป็นย่อหน้ามีคำเกริ่นและคำอธิบาย parser ตัดตามจุลภาคแล้วได้รายการปนกัน</p>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แบบมีโครง</b></p>
+   <div class="prompt"><div class="bar"><span>prompt สำหรับ list parser</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">คุณเป็นเภสัชกรผู้เชี่ยวชาญด้านความปลอดภัยด้านยา กำลังจัดทำป้ายเตือนคู่ยาชื่อพ้องมองคล้ายในห้องยาผู้ป่วยนอก</span>
+<span class="tsk">แนะนำคู่ยา LASA ที่พบบ่อย จำนวน 5 คู่</span>
+<span class="fmt">ตอบเฉพาะชื่อคู่ยาในรูป ยาA/ยาB คั่นแต่ละคู่ด้วยจุลภาค ไม่ต้องมีคำเกริ่น ลำดับเลข หรือคำอธิบาย</span></pre></div>
+  </div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:bulb}} หลักจำ</b>parser เป็นแค่ "กรรไกร" ส่วน prompt คือ "เส้นประบอกจุดตัด" ถ้าไม่บอกโมเดลว่าต้องตอบรูปแบบไหน กรรไกรก็ตัดผิดที่</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · CommaSeparatedList" data-title="เสริม: get_format_instructions()">
+<div class="wrap">
+ <p class="eyebrow">เสริม · นอกเหนือจากขั้นตอนหลักของบทนี้</p>
+ <h2 class="st">parser มีคำสั่งรูปแบบสำเร็จรูป ใส่ลง prompt ได้ด้วย get_format_instructions()</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>main.py · ให้ parser เขียนคำสั่งรูปแบบให้</span><button class="cp">คัดลอก</button></div><pre>parser = <span class="f">CommaSeparatedListOutputParser</span>()
+
+prompt = ChatPromptTemplate.<span class="f">from_messages</span>([
+    (<span class="s">"system"</span>, <span class="s">"คุณเป็นเภสัชกรผู้เชี่ยวชาญด้าน{field}"</span>),
+    (<span class="s">"human"</span>, <span class="s">"แนะนำ{topic} จำนวน {amount} รายการ "</span>
+              <span class="s">"ตอบเฉพาะชื่อคู่ยาในรูป ยาA/ยาB\n{format_instructions}"</span>),
+])
+chain = prompt | llm | parser
+
+response = chain.<span class="f">invoke</span>({
+    <span class="s">"field"</span>: <span class="s">"ความปลอดภัยด้านยา"</span>,
+    <span class="s">"topic"</span>: <span class="s">"คู่ยาชื่อพ้องมองคล้าย (LASA)"</span>,
+    <span class="s">"amount"</span>: <span class="v">5</span>,
+    <span class="s">"format_instructions"</span>: parser.<span class="f">get_format_instructions</span>(),
+})
+<span class="k">for</span> i, pair <span class="k">in</span> <span class="f">enumerate</span>(response):
+    <span class="f">print</span>(i, pair)</pre></div>
+  <div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">0 Hydralazine/Hydroxyzine
+1 Clonazepam/Clonidine
+2 Metformin/Metronidazole
+3 Dopamine/Dobutamine
+4 Glipizide/Glyburide</span>
+<span class="hi">◀ 5 ช่อง 5 คู่ ตรงตัว</span></pre></div>
+   <p class="small">ข้อความที่ <code class="i">get_format_instructions()</code> คืนมาเป็นภาษาอังกฤษ ทำนองว่า "ให้ตอบเป็นค่าคั่นด้วยจุลภาค เช่น foo, bar, baz"</p>
+   <p class="small"><code class="i">for … in enumerate(…)</code> คือวนพิมพ์ทุกช่องพร้อมเลข index</p>
+  <div class="hw"><b class="t">ลองทำ:</b> เปลี่ยน topic เป็น "ยาความเสี่ยงสูงที่ต้อง double check ก่อนบริหารยา" จำนวน 6 รายการ แล้วดูว่าได้ list กี่ช่อง ตรงกับที่ขอหรือไม่</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<!-- ===== Part 4 ===== -->
+<section class="slide divider" data-group="4 · ต่อยอดและความปลอดภัย" data-key="p4" data-title="ช่วงที่ 4 ต่อยอดและความปลอดภัย">
+<div class="wrap">
+ <div>
+  <div class="num">4</div>
+  <h2>ต่อยอดและความปลอดภัย</h2>
+  <p class="one">เสริมจากบทเรียนหลัก: ถอดคำสั่งใช้ยาเป็นข้อมูลโครงสร้าง แล้วดูว่าทำไมคนยังต้องตรวจ</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">JsonOutputParser (เสริม)</span><span class="chip">drug · dose · frequency · route</span><span class="chip">เภสัชกรตรวจทุกครั้ง</span><span class="chip">แก้ปัญหา</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="4 · ต่อยอดและความปลอดภัย" data-title="เสริม: prompt ถอดคำสั่งใช้ยา">
+<div class="wrap">
+ <p class="eyebrow">เสริม · ข้อมูลโครงสร้างแบบ JSON</p>
+ <h2 class="st">อยากได้ชื่อยา ขนาด ความถี่ และวิธีให้ยาแยกช่อง ต้องสั่งรูปแบบ JSON ให้ชัด</h2>
+ <div class="rule"></div>
+ <p class="lead"><b>JSON</b> <span class="en">(JavaScript Object Notation)</span> คือรูปแบบข้อมูลแบบ "ชื่อช่อง: ค่า" เหมือนแบบฟอร์มที่มีหัวช่องตายตัว โปรแกรมอื่นอ่านต่อได้ง่าย</p>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context</span><span><i style="background:#ffd479"></i>Task</span><span><i style="background:#b6f09c"></i>Format</span></div>
+ <div class="prompt"><div class="bar"><span>prompt ถอดคำสั่งใช้ยาแบบข้อความอิสระ</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">คุณเป็นเภสัชกรโรงพยาบาล มีหน้าที่ถอดคำสั่งใช้ยาที่เขียนแบบข้อความอิสระ เพื่อบันทึกลงระบบ</span>
+<span class="tsk">ถอดคำสั่งใช้ยานี้: Amoxicillin 500 mg 1 cap po tid pc x 7 วัน</span>
+<span class="fmt">ตอบเป็น JSON เท่านั้น มีคีย์ drug, dose, frequency, route ถ้าข้อมูลใดไม่มีในคำสั่ง ให้ใส่ null ห้ามเดาเพิ่มเอง</span></pre></div>
+ <div class="g4" style="margin-top:12px">
+  <div class="card"><div class="ic">{{i:pill}}</div><h4>drug</h4><p>ชื่อยา</p></div>
+  <div class="card"><div class="ic g">{{i:flask}}</div><h4>dose</h4><p>ขนาดต่อครั้ง</p></div>
+  <div class="card"><div class="ic y">{{i:clock}}</div><h4>frequency</h4><p>ความถี่และเวลา</p></div>
+  <div class="card"><div class="ic r">{{i:target}}</div><h4>route</h4><p>วิธีให้ยา</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ต่อยอดและความปลอดภัย" data-title="เสริม: JsonOutputParser">
+<div class="wrap">
+ <p class="eyebrow">เสริม · โครงเดียวกับที่เรียนมา เปลี่ยนแค่ parser</p>
+ <h2 class="st">JsonOutputParser แปลงคำตอบเป็น dictionary หยิบค่าด้วยชื่อช่องแทนเลข index</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>order_parser.py · ข้อมูลสมมติ</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain_core.output_parsers <span class="k">import</span> JsonOutputParser
+<span class="c"># import อื่นและ llm เหมือนตัวอย่างก่อนหน้า</span>
+
+prompt = ChatPromptTemplate.<span class="f">from_messages</span>([
+    (<span class="s">"system"</span>, <span class="s">"คุณเป็นเภสัชกรโรงพยาบาล มีหน้าที่ถอดคำสั่งใช้ยา"</span>
+               <span class="s">"ที่เขียนแบบข้อความอิสระ เพื่อบันทึกลงระบบ"</span>),
+    (<span class="s">"human"</span>, <span class="s">"ถอดคำสั่งใช้ยานี้: {order}\n"</span>
+              <span class="s">"ตอบเป็น JSON เท่านั้น มีคีย์ drug, dose, frequency, route "</span>
+              <span class="s">"ถ้าข้อมูลใดไม่มีในคำสั่ง ให้ใส่ null ห้ามเดาเพิ่มเอง"</span>),
+])
+chain = prompt | llm | <span class="f">JsonOutputParser</span>()
+result = chain.<span class="f">invoke</span>({<span class="s">"order"</span>: <span class="s">"Amoxicillin 500 mg 1 cap po tid pc x 7 วัน"</span>})
+<span class="f">print</span>(<span class="f">type</span>(result))
+<span class="f">print</span>(result)
+<span class="f">print</span>(result[<span class="s">"dose"</span>])</pre></div>
+  <div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python order_parser.py
+<span class="hi">&lt;class 'dict'&gt;</span>
+<span class="o">{'drug': 'Amoxicillin',
+ 'dose': '500 mg (1 capsule)',
+ 'frequency': 'วันละ 3 ครั้ง หลังอาหาร',
+ 'route': 'รับประทาน'}</span>
+<span class="hi">500 mg (1 capsule)</span></pre></div>
+   <div class="callout" style="margin-top:10px"><b class="t">{{i:eye}} สังเกต</b>"x 7 วัน" หายไป เพราะเราไม่ได้สร้างช่อง duration ไว้ ข้อมูลที่ไม่มีช่องรองรับจะหลุดหายแบบเงียบ ๆ</div>
+  </div>
+ </div>
+ <p class="small">ใน prompt ห้ามพิมพ์วงเล็บปีกกา { } เป็นตัวอย่าง JSON ตรง ๆ เพราะ ChatPromptTemplate จะเข้าใจว่าเป็นตัวแปร</p>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ต่อยอดและความปลอดภัย" data-title="เปรียบเทียบ parser 3 ตัว">
+<div class="wrap">
+ <p class="eyebrow">เลือกให้ตรงงาน</p>
+ <h2 class="st">เลือก parser จากสิ่งที่ขั้นถัดไปต้องการ: ข้อความ รายการ หรือแบบฟอร์ม</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>Parser</th><th>คืนค่าเป็น</th><th>หยิบข้อมูลด้วย</th><th>ตัวอย่างงานเภสัช</th></tr></thead>
+  <tbody>
+   <tr><td><b>StrOutputParser</b></td><td><code class="i">str</code> ข้อความ</td><td>ใช้ทั้งก้อน</td><td>สรุป in-service, ข้อความ counselling, ร่างเอกสารแนะนำผู้ป่วย</td></tr>
+   <tr><td><b>CommaSeparatedListOutputParser</b></td><td><code class="i">list</code> รายการ</td><td>เลข index <code class="i">[0]</code> <code class="i">[1]</code></td><td>รายชื่อคู่ยา LASA, รายชื่อยา high-alert สำหรับทำป้าย</td></tr>
+   <tr><td><b>JsonOutputParser</b> <span class="en">(เสริม)</span></td><td><code class="i">dict</code> แบบฟอร์ม</td><td>ชื่อช่อง <code class="i">["dose"]</code></td><td>ถอดคำสั่งใช้ยา, ดึงข้อมูลยาจากใบเสนอราคาลงตาราง</td></tr>
+  </tbody>
+ </table>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>ถามตัวเองก่อนเสมอครับว่า "ผลลัพธ์นี้จะไปไหนต่อ" ถ้าคนอ่านใช้ StrOutputParser ก็พอ ถ้าโปรแกรมอ่านต่อ ค่อยเลือกแบบ list หรือ JSON</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ต่อยอดและความปลอดภัย" data-title="รูปถูก ไม่ได้แปลว่าเนื้อหาถูก">
+<div class="wrap">
+ <p class="eyebrow">ความปลอดภัย</p>
+ <h2 class="st">parser รับประกันแค่ "รูปแบบ" ข้อมูลโครงสร้างทุกชิ้นยังต้องผ่านตาเภสัชกรก่อนใช้จริง</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="good">
+   <h4>{{i:check}} สิ่งที่ parser ช่วยได้</h4>
+   <ul class="tick g">
+    <li>คืนค่าเป็นชนิดเดียวกันทุกครั้ง (str / list / dict)</li>
+    <li>ตัดข้อมูลประกอบที่ไม่ต้องใช้ออก</li>
+    <li>ทำให้โปรแกรมขั้นถัดไปอ่านต่อได้ทันที</li>
+   </ul>
+  </div>
+  <div class="bad">
+   <h4>{{i:x}} สิ่งที่ parser ไม่ได้ตรวจ</h4>
+   <ul class="tick">
+    <li>ขนาดยาถูกหน่วยหรือไม่ เช่น mg กับ mcg</li>
+    <li>ถอด "tid" "hs" "od" ถูกความหมายหรือไม่</li>
+    <li>มีข้อมูลหลุดหาย เช่น ระยะเวลา หรือข้อควรระวัง</li>
+    <li>คู่ยา LASA ที่ได้มีจริงและเหมาะกับบริบทหน่วยงานหรือไม่</li>
+   </ul>
+  </div>
+ </div>
+ <div class="g2" style="margin-top:12px">
+  <div class="callout" style="margin:0"><b class="t">{{i:shield}} เภสัชกรตรวจทุกครั้ง</b>ใช้ผลจาก parser เป็น "ร่าง" เท่านั้น ห้ามส่งเข้าระบบสั่งจ่ายหรือพิมพ์ฉลากโดยไม่มีเภสัชกรตรวจเทียบต้นฉบับ</div>
+  <div class="callout" style="margin:0"><b class="t">{{i:lock}} ข้อมูลออกนอกโรงพยาบาล</b>ทุกครั้งที่ invoke คำสั่งใช้ยาถูกส่งไปยังเซิร์ฟเวอร์ของผู้ให้บริการ ใช้ข้อมูลสมมติ ห้ามใส่ชื่อ HN หรือข้อมูลผู้ป่วยจริง</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ต่อยอดและความปลอดภัย" data-title="ปัญหาที่พบบ่อยและวิธีแก้">
+<div class="wrap">
+ <p class="eyebrow">แก้ปัญหา</p>
+ <h2 class="st">error ที่เจอบ่อยเมื่อเริ่มใช้ Output Parser และวิธีแก้</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>อาการที่เห็น</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+  <tbody>
+   <tr><td><code class="i">AttributeError: 'str' object has no attribute 'content'</code></td><td>ใส่ parser แล้ว แต่ยังเขียน <code class="i">response.content</code> แบบเดิม</td><td>ใช้ <code class="i">print(response)</code> ได้เลย parser ดึง content ให้แล้ว</td></tr>
+   <tr><td><code class="i">ImportError: cannot import name 'StrOutputParser'</code></td><td>พิมพ์ชื่อ module หรือ class ผิด</td><td>ตรวจว่าเป็น <code class="i">langchain_core.output_parsers</code> และตัวพิมพ์ใหญ่เล็กตรงทุกตัว</td></tr>
+   <tr><td><code class="i">NameError: name 'parser' is not defined</code></td><td>สะกดตัวแปรไม่ตรงกัน เช่น parser กับ passer</td><td>ใช้ชื่อเดียวกันทั้งตอนสร้างและตอนต่อ chain</td></tr>
+   <tr><td><code class="i">IndexError: list index out of range</code></td><td>เรียก index เกินจำนวนช่องที่ได้จริง</td><td><code class="i">print(len(response))</code> ดูจำนวนช่องก่อน</td></tr>
+   <tr><td>list เพี้ยน ข้อแรกเป็นคำเกริ่น</td><td>prompt ไม่ได้สั่งรูปแบบ คั่นด้วยจุลภาค</td><td>เพิ่ม Format ใน prompt หรือใช้ <code class="i">get_format_instructions()</code></td></tr>
+   <tr><td><code class="i">OutputParserException</code> (เสริม JSON)</td><td>โมเดลตอบไม่เป็น JSON ที่ถูกต้อง</td><td>ย้ำ "ตอบเป็น JSON เท่านั้น" และรันใหม่</td></tr>
+  </tbody>
+ </table>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="สรุป EP08 และการบ้าน">
+<div class="wrap">
+ <p class="eyebrow">สรุปบทนี้</p>
+ <h2 class="st">เติม parser ต่อท้าย chain แล้วคำตอบของโมเดลจะอยู่ในรูปที่เราหยิบไปใช้ต่อได้ทันที</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>prompt</h4><p>สั่งงานและสั่งรูปแบบคำตอบ</p><kbd>ChatPromptTemplate</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>llm</h4><p>ตอบกลับเป็น AIMessage</p><kbd>ChatOpenAI</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>parser</h4><p>แปลงเป็น str หรือ list</p><kbd>StrOutputParser</kbd> <kbd>CommaSeparatedListOutputParser</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>เภสัชกรตรวจ</h4><p>ก่อนนำไปใช้จริงทุกครั้ง</p></div>
+ </div>
+ <div class="g2">
+  <div class="hw"><b class="t">การบ้าน EP08</b>
+   <ol class="steps">
+    <li>ใช้ StrOutputParser ให้โมเดลเขียนคำแนะนำการใช้ยาพ่นสูด 3 ประโยค แล้วพิมพ์ <code class="i">type(response)</code> ยืนยันว่าเป็น str</li>
+    <li>ใช้ CommaSeparatedListOutputParser ขอรายชื่อยาความเสี่ยงสูงในหอผู้ป่วย 5 รายการ แล้วพิมพ์เฉพาะ index 1 และ 2</li>
+    <li>ตรวจคำตอบทั้งสองข้อเทียบกับคู่มือของหน่วยงาน จดจุดที่โมเดลพลาด</li>
+   </ol>
+  </div>
+  <div class="callout info" style="margin:0"><b class="t">{{i:globe}} บทถัดไป EP09</b>ให้โมเดลค้นข้อมูลล่าสุดจากเว็บด้วยเครื่องมือในตัว (built-in tools) เช่น ค้นประกาศเรียกคืนยาหรือ safety alert ล่าสุด</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ผู้จัดทำและคำถามชวนคิด">
+<div class="wrap">
+ <p class="eyebrow">ปิดท้าย</p>
+ <h2 class="st">คำถามชวนคิดก่อนเข้าบทถัดไป</h2>
+ <div class="rule"></div>
+ <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี ชวนคิด</b><span style="font-size:20px">ถ้าเราให้ AI ถอดคำสั่งใช้ยาเป็นตารางได้วันละหลายร้อยรายการ ขั้นตอนตรวจสอบของเภสัชกรควรออกแบบอย่างไร ให้เร็วขึ้นโดยไม่ลดความปลอดภัยของผู้ป่วย</span></div></div>
+ <div class="callout info"><b class="t">{{i:clock}} ข้อมูลที่อาจเปลี่ยน</b>ชื่อรุ่นโมเดล (gpt-4o-mini), ตำแหน่ง import ของ parser ใน langchain_core และรูปแบบ metadata ใน AIMessage อ้างอิง LangChain 0.3.x ณ ธันวาคม 2569</div>
+ {{CREDIT}}
+</div>
+</section>

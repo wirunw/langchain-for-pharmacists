@@ -1,0 +1,638 @@
+<!--META {"title":"EP09 Web Search","deck":"LangChain สำหรับเภสัชกร · EP09 Web Search (Built-in Tools)","sub":"บรรยายโดย อ.หมี · ดร.ภก.วิรุณ เวชศิริ","out":"EP09-Web-Search.html"} -->
+
+<section class="slide hero" data-group="เริ่มต้น" data-title="หน้าเปิด">
+<div class="wrap">
+ <div>
+  <span class="tag">หลักสูตร LangChain สำหรับเภสัชกร · EP09 / 14</span>
+  <h1>Web Search<br>ติดเครื่องมือค้นเว็บให้โมเดล AI</h1>
+  <p class="sub">จากโมเดลที่ "จำได้แค่ถึงวันที่เรียนจบ" สู่ผู้ช่วยที่ค้นประกาศยาล่าสุดพร้อมลิงก์อ้างอิง</p>
+  <div class="goldline"></div>
+  <p class="who">บรรยายโดย <b>อ.หมี</b> · ดร.ภก.วิรุณ เวชศิริ<br>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์</p>
+  <p class="hint">เลื่อนหน้าด้วย <kbd>←</kbd> <kbd>→</kbd> หรือปุ่มด้านล่าง · กด <kbd>F</kbd> เพื่อเต็มจอ</p>
+ </div>
+ <img class="m" alt="อ.หมี ผู้บรรยาย">
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้เราจะเรียนอะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม EP09</p>
+ <h2 class="st">บทนี้มี 4 ช่วง กดที่หัวข้อเพื่อข้ามไปได้เลย</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="map">
+   <a data-go="p1" href="#"><span class="n">1</span><div><h4>Tool คืออะไร</h4><p>มือและเท้าของโมเดล AI · knowledge cutoff กับการค้นเว็บสด</p></div></a>
+   <a data-go="p2" href="#"><span class="n">2</span><div><h4>ถามโดยไม่มีเครื่องมือ</h4><p>ถามเรื่องประกาศยาล่าสุด แล้วดูว่าโมเดลตอบจากความจำเก่าอย่างไร</p></div></a>
+   <a data-go="p3" href="#"><span class="n">3</span><div><h4>ติดเครื่องมือ Web Search</h4><p><code class="i">web_search_preview</code> · <code class="i">bind_tools</code> · อ่านลิงก์อ้างอิง</p></div></a>
+   <a data-go="p4" href="#"><span class="n">4</span><div><h4>ใช้อย่างปลอดภัยในงานเภสัช</h4><p>ตรวจแหล่งที่มา · ข้อมูลออกนอกโรงพยาบาล · ค่าใช้จ่าย</p></div></a>
+  </div>
+  <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บทนี้เป็นหัวข้อเสริมที่สั้นแต่ใช้ได้จริงทันทีครับ โค้ดเพิ่มจากเดิมแค่ 2 บรรทัด แต่โมเดลของเราจะเปลี่ยนจาก "ตอบจากความจำ" เป็น "ค้นแล้วตอบพร้อมแหล่งอ้างอิง"</div></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="แผนที่หลักสูตร">
+<div class="wrap">
+ <p class="eyebrow">แผนที่หลักสูตร</p>
+ <h2 class="st">EP09 เป็นสะพานจากการคุยกับโมเดล ไปสู่การให้โมเดลใช้ข้อมูลภายนอก</h2>
+ <div class="rule"></div>
+ {{ROADMAP:9}}
+ <div class="callout info"><b class="t">{{i:link}} ต่อจากบทที่แล้ว</b>EP03–EP08 โมเดลตอบจากสิ่งที่เรียนมาเท่านั้น บทนี้เราเพิ่ม "เครื่องมือ" ให้มันออกไปค้นเว็บได้ และ EP10 เป็นต้นไปเราจะให้มันอ่านเอกสารของหน่วยงานเราเอง (RAG)</div>
+</div>
+</section>
+
+<!-- ===== Part 1 ===== -->
+<section class="slide divider" data-group="1 · Tool คืออะไร" data-key="p1" data-title="ช่วงที่ 1 Tool คืออะไร">
+<div class="wrap">
+ <div>
+  <div class="num">1</div>
+  <h2>Tool คืออะไร</h2>
+  <p class="one">เครื่องมือที่ติดให้โมเดล AI ทำงานเฉพาะด้าน หรือเข้าถึงข้อมูลภายนอกได้</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Tool / เครื่องมือ</span><span class="chip">ประโยชน์ 4 ข้อ</span><span class="chip">knowledge cutoff</span><span class="chip">Built-in Tool ของ OpenAI</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="1 · Tool คืออะไร" data-title="Tool คือมือและเท้าของโมเดล">
+<div class="wrap">
+ <p class="eyebrow">นิยาม</p>
+ <h2 class="st">Tool คือส่วนที่เพิ่มความสามารถให้โมเดล AI ทำสิ่งที่ "สมอง" อย่างเดียวทำไม่ได้</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <p><b>Tool (เครื่องมือ)</b> คือความสามารถเสริมที่เรากำหนดให้โมเดล เพื่อให้ทำงานเฉพาะด้าน หรือเข้าถึงแหล่งข้อมูลภายนอกได้ เปรียบเป็น "มือและเท้า" ของโมเดล</p>
+   <div class="g2" style="margin-top:10px">
+    <div class="card"><div class="ic">{{i:search}}</div><h4>ค้นหาข้อมูล</h4><p>search engine, Wikipedia, เว็บไซต์ต่าง ๆ</p></div>
+    <div class="card"><div class="ic g">{{i:db}}</div><h4>ฐานข้อมูล</h4><p>เข้าถึงและจัดการข้อมูลในระบบ</p></div>
+    <div class="card"><div class="ic y">{{i:cpu}}</div><h4>คำนวณซับซ้อน</h4><p>งานคณิตศาสตร์ที่ต้องแม่นยำ</p></div>
+    <div class="card"><div class="ic r">{{i:code}}</div><h4>โค้ดและ API</h4><p>รันโค้ด หรือเรียกบริการภายนอก</p></div>
+   </div>
+  </div>
+  <div class="card big">
+   <div class="ic g">{{i:pill}}</div>
+   <h4>เปรียบเทียบกับงานเรา</h4>
+   <p>เภสัชกรเก่งแค่ไหน ถ้านั่งในห้องที่ไม่มีคอมพิวเตอร์ ไม่มีโทรศัพท์ ก็ตอบได้แค่จากความจำ</p>
+   <p style="margin-top:8px">พอให้ <b>เครื่องคิดเลข</b> คำนวณขนาดยาเด็ก ให้ <b>อินเทอร์เน็ต</b> เปิดเว็บ อย. ดูประกาศล่าสุด ความสามารถก็เพิ่มขึ้นทันที Tool ทำหน้าที่แบบนั้นให้โมเดล</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Tool คืออะไร" data-title="ประโยชน์ของ Tool">
+<div class="wrap">
+ <p class="eyebrow">ทำไมต้องติดเครื่องมือ</p>
+ <h2 class="st">Tool ช่วยแก้จุดอ่อนเดิมของโมเดล โดยเฉพาะเรื่องข้อมูลล้าสมัย</h2>
+ <div class="rule"></div>
+ <div class="g4">
+  <div class="card big"><div class="ic">{{i:layers}}</div><h4>1. ขยายความสามารถ</h4><p>เพิ่มขอบเขตความรู้และขั้นตอนการทำงานที่โมเดลทำได้</p></div>
+  <div class="card big"><div class="ic r">{{i:clock}}</div><h4>2. แก้ข้อมูลล้าสมัย</h4><p>ดึงข้อมูลปัจจุบันมาเสริมสิ่งที่โมเดลเรียนมานานแล้ว</p></div>
+  <div class="card big"><div class="ic y">{{i:cpu}}</div><h4>3. คำนวณแม่นขึ้น</h4><p>ส่งงานคำนวณให้เครื่องมือ แทนการให้โมเดล "เดา" ตัวเลข</p></div>
+  <div class="card big"><div class="ic g">{{i:chat}}</div><h4>4. แอปโต้ตอบได้ดีขึ้น</h4><p>ตอบคำถามซับซ้อนที่ต้องใช้ข้อมูลหลายแหล่ง</p></div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:pill}} ในงานเภสัช</b>ข้อ 2 สำคัญที่สุดสำหรับเรา เพราะข้อมูลความปลอดภัยด้านยา ประกาศเรียกคืน และสถานการณ์ยาขาดแคลน เปลี่ยนทุกสัปดาห์ แต่ความรู้ในโมเดลหยุดอยู่ที่วันที่มันถูกฝึก</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Tool คืออะไร" data-title="knowledge cutoff กับการค้นเว็บสด">
+<div class="wrap">
+ <p class="eyebrow">ภาพเปรียบเทียบ</p>
+ <h2 class="st">โมเดลรู้เรื่องถึงแค่ "จุดตัดความรู้" ช่องว่างหลังจากนั้นต้องเติมด้วยการค้นเว็บ</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 330" role="img" aria-label="เส้นเวลา ความรู้ของโมเดลหยุดที่ knowledge cutoff ช่วงหลังจากนั้นถึงวันนี้โมเดลไม่รู้ Web Search ดึงข้อมูลจากเว็บทางการมาเติม">
+  <defs><marker id="a9" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#006838"/></marker></defs>
+  <rect x="30" y="60" width="560" height="64" rx="12" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="310" y="88" text-anchor="middle" font-size="20" font-weight="700" style="fill:#1D2D5F">ข้อมูลที่โมเดลเรียนมา (training data)</text>
+  <text x="310" y="112" text-anchor="middle" font-size="15" style="fill:#1D2D5F">ตำรา · บทความ · เว็บไซต์ ก่อนวันตัดข้อมูล</text>
+  <rect x="600" y="60" width="370" height="64" rx="12" fill="#FBEFEF" stroke="#C8102E" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="785" y="88" text-anchor="middle" font-size="20" font-weight="700" style="fill:#C8102E">ช่วงที่โมเดลไม่รู้</text>
+  <text x="785" y="112" text-anchor="middle" font-size="15" style="fill:#C8102E">ประกาศเรียกคืนยาใหม่ · ยาขาดแคลน · คำเตือนใหม่</text>
+  <line x1="595" y1="40" x2="595" y2="150" stroke="#F4CD00" stroke-width="5"/>
+  <text x="595" y="30" text-anchor="middle" font-size="16" font-weight="700" style="fill:#8B0000">knowledge cutoff</text>
+  <line x1="970" y1="40" x2="970" y2="150" stroke="#1D2D5F" stroke-width="3"/>
+  <text x="955" y="30" text-anchor="end" font-size="16" font-weight="700" style="fill:#1D2D5F">วันนี้</text>
+  <rect x="600" y="210" width="370" height="100" rx="14" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="785" y="242" text-anchor="middle" font-size="19" font-weight="700" style="fill:#006838">Web Search (ค้นเว็บสด)</text>
+  <text x="785" y="268" text-anchor="middle" font-size="15" style="fill:#006838">อย. · US FDA · EMA · ข่าวล่าสุด</text>
+  <text x="785" y="292" text-anchor="middle" font-size="15" style="fill:#006838">สรุปให้ + แนบลิงก์ต้นฉบับ</text>
+  <path d="M785 206V132" stroke="#006838" stroke-width="4" marker-end="url(#a9)"/>
+  <rect x="30" y="210" width="540" height="100" rx="14" fill="#FFFFFF" stroke="#9E9E9E" stroke-width="2"/>
+  <text x="300" y="244" text-anchor="middle" font-size="18" font-weight="700" style="fill:#2C2C2C">ไม่มีเครื่องมือ</text>
+  <text x="300" y="270" text-anchor="middle" font-size="15" style="fill:#2C2C2C">ตอบจากความจำ อาจได้ข้อมูลเก่าแต่พูดอย่างมั่นใจ</text>
+  <text x="300" y="294" text-anchor="middle" font-size="15" style="fill:#2C2C2C">ไม่มีลิงก์ให้เราตรวจสอบ</text>
+ </svg>
+ <div class="callout info"><b class="t">{{i:bulb}} เปรียบเทียบ</b>knowledge cutoff เหมือน "ตำรายาฉบับพิมพ์ปีที่แล้ว" เนื้อหาหลักยังใช้ได้ แต่ประกาศที่ออกหลังวันพิมพ์ ไม่มีทางอยู่ในเล่ม</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Tool คืออะไร" data-title="Web Search ของ OpenAI ทำอะไรได้">
+<div class="wrap">
+ <p class="eyebrow">เครื่องมือที่เราจะใช้</p>
+ <h2 class="st">Web Search เป็น Built-in Tool ของ OpenAI ค้นอินเทอร์เน็ตแบบ real-time แล้วสรุปพร้อมลิงก์</h2>
+ <div class="rule"></div>
+ <p><b>Built-in Tool</b> คือเครื่องมือที่ OpenAI สร้างไว้ให้แล้ว เราแค่ "เปิดใช้" ไม่ต้องเขียนระบบค้นหาเอง ผลที่ได้มี <b>การอ้างอิงแหล่งที่มา (citation)</b> พร้อมลิงก์ต้นฉบับ</p>
+ <table class="tbl stack" style="margin-top:8px">
+  <thead><tr><th>ความสามารถ</th><th>ตัวอย่างทั่วไป</th><th>ตัวอย่างในงานเภสัช</th></tr></thead>
+  <tbody>
+   <tr><td><b>ค้นข้อมูลล่าสุด</b></td><td>ข่าว สภาพอากาศ อัตราแลกเปลี่ยน</td><td>ประกาศเรียกคืนยา, FDA Drug Safety Communication, ข่าวยาขาดแคลน</td></tr>
+   <tr><td><b>ค้นข้อมูลเฉพาะทาง</b></td><td>ข้อมูลธุรกิจ รีวิวสินค้า กฎหมาย</td><td>ประกาศกระทรวงฯ เรื่องยา, สถานะทะเบียนตำรับ, แนวทางเวชปฏิบัติฉบับใหม่</td></tr>
+   <tr><td><b>ตรวจสอบได้</b></td><td>มีลิงก์ต้นฉบับแนบ</td><td>เปิดลิงก์ไปหน้าเว็บ อย./FDA/EMA เพื่อยืนยันก่อนเสนอ PTC</td></tr>
+  </tbody>
+ </table>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>OpenAI มีเครื่องมือในตัวหลายแบบ บทนี้เราใช้แค่ตัวค้นเว็บ ซึ่งเป็นความสามารถเดียวกับที่ ChatGPT ใช้เวลากดปุ่มค้นหาครับ</div></div>
+</div>
+</section>
+
+<!-- ===== Part 2 ===== -->
+<section class="slide divider" data-group="2 · ถามโดยไม่มีเครื่องมือ" data-key="p2" data-title="ช่วงที่ 2 ถามโดยไม่มีเครื่องมือ">
+<div class="wrap">
+ <div>
+  <div class="num">2</div>
+  <h2>ถามโดยไม่มีเครื่องมือ</h2>
+  <p class="one">ตั้งต้นด้วยโมเดลธรรมดา ถามเรื่องที่ต้องใช้ข้อมูลล่าสุด แล้วดูว่าเกิดอะไรขึ้น</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">ChatOpenAI</span><span class="chip">gpt-4o-mini</span><span class="chip">temperature 0.7</span><span class="chip">invoke</span><span class="chip">คำตอบที่ล้าสมัย</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="2 · ถามโดยไม่มีเครื่องมือ" data-title="ขั้นตอนการทดลอง (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">แผนการทดลอง</p>
+ <h2 class="st">ใช้คำถามเดียวกัน 2 รอบ เพื่อเห็นความต่างระหว่าง "ไม่มี" กับ "มี" เครื่องมือ</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>สร้างโมเดล</h4><p>gpt-4o-mini ทำงานเร็ว ราคาถูก</p><kbd>ChatOpenAI</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>ตั้งคำถาม</h4><p>เรื่องที่ต้องใช้ข้อมูลล่าสุด</p><kbd>prompt</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>เรียกโมเดล</h4><p>ส่ง prompt ตรง ๆ ไม่ผ่าน chain</p><kbd>llm.invoke()</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>ดูคำตอบ</h4><p>สังเกตความสดของข้อมูล</p><kbd>print()</kbd></div>
+ </div>
+ <div class="g2">
+  <div class="card"><div class="ic">{{i:chat}}</div><h4>ทำไมไม่ใช้ PromptTemplate / chain</h4><p>เครื่องมือใช้กับ chain ได้ แต่บทนี้ส่ง prompt แบบธรรมดาก่อน เพื่อให้เห็นผลของเครื่องมือชัดที่สุด ไม่มีส่วนอื่นมาปน</p></div>
+  <div class="card"><div class="ic y">{{i:thermo}}</div><h4>ค่าที่ตั้ง</h4><p><code class="i">temperature=0.7</code> ตามที่เราเรียนใน EP05 คำตอบจะมีความหลากหลายบ้าง ถ้าต้องการคำตอบนิ่งกว่านี้ลดเป็น 0–0.3 ได้</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ถามโดยไม่มีเครื่องมือ" data-title="โค้ดรอบที่ 1: ไม่มีเครื่องมือ">
+<div class="wrap">
+ <p class="eyebrow">รอบที่ 1 · จอจำลอง VS Code</p>
+ <h2 class="st">โค้ดเดิมที่เราคุ้นเคย สร้างโมเดลแล้วถามเรื่องประกาศเรียกคืนยาล่าสุด</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">web_search.py — pharm-langchain — Visual Studio Code</span><button class="cp">คัดลอก</button></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;.env</div><div>&nbsp;&nbsp;main.py</div><div class="on">&nbsp;&nbsp;web_search.py</div></div>
+   <div class="ed"><span class="ln">1</span><span class="k">from</span> dotenv <span class="k">import</span> <span class="f">load_dotenv</span>
+<span class="ln">2</span><span class="k">from</span> langchain_openai <span class="k">import</span> <span class="f">ChatOpenAI</span>
+<span class="ln">3</span>
+<span class="ln">4</span><span class="f">load_dotenv</span>()  <span class="c"># อ่าน OPENAI_API_KEY จากไฟล์ .env (EP04)</span>
+<span class="ln">5</span>
+<span class="ln">6</span>llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>, temperature=<span class="v">0.7</span>)
+<span class="ln">7</span>
+<span class="ln">8</span>prompt = <span class="s">"ประกาศเรียกคืนยา (drug recall) ล่าสุดของ อย. ไทย คือยาอะไร"</span>
+<span class="ln">9</span>response = llm.<span class="f">invoke</span>(prompt)
+<span class="ln">10</span><span class="f">print</span>(response.content)</div>
+  </div>
+ </div>
+ <p class="small">กดปุ่ม <b>คัดลอก</b> ที่แถบบนของหน้าต่าง จะได้โค้ดทั้งไฟล์โดยไม่มีเลขบรรทัด</p>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ถามโดยไม่มีเครื่องมือ" data-title="ผลลัพธ์: คำตอบจากความจำเก่า">
+<div class="wrap">
+ <p class="eyebrow">รอบที่ 1 · ผลลัพธ์</p>
+ <h2 class="st">โมเดลตอบจากสิ่งที่เคยเรียนมา ได้ข้อมูลเก่าหรือคำตอบกว้าง ๆ ที่เอาไปใช้ไม่ได้</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python web_search.py
+<span class="o">ตามข้อมูลที่ฉันมี ประกาศเรียกคืนยาที่เป็นที่รู้จัก
+ได้แก่ ยากลุ่ม [ชื่อยา] ที่พบการปนเปื้อน ...
+ซึ่งประกาศเมื่อหลายปีก่อน</span>
+<span class="hi">อย่างไรก็ตาม ข้อมูลอาจมีการเปลี่ยนแปลง
+ควรตรวจสอบข่าวสารล่าสุดจากเว็บไซต์ อย.
+เพื่อความถูกต้อง</span></pre></div>
+  <div>
+   <ul class="tick">
+    <li>ข้อมูลที่ได้มาจาก <b>ช่วงก่อน knowledge cutoff</b> ไม่ใช่ประกาศปัจจุบัน</li>
+    <li>ไม่มีลิงก์อ้างอิง เราตรวจสอบต่อไม่ได้</li>
+    <li>บางครั้งโมเดลก็เตือนเองว่า "ควรตรวจสอบข่าวล่าสุด" เพราะมันรู้ว่าตัวเองไม่มีข้อมูลสด</li>
+   </ul>
+   <div class="callout"><b class="t">{{i:warn}} อันตรายในงานจริง</b>ถ้าเราใช้คำตอบแบบนี้ตอบพยาบาลว่า "ล็อตนี้ไม่มีประกาศเรียกคืน" อาจพลาดประกาศที่เพิ่งออกเมื่อวาน</div>
+   <p class="small">ข้อความในจอจำลองเป็นตัวอย่างรูปแบบคำตอบ ไม่ใช่ข้อมูลประกาศจริง</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ถามโดยไม่มีเครื่องมือ" data-title="คำถามแบบไหนที่ต้องใช้ข้อมูลสด">
+<div class="wrap">
+ <p class="eyebrow">แยกคำถามให้เป็น</p>
+ <h2 class="st">คำถามที่คำตอบ "เปลี่ยนตามเวลา" คือคำถามที่โมเดลเปล่าจะตอบพลาด</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="good">
+   <h4>{{i:book}} โมเดลเปล่าตอบได้ดีพอ</h4>
+   <ul class="tick g">
+    <li>กลไกการออกฤทธิ์ของ Metformin</li>
+    <li>อธิบายความหมายของ LASA ให้นักศึกษาฝึกงาน</li>
+    <li>ร่างเอกสารแนะนำผู้ป่วยเรื่องการพ่นยา</li>
+    <li>สรุปหลักการ counselling ทั่วไป</li>
+   </ul>
+  </div>
+  <div class="bad">
+   <h4>{{i:globe}} ต้องค้นเว็บ (ข้อมูลเปลี่ยนตามเวลา)</h4>
+   <ul class="tick">
+    <li>ประกาศเรียกคืนยาของ อย. สัปดาห์นี้</li>
+    <li>FDA Drug Safety Communication ฉบับล่าสุด</li>
+    <li>ข่าวยาขาดแคลนที่กระทบบัญชียาโรงพยาบาล</li>
+    <li>คำเตือนใหม่ของ EMA เรื่องยาที่เราใช้อยู่</li>
+   </ul>
+  </div>
+ </div>
+ <div class="hw"><b class="t">ลองทำ:</b> เขียนคำถาม 3 ข้อจากงานประจำของเรา แล้วแยกว่าข้อไหนต้องใช้ข้อมูลสด ข้อไหนโมเดลเปล่าตอบได้</div>
+</div>
+</section>
+
+<!-- ===== Part 3 ===== -->
+<section class="slide divider" data-group="3 · ติดเครื่องมือ Web Search" data-key="p3" data-title="ช่วงที่ 3 ติดเครื่องมือ Web Search">
+<div class="wrap">
+ <div>
+  <div class="num">3</div>
+  <h2>ติดเครื่องมือ Web Search</h2>
+  <p class="one">สร้างเครื่องมือ มอบให้โมเดลด้วย bind_tools แล้วถามคำถามเดิมอีกครั้ง</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">web_search_preview</span><span class="chip">dict และ list</span><span class="chip">bind_tools</span><span class="chip">llm_search.invoke</span><span class="chip">annotations</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="3 · ติดเครื่องมือ Web Search" data-title="3 ขั้นติดเครื่องมือ (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมขั้นตอน</p>
+ <h2 class="st">สร้างเครื่องมือ → มอบให้โมเดล → เรียกใช้โมเดลตัวที่ติดเครื่องมือแล้ว</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>สร้างโมเดลเดิม</h4><p>ตัวเดียวกับรอบที่ 1</p><kbd>llm</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>สร้างเครื่องมือ</h4><p>dict ระบุชนิดเครื่องมือ</p><kbd>{"type": "web_search_preview"}</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>ติดเครื่องมือ</h4><p>ได้โมเดลตัวใหม่ที่ค้นเว็บได้</p><kbd>llm.bind_tools([tool])</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>ถามด้วยตัวใหม่</h4><p>ได้คำตอบ + ลิงก์อ้างอิง</p><kbd>llm_search.invoke()</kbd></div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} จุดที่ลืมบ่อย</b>ขั้นที่ 4 ต้องเรียก <code class="i">llm_search.invoke()</code> ถ้าเผลอเรียก <code class="i">llm.invoke()</code> ตัวเดิม โมเดลจะไม่มีเครื่องมือ และตอบจากความจำเหมือนรอบที่ 1</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ติดเครื่องมือ Web Search" data-title="ขั้นที่ 2: สร้างเครื่องมือด้วย dict">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 2 · ทำความเข้าใจ dict</p>
+ <h2 class="st">เครื่องมือคือ dict 1 ตัว ที่บอกชนิดเครื่องมือว่า "web_search_preview"</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>สร้างเครื่องมือ</span><button class="cp">คัดลอก</button></div><pre>tool = {<span class="s">"type"</span>: <span class="s">"web_search_preview"</span>}</pre></div>
+   <p><b>dict (dictionary)</b> คือข้อมูลแบบ "หัวข้อ : ค่า" ในวงเล็บปีกกา <code class="i">{ }</code></p>
+   <ul class="tick">
+    <li><code class="i">"type"</code> = หัวข้อ บอกว่าเป็นเครื่องมือชนิดไหน</li>
+    <li><code class="i">"web_search_preview"</code> = ค่า คือเครื่องมือค้นเว็บของ OpenAI</li>
+    <li>ชื่อต้องสะกดตรงทุกตัวอักษร รวมขีดล่าง</li>
+   </ul>
+  </div>
+  <div class="card big">
+   <div class="ic y">{{i:clipboard}}</div>
+   <h4>เปรียบเทียบ</h4>
+   <p>dict เหมือนช่องในใบสั่งยาที่มีหัวข้อตายตัว เช่น "ชื่อยา : Amoxicillin" ระบบอ่านหัวข้อแล้วรู้ทันทีว่าค่านั้นคืออะไร</p>
+   <p style="margin-top:8px">ในที่นี้ระบบของ OpenAI อ่านหัวข้อ <b>type</b> แล้วรู้ว่าเราขอเครื่องมือค้นเว็บ</p>
+   <p class="small" style="margin-top:10px">คำว่า <b>preview</b> หมายถึงเป็นรุ่นทดลองของความสามารถค้นเว็บ (ต่อยอดจาก ChatGPT Search) ชื่ออาจเปลี่ยนในอนาคต ณ ธันวาคม 2569</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ติดเครื่องมือ Web Search" data-title="ขั้นที่ 3: bind_tools มอบเครื่องมือให้โมเดล">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 3 · ทำความเข้าใจ bind_tools</p>
+ <h2 class="st">bind_tools รับเครื่องมือเป็น list จึงติดได้ทีละหลายชิ้น</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>ติดเครื่องมือให้โมเดล</span><button class="cp">คัดลอก</button></div><pre>llm_search = llm.<span class="f">bind_tools</span>([tool])</pre></div>
+   <ul class="tick">
+    <li><code class="i">bind</code> แปลว่า "ผูกติด" คือติดเครื่องมือให้โมเดล</li>
+    <li><code class="i">[tool]</code> คือ <b>list</b> ใส่ในวงเล็บเหลี่ยม บทนี้มีเครื่องมือชิ้นเดียว</li>
+    <li>ถ้ามีหลายชิ้น ใส่เรียงกันได้ เช่น <code class="i">[tool_a, tool_b]</code></li>
+    <li>ผลลัพธ์เก็บในตัวแปรใหม่ <code class="i">llm_search</code> ส่วน <code class="i">llm</code> เดิมยังเป็นโมเดลเปล่า</li>
+   </ul>
+  </div>
+  <div class="card big">
+   <div class="ic g">{{i:layers}}</div>
+   <h4>เปรียบเทียบ</h4>
+   <p>list เหมือนถาดจัดยาที่วางยาได้หลายรายการ</p>
+   <p style="margin-top:8px"><code class="i">bind_tools</code> เหมือนการ "ติดอุปกรณ์ให้เภสัชกรเวร" เภสัชกรคนเดิม แต่ตอนนี้มีอินเทอร์เน็ตในมือ เราตั้งชื่อเรียกใหม่ว่า <b>llm_search</b> จะได้ไม่สับสนว่าคนไหนมีเครื่องมือ</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ติดเครื่องมือ Web Search" data-title="โค้ดรอบที่ 2: มีเครื่องมือค้นเว็บ">
+<div class="wrap">
+ <p class="eyebrow">รอบที่ 2 · จอจำลอง VS Code</p>
+ <h2 class="st">เพิ่มเพียง 2 บรรทัด แล้วเปลี่ยนไปเรียก llm_search ด้วยคำถามเดิม</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">web_search.py — Visual Studio Code</span></div>
+   <div class="vsc">
+    <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;.env</div><div class="on">&nbsp;&nbsp;web_search.py</div></div>
+    <div class="ed"><span class="ln">6</span>llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>, temperature=<span class="v">0.7</span>)
+<span class="ln">7</span>
+<span class="ln">8</span><span class="c"># สร้างเครื่องมือค้นเว็บ</span>
+<span class="ln">9</span>tool = {<span class="s">"type"</span>: <span class="s">"web_search_preview"</span>}   <span class="pin">1</span>
+<span class="ln">10</span>
+<span class="ln">11</span><span class="c"># ติดเครื่องมือให้โมเดล</span>
+<span class="ln">12</span>llm_search = llm.<span class="f">bind_tools</span>([tool])    <span class="pin">2</span>
+<span class="ln">13</span>
+<span class="ln">14</span>prompt = <span class="s">"ประกาศเรียกคืนยา ... คือยาอะไร"</span>
+<span class="ln">15</span>response = llm_search.<span class="f">invoke</span>(prompt)  <span class="pin">3</span>
+<span class="ln">16</span><span class="f">print</span>(response.content)</div>
+   </div>
+  </div>
+  <div>
+   <ol class="steps">
+    <li><span class="pin">1</span> สร้าง dict เครื่องมือค้นเว็บ</li>
+    <li><span class="pin">2</span> ติดเครื่องมือ ได้โมเดลตัวใหม่</li>
+    <li><span class="pin">3</span> เรียกตัวใหม่ ไม่ใช่ <code class="i">llm</code> ตัวเดิม</li>
+   </ol>
+   <div class="callout tip"><b class="t">{{i:bulb}} ใช้กับ chain ได้</b><code class="i">llm_search</code> ใช้แทน <code class="i">llm</code> ใน chain ของ EP06 ได้เลย เช่น <code class="i">prompt_template | llm_search</code></div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ติดเครื่องมือ Web Search" data-title="โค้ดฉบับเต็มรอบที่ 2">
+<div class="wrap">
+ <p class="eyebrow">รอบที่ 2 · โค้ดฉบับเต็ม</p>
+ <h2 class="st">โค้ดทั้งไฟล์ที่คัดลอกไปรันได้ทันที เมื่อมีไฟล์ .env จาก EP04 แล้ว</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>web_search.py · รอบที่ 2</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+
+<span class="f">load_dotenv</span>()
+
+llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>, temperature=<span class="v">0.7</span>)
+
+<span class="c"># 1) สร้างเครื่องมือค้นเว็บ (Built-in Tool ของ OpenAI)</span>
+tool = {<span class="s">"type"</span>: <span class="s">"web_search_preview"</span>}
+
+<span class="c"># 2) ติดเครื่องมือให้โมเดล ได้โมเดลตัวใหม่</span>
+llm_search = llm.<span class="f">bind_tools</span>([tool])
+
+<span class="c"># 3) ถามคำถามเดิมกับโมเดลที่ค้นเว็บได้</span>
+prompt = <span class="s">"ประกาศเรียกคืนยา (drug recall) ล่าสุดของ อย. ไทย คือยาอะไร"</span>
+response = llm_search.<span class="f">invoke</span>(prompt)
+<span class="f">print</span>(response.content)</pre></div>
+  <div>
+   <div class="card"><div class="ic">{{i:download}}</div><h4>ต้องอัปเดต package</h4><p>เครื่องมือในตัวของ OpenAI ทำงานผ่าน <b>Responses API</b> ต้องใช้ <code class="i">langchain-openai</code> รุ่นที่รองรับ (0.3.9 ขึ้นไป) ถ้ารุ่นเก่าให้อัปเดตก่อน</p></div>
+   <div class="code"><div class="bar"><span>Terminal</span><button class="cp">คัดลอก</button></div><pre>pip install -U langchain-openai</pre></div>
+   <p class="small">เมื่อเราติดเครื่องมือ web search ตัว <code class="i">ChatOpenAI</code> จะสลับไปใช้ Responses API ให้เอง ไม่ต้องตั้งค่าเพิ่ม (พฤติกรรม ณ ธันวาคม 2569)</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ติดเครื่องมือ Web Search" data-title="ผลลัพธ์: คำตอบพร้อมลิงก์อ้างอิง">
+<div class="wrap">
+ <p class="eyebrow">รอบที่ 2 · ผลลัพธ์</p>
+ <h2 class="st">คราวนี้คำตอบมาจากเว็บปัจจุบัน และแนบลิงก์ต้นฉบับมาด้วย</h2>
+ <div class="rule"></div>
+ <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python web_search.py
+<span class="o">[{'type': 'text',
+  'text': 'จากเว็บไซต์ของสำนักงานคณะกรรมการอาหารและยา ประกาศเรียกคืนยาล่าสุดคือ
+           [ชื่อยา] [ความแรง] เลขที่ผลิต [xxxx] เนื่องจาก [สาเหตุ] ...
+           ([fda.moph.go.th](https://www.fda.moph.go.th/...))',</span>
+<span class="hi">  'annotations': [{'type': 'url_citation',
+                   'title': '[ชื่อหน้าประกาศ] - สำนักงานคณะกรรมการอาหารและยา',
+                   'url': 'https://www.fda.moph.go.th/...',
+                   'start_index': 152, 'end_index': 210}]}]</span></pre></div>
+ <div class="g3">
+  <div class="card"><h4><span class="pin">1</span>type: text</h4><p>คำตอบเป็นข้อความที่โมเดลสรุปจากผลการค้น</p></div>
+  <div class="card"><h4><span class="pin">2</span>annotations</h4><p>รายการแหล่งอ้างอิง (citation) ของคำตอบ</p></div>
+  <div class="card"><h4><span class="pin">3</span>url + title</h4><p>ลิงก์และชื่อหน้าต้นฉบับ ให้เราเปิดตรวจสอบได้</p></div>
+ </div>
+ <p class="small">ข้อความในวงเล็บเหลี่ยมเป็นตัวอย่างรูปแบบ ไม่ใช่ประกาศจริง ผลจริงขึ้นกับวันที่รันและสิ่งที่โมเดลค้นพบ</p>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ติดเครื่องมือ Web Search" data-title="อ่าน content และ annotations">
+<div class="wrap">
+ <p class="eyebrow">เสริม · ดึงเฉพาะข้อความและลิงก์</p>
+ <h2 class="st">content ตอนนี้เป็น list ของบล็อก เราวนอ่านเพื่อแยกข้อความกับลิงก์ออกมาให้อ่านง่าย</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <table class="tbl stack">
+    <thead><tr><th></th><th>โมเดลเปล่า</th><th>ติด web search</th></tr></thead>
+    <tbody>
+     <tr><td><b>response.content</b></td><td>ข้อความ (string)</td><td>list ของบล็อก (dict)</td></tr>
+     <tr><td><b>แหล่งอ้างอิง</b></td><td>ไม่มี</td><td>อยู่ใน <code class="i">annotations</code></td></tr>
+     <tr><td><b>วิธีแสดงผล</b></td><td><code class="i">print(response.content)</code></td><td>วนอ่านแต่ละบล็อก</td></tr>
+    </tbody>
+   </table>
+   <div class="callout info"><b class="t">{{i:bulb}} ทำไมแยกลิงก์ออกมา</b>เวลาส่งสรุปเข้า PTC เราต้องการ "ข้อความ" กับ "รายการลิงก์ต้นฉบับ" แยกกันชัดเจน เพื่อให้กรรมการกดเปิดตรวจได้ทีละแหล่ง</div>
+  </div>
+  <div>
+   <div class="code"><div class="bar"><span>ต่อท้าย web_search.py (เสริม)</span><button class="cp">คัดลอก</button></div><pre><span class="k">for</span> block <span class="k">in</span> response.content:
+    <span class="k">if</span> block[<span class="s">"type"</span>] == <span class="s">"text"</span>:
+        <span class="f">print</span>(block[<span class="s">"text"</span>])
+        <span class="f">print</span>(<span class="s">"แหล่งอ้างอิง:"</span>)
+        <span class="k">for</span> note <span class="k">in</span> block.<span class="f">get</span>(<span class="s">"annotations"</span>, []):
+            <span class="k">if</span> note[<span class="s">"type"</span>] == <span class="s">"url_citation"</span>:
+                <span class="f">print</span>(<span class="s">"-"</span>, note[<span class="s">"title"</span>], note[<span class="s">"url"</span>])</pre></div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="o">จากเว็บไซต์ของสำนักงานคณะกรรมการอาหารและยา ...</span>
+<span class="hi">แหล่งอ้างอิง:
+- [ชื่อหน้าประกาศ] https://www.fda.moph.go.th/...</span></pre></div>
+  </div>
+ </div>
+</div>
+</section>
+
+<!-- ===== Part 4 ===== -->
+<section class="slide divider" data-group="4 · ใช้อย่างปลอดภัยในงานเภสัช" data-key="p4" data-title="ช่วงที่ 4 ใช้อย่างปลอดภัยในงานเภสัช">
+<div class="wrap">
+ <div>
+  <div class="num">4</div>
+  <h2>ใช้อย่างปลอดภัยในงานเภสัช</h2>
+  <p class="one">ค้นได้ไม่ได้แปลว่าถูกเสมอ ต้องตรวจแหล่ง ระวังข้อมูลที่ส่งออก และคุมค่าใช้จ่าย</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">ตรวจแหล่งทางการ</span><span class="chip">prompt สำหรับค้นประกาศยา</span><span class="chip">ห้ามใส่ข้อมูลผู้ป่วย</span><span class="chip">ค่าใช้จ่ายต่อครั้ง</span><span class="chip">แก้ปัญหา</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="4 · ใช้อย่างปลอดภัยในงานเภสัช" data-title="ตรวจแหล่งที่มาก่อนใช้">
+<div class="wrap">
+ <p class="eyebrow">ลิงก์อ้างอิงมีไว้ให้ "เปิด" ไม่ใช่ไว้ประดับ</p>
+ <h2 class="st">ทุกข้อมูลความปลอดภัยด้านยา ต้องยืนยันจากหน้าเว็บทางการก่อนนำไปใช้</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>ประเภทข้อมูล</th><th>แหล่งทางการที่ควรเห็นในลิงก์</th><th>สิ่งที่ต้องตรวจ</th></tr></thead>
+  <tbody>
+   <tr><td><b>ประกาศเรียกคืนยาในไทย</b></td><td>สำนักงานคณะกรรมการอาหารและยา (fda.moph.go.th)</td><td>ชื่อยา ความแรง เลขทะเบียน เลขที่ผลิต วันที่ประกาศ</td></tr>
+   <tr><td><b>Drug Safety Communication / recall สหรัฐฯ</b></td><td>US FDA (fda.gov)</td><td>วันที่ ยาที่เกี่ยวข้อง ข้อแนะนำต่อบุคลากร</td></tr>
+   <tr><td><b>คำเตือนยาในยุโรป</b></td><td>EMA (ema.europa.eu)</td><td>สรุปของ PRAC/CHMP และสถานะของคำแนะนำ</td></tr>
+   <tr><td><b>ข่าวยาขาดแคลน</b></td><td>หน้าประกาศของหน่วยงานรัฐ / ผู้ผลิต / FDA Drug Shortages</td><td>รายการยา สาเหตุ ช่วงเวลาที่คาดว่าจะกลับมา</td></tr>
+  </tbody>
+ </table>
+ <div class="g2">
+  <div class="callout" style="margin:0"><b class="t">{{i:warn}} สัญญาณอันตราย</b>ลิงก์เป็นเว็บข่าวทั่วไป บล็อก หรือโพสต์ขายยา, วันที่ในคำตอบไม่ตรงกับหน้าเว็บ, หรือเปิดลิงก์แล้วไม่พบข้อความที่โมเดลอ้าง</div>
+  <div class="callout tip" style="margin:0"><b class="t">{{i:check}} กติกาของห้องยา</b>เภสัชกรเปิดลิงก์ทางการ อ่านต้นฉบับ และลงชื่อผู้ตรวจ ก่อนแจ้งหอผู้ป่วยหรือเสนอ PTC ทุกครั้ง</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ใช้อย่างปลอดภัยในงานเภสัช" data-title="prompt สำหรับค้นประกาศยา">
+<div class="wrap">
+ <p class="eyebrow">เขียน prompt ให้โมเดลค้นอย่างมีขอบเขต</p>
+ <h2 class="st">บอกบริบท ช่วงเวลา แหล่งที่ยอมรับ และให้ตอบว่า "ไม่พบ" เมื่อหาไม่เจอ</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context บริบท</span><span><i style="background:#ffd479"></i>Task งานที่สั่ง</span><span><i style="background:#b6f09c"></i>Format รูปแบบคำตอบ</span></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">แบบอ่อน</b></p>
+   <div class="prompt"><div class="bar"><span>prompt แบบอ่อน</span><button class="cp">คัดลอก</button></div><pre>มียาอะไรถูกเรียกคืนบ้าง</pre></div>
+   <p class="small">ไม่บอกประเทศ ไม่บอกช่วงเวลา โมเดลอาจหยิบข่าวเก่าหรือเว็บที่ไม่น่าเชื่อถือมาตอบ</p>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แบบมีโครง</b></p>
+   <div class="prompt"><div class="bar"><span>prompt ค้นประกาศความปลอดภัยด้านยา</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">คุณเป็นผู้ช่วยเภสัชกรฝ่ายเฝ้าระวังความปลอดภัยด้านยา โรงพยาบาลรัฐ กำลังเตรียมรายงานเข้า PTC</span>
+<span class="tsk">ค้นเว็บหาประกาศเรียกคืนยาและ Drug Safety Communication ที่ออกใน 30 วันล่าสุด ใช้เฉพาะเว็บไซต์ อย. (fda.moph.go.th), US FDA (fda.gov) และ EMA (ema.europa.eu)</span>
+<span class="fmt">ตอบเป็นตาราง: วันที่ · หน่วยงาน · ยา · ประเด็น · ลิงก์ต้นฉบับ ถ้าไม่พบให้ตอบว่า "ไม่พบ" ห้ามเดา</span></pre></div>
+  </div>
+ </div>
+ <div class="callout info"><b class="t">{{i:bulb}} ใส่ใน prompt ของโค้ด</b>นำข้อความแบบมีโครงไปใส่ในตัวแปร <code class="i">prompt</code> ของ <code class="i">web_search.py</code> แล้วรันด้วย <code class="i">llm_search.invoke(prompt)</code> ได้ทันที</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ใช้อย่างปลอดภัยในงานเภสัช" data-title="คำค้นออกนอกโรงพยาบาล">
+<div class="wrap">
+ <p class="eyebrow">ความปลอดภัยของข้อมูล</p>
+ <h2 class="st">คำถามของเราถูกส่งไป OpenAI และกลายเป็นคำค้นบนอินเทอร์เน็ต ห้ามมีข้อมูลผู้ป่วยเด็ดขาด</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 170" role="img" aria-label="คำถามจากเครื่องในโรงพยาบาลส่งไปยัง OpenAI แล้วถูกแปลงเป็นคำค้นไปยังเว็บไซต์ภายนอก">
+  <defs><marker id="a9b" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C8102E"/></marker></defs>
+  <rect x="20" y="40" width="250" height="90" rx="14" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="145" y="80" text-anchor="middle" font-size="19" font-weight="700" style="fill:#1D2D5F">เครื่องในโรงพยาบาล</text>
+  <text x="145" y="106" text-anchor="middle" font-size="15" style="fill:#1D2D5F">web_search.py</text>
+  <rect x="375" y="40" width="250" height="90" rx="14" fill="#FBEFEF" stroke="#C8102E" stroke-width="2"/>
+  <text x="500" y="80" text-anchor="middle" font-size="19" font-weight="700" style="fill:#C8102E">เซิร์ฟเวอร์ OpenAI</text>
+  <text x="500" y="106" text-anchor="middle" font-size="15" style="fill:#C8102E">อ่าน prompt แล้วสร้างคำค้น</text>
+  <rect x="730" y="40" width="250" height="90" rx="14" fill="#FFF7D6" stroke="#B08800" stroke-width="2"/>
+  <text x="855" y="80" text-anchor="middle" font-size="19" font-weight="700" style="fill:#6B5200">เว็บไซต์ภายนอก</text>
+  <text x="855" y="106" text-anchor="middle" font-size="15" style="fill:#6B5200">search engine · หน้าเว็บต่าง ๆ</text>
+  <path d="M272 85H370" stroke="#C8102E" stroke-width="4" marker-end="url(#a9b)"/>
+  <path d="M627 85H725" stroke="#C8102E" stroke-width="4" marker-end="url(#a9b)"/>
+  <text x="321" y="72" text-anchor="middle" font-size="14">prompt</text>
+  <text x="676" y="72" text-anchor="middle" font-size="14">คำค้น</text>
+ </svg>
+ <div class="branch">
+  <div class="bad">
+   <h4>{{i:x}} ห้ามพิมพ์แบบนี้</h4>
+   <ul class="tick">
+    <li>"ผู้ป่วยนาย ก. HN xxxxxx ได้ยา [ชื่อยา] ล็อตนี้ ถูกเรียกคืนไหม"</li>
+    <li>ชื่อ-นามสกุล HN เลขบัตรประชาชน วันเกิด หรือหอผู้ป่วยที่ระบุตัวคนได้</li>
+   </ul>
+  </div>
+  <div class="good">
+   <h4>{{i:check}} พิมพ์แบบนี้แทน</h4>
+   <ul class="tick g">
+    <li>"[ชื่อสามัญ] [ความแรง] เลขที่ผลิต [xxxx] มีประกาศเรียกคืนหรือไม่"</li>
+    <li>ถามเฉพาะข้อมูลยา แล้วเภสัชกรจับคู่กับผู้ป่วยเองในระบบโรงพยาบาล</li>
+   </ul>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ใช้อย่างปลอดภัยในงานเภสัช" data-title="ค่าใช้จ่ายของการค้นเว็บ">
+<div class="wrap">
+ <p class="eyebrow">เรื่องเงินที่ต้องรู้</p>
+ <h2 class="st">การค้นเว็บมีค่าบริการต่อครั้งเพิ่มจากค่า token ปกติ ใช้เฉพาะคำถามที่ต้องการข้อมูลสด</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="g2">
+    <div class="card"><div class="ic y">{{i:money}}</div><h4>ค่า token</h4><p>คิดตามความยาวคำถามและคำตอบ เหมือนทุกบทที่ผ่านมา ผลการค้นที่โมเดลอ่านก็นับเป็น token ด้วย</p></div>
+    <div class="card"><div class="ic r">{{i:search}}</div><h4>ค่าเรียกเครื่องมือ</h4><p>คิดเพิ่มทุกครั้งที่โมเดลเรียกค้นเว็บ (tool call) ราคาดูได้ที่หน้า Pricing ของ OpenAI</p></div>
+   </div>
+   <ul class="tick" style="margin-top:10px">
+    <li>อย่าวนลูปค้นซ้ำหลายร้อยครั้งโดยไม่จำเป็น</li>
+    <li>คำถามความรู้ทั่วไป ใช้ <code class="i">llm</code> เปล่าก็พอ</li>
+    <li>ตั้งวงเงินสูงสุด (usage limit) ในบัญชี OpenAI ตามที่ทำใน EP02</li>
+   </ul>
+  </div>
+  <div>
+   <div class="card"><div class="ic">{{i:gear}}</div><h4>เสริม: ปรับขนาดการค้น</h4><p>เครื่องมือนี้รับค่า <code class="i">search_context_size</code> ได้ คือ <code class="i">"low"</code>, <code class="i">"medium"</code> (ค่าเริ่มต้น), <code class="i">"high"</code> ยิ่งสูงยิ่งอ่านผลค้นมาก คำตอบละเอียดขึ้นแต่แพงและช้าขึ้น</p></div>
+   <div class="code"><div class="bar"><span>เสริม · ค้นแบบประหยัด</span><button class="cp">คัดลอก</button></div><pre>tool = {<span class="s">"type"</span>: <span class="s">"web_search_preview"</span>,
+        <span class="s">"search_context_size"</span>: <span class="s">"low"</span>}</pre></div>
+   <p class="small">ราคาและตัวเลือกของเครื่องมือเปลี่ยนได้ ตรวจหน้า Pricing และเอกสารของ OpenAI ณ ธันวาคม 2569</p>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ใช้อย่างปลอดภัยในงานเภสัช" data-title="ปัญหาที่พบบ่อยและวิธีแก้">
+<div class="wrap">
+ <p class="eyebrow">แก้ปัญหา</p>
+ <h2 class="st">อาการที่เจอบ่อยเมื่อติดเครื่องมือค้นเว็บ และวิธีแก้</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>อาการที่เห็น</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+  <tbody>
+   <tr><td>error เรื่อง tool type <code class="i">web_search_preview</code></td><td><code class="i">langchain-openai</code> รุ่นเก่า ยังไม่รองรับ Responses API</td><td><code class="i">pip install -U langchain-openai</code> แล้วรันใหม่</td></tr>
+   <tr><td>คำตอบยังเป็นข้อมูลเก่า ไม่มีลิงก์</td><td>เผลอเรียก <code class="i">llm.invoke()</code> ตัวเดิม หรือโมเดลตัดสินใจไม่ค้น</td><td>ใช้ <code class="i">llm_search.invoke()</code> และเขียน prompt ให้ชัดว่า "ค้นเว็บ" กับช่วงเวลา</td></tr>
+   <tr><td>พิมพ์ออกมาเป็น <code class="i">[{'type': 'text', ...}]</code></td><td>ปกติ content เป็น list ของบล็อก</td><td>วนอ่าน <code class="i">block["text"]</code> และ <code class="i">annotations</code> ตามสไลด์เสริม</td></tr>
+   <tr><td><code class="i">AuthenticationError</code></td><td>ไม่พบ API key หรือ key ผิด</td><td>ตรวจไฟล์ <code class="i">.env</code> และ <code class="i">load_dotenv()</code> ตาม EP04</td></tr>
+   <tr><td><code class="i">RateLimitError</code> / insufficient_quota</td><td>เครดิตหมด หรือเรียกถี่เกินไป</td><td>เติมเครดิต (EP02) และลดจำนวนครั้งที่ค้น</td></tr>
+   <tr><td>error ว่าโมเดลไม่รองรับเครื่องมือ</td><td>บางรุ่นใช้ web search ผ่าน API ไม่ได้</td><td>ใช้รุ่นที่รองรับ เช่น gpt-4o-mini หรือ gpt-4o (ณ ธันวาคม 2569)</td></tr>
+  </tbody>
+ </table>
+</div>
+</section>
+
+<!-- ===== Summary ===== -->
+<section class="slide" data-group="สรุป" data-title="สรุป EP09 และการบ้าน">
+<div class="wrap">
+ <p class="eyebrow">สรุปบทนี้</p>
+ <h2 class="st">สูตรของบทนี้: สร้างเครื่องมือ ติดให้โมเดล ถาม แล้วตรวจลิงก์ก่อนใช้</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>สร้างโมเดล</h4><p>gpt-4o-mini</p><kbd>ChatOpenAI</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>สร้างเครื่องมือ</h4><p>dict ชนิด web search</p><kbd>web_search_preview</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>ติดเครื่องมือ</h4><p>ได้ llm_search</p><kbd>bind_tools</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">4</span><h4>ถาม</h4><p>คำถามที่ต้องการข้อมูลสด</p><kbd>invoke</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">5</span><h4>ตรวจลิงก์</h4><p>เปิดหน้าทางการยืนยัน</p></div>
+ </div>
+ <div class="g2">
+  <div class="hw"><b class="t">การบ้าน EP09</b>
+   <ol class="steps">
+    <li>รัน <code class="i">web_search.py</code> ทั้ง 2 รอบด้วยคำถามเรื่องประกาศความปลอดภัยด้านยา แล้วเทียบคำตอบ</li>
+    <li>ใช้ prompt แบบมีโครงค้นข่าวยาขาดแคลนล่าสุด เปิดทุกลิงก์ แล้วจดว่าลิงก์ไหนเป็นแหล่งทางการ</li>
+   </ol>
+  </div>
+  <div class="callout info" style="margin:0"><b class="t">{{i:doc}} บทถัดไป EP10</b>RAG: ให้โมเดลตอบจากเอกสารของหน่วยงานเราเอง เช่น คู่มือยา high-alert Web Search เหมาะกับข้อมูลสาธารณะล่าสุด ส่วน RAG เหมาะกับแนวทางของโรงพยาบาล ระบบที่ดีมักใช้คู่กัน</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ผู้จัดทำและคำถามชวนคิด">
+<div class="wrap">
+ <p class="eyebrow">ปิดท้าย</p>
+ <h2 class="st">คำถามชวนคิดก่อนเข้าบทถัดไป</h2>
+ <div class="rule"></div>
+ <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี ชวนคิด</b><span style="font-size:20px">ถ้าผู้ช่วย AI ค้นเจอประกาศเรียกคืนยาที่โรงพยาบาลเรามีในคลัง ใครควรเป็นคน "ยืนยัน" และ "สั่งระงับการจ่ายยา" และเราจะออกแบบขั้นตอนอย่างไรให้ AI ช่วยเร็วขึ้น โดยไม่ข้ามการตรวจของเภสัชกร</span></div></div>
+ <div class="callout info"><b class="t">{{i:clock}} ข้อมูลที่อาจเปลี่ยน</b>ชื่อเครื่องมือ <code class="i">web_search_preview</code>, รุ่นโมเดลที่รองรับ, รุ่น <code class="i">langchain-openai</code>, ตัวเลือก <code class="i">search_context_size</code> และราคาการค้นเว็บ อ้างอิง ณ ธันวาคม 2569</div>
+ {{CREDIT}}
+</div>
+</section>

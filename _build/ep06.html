@@ -1,0 +1,836 @@
+<!--META {"title":"EP06 Prompt Templates และ Chain","deck":"LangChain สำหรับเภสัชกร · EP06 Prompt Templates และ Chain","sub":"บรรยายโดย อ.หมี · ดร.ภก.วิรุณ เวชศิริ","out":"EP06-Prompt-Templates-Chain.html"} -->
+
+<section class="slide hero" data-group="เริ่มต้น" data-title="หน้าเปิด">
+<div class="wrap">
+ <div>
+  <span class="tag">หลักสูตร LangChain สำหรับเภสัชกร · EP06 / 14</span>
+  <h1>Prompt Templates และ Chain<br>เขียน prompt ครั้งเดียว ใช้ซ้ำได้ทั้งทีม</h1>
+  <p class="sub">จาก "แบบฟอร์มที่มีช่องว่างให้เติม" สู่สายพานงาน prompt → โมเดล → คำตอบ</p>
+  <div class="goldline"></div>
+  <p class="who">บรรยายโดย <b>อ.หมี</b> · ดร.ภก.วิรุณ เวชศิริ<br>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์</p>
+  <p class="hint">เลื่อนหน้าด้วย <kbd>←</kbd> <kbd>→</kbd> หรือปุ่มด้านล่าง · กด <kbd>F</kbd> เพื่อเต็มจอ</p>
+ </div>
+ <img class="m" alt="อ.หมี ผู้บรรยาย">
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้เราจะเรียนอะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม EP06</p>
+ <h2 class="st">บทนี้มี 4 ช่วง กดที่หัวข้อเพื่อข้ามไปได้เลย</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="map">
+   <a data-go="p1" href="#"><span class="n">1</span><div><h4>Prompt Template คืออะไร</h4><p>Template string + input variables และตัวอย่างทีละแบบ</p></div></a>
+   <a data-go="p2" href="#"><span class="n">2</span><div><h4>Chain และ LCEL</h4><p>Input → Process → Output, เครื่องหมาย | และ LLMChain รุ่นเก่า</p></div></a>
+   <a data-go="p3" href="#"><span class="n">3</span><div><h4>ลงมือเขียนโค้ด</h4><p>from_template → prompt | llm → invoke ด้วย dictionary → ดูผลลัพธ์</p></div></a>
+   <a data-go="p4" href="#"><span class="n">4</span><div><h4>ประยุกต์ในงานเภสัช</h4><p>Template ใบแนะนำผู้ป่วย และ template สรุป safety alert</p></div></a>
+  </div>
+  <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี</b>ใน EP03–EP05 เราพิมพ์ prompt ใส่ <code class="i">llm.invoke()</code> ตรง ๆ ทุกครั้ง บทนี้เราจะเปลี่ยนเป็น "แบบฟอร์มมาตรฐาน" ที่เปลี่ยนแค่ชื่อยาหรือกลุ่มผู้ป่วย แล้วต่อเข้ากับโมเดลเป็นสายพานเดียว</div></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="แผนที่หลักสูตร 14 ตอน">
+<div class="wrap">
+ <p class="eyebrow">แผนที่หลักสูตร</p>
+ <h2 class="st">EP06 คือจุดเปลี่ยนจาก "ถามโมเดลทีละครั้ง" เป็น "สร้างขั้นตอนงานที่ใช้ซ้ำได้"</h2>
+ <div class="rule"></div>
+ {{ROADMAP:6}}
+ <div class="callout info"><b class="t">{{i:link}} ต่อจากบทที่แล้ว</b>EP05 เราปรับ temperature ให้โมเดลตอบนิ่งหรือหลากหลาย บทนี้เราใช้โมเดลตัวเดิม แต่ห่อ prompt ให้เป็นแม่แบบ แล้วร้อยเป็น chain ซึ่งเป็นพื้นฐานของ EP07, EP08 และ RAG ใน EP10–EP14</div>
+</div>
+</section>
+
+<!-- ===== Part 1 ===== -->
+<section class="slide divider" data-group="1 · Prompt Template" data-key="p1" data-title="ช่วงที่ 1 Prompt Template คืออะไร">
+<div class="wrap">
+ <div>
+  <div class="num">1</div>
+  <h2>Prompt Template คืออะไร</h2>
+  <p class="one">แม่แบบของ prompt ที่เว้นช่องว่างไว้ให้เติมข้อมูลใหม่ได้ทุกครั้ง โดยไม่ต้องเขียนคำสั่งใหม่ทั้งหมด</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Template string</span><span class="chip">Input variables</span><span class="chip">{ปีกกา}</span><span class="chip">หลายตัวแปร</span><span class="chip">ข้อดี</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="1 · Prompt Template" data-title="ปัญหาของการพิมพ์ prompt ใหม่ทุกครั้ง">
+<div class="wrap">
+ <p class="eyebrow">ทำไมต้องมีแม่แบบ</p>
+ <h2 class="st">งานซ้ำ ๆ ที่ต่างกันแค่ชื่อยา ควรมีแบบฟอร์มกลาง ไม่ใช่พิมพ์ใหม่ทุกรอบ</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="bad">
+   <h4>{{i:x}} พิมพ์ prompt เต็ม ๆ ทุกครั้ง</h4>
+   <ul class="tick">
+    <li>"อธิบายยา Metformin ให้ผู้สูงอายุเข้าใจง่าย…"</li>
+    <li>"อธิบายยา Warfarin ให้ผู้สูงอายุเข้าใจง่าย…"</li>
+    <li>"อธิบายยา Amlodipine ให้…" พิมพ์ซ้ำ 50 ครั้ง</li>
+    <li>แต่ละคนพิมพ์ไม่เหมือนกัน ผลลัพธ์ไม่สม่ำเสมอ</li>
+   </ul>
+  </div>
+  <div class="good">
+   <h4>{{i:check}} ใช้ Prompt Template</h4>
+   <ul class="tick g">
+    <li>เขียนครั้งเดียว: "อธิบายยา <b>{drug}</b> ให้ <b>{patient_group}</b> เข้าใจง่าย…"</li>
+    <li>เปลี่ยนแค่ค่าในช่อง <code class="i">{drug}</code> และ <code class="i">{patient_group}</code></li>
+    <li>โครงสร้างคำสั่งเหมือนกันทุกครั้ง ตรวจสอบง่าย</li>
+    <li>แก้แม่แบบที่เดียว ทุกงานได้ฉบับใหม่ทันที</li>
+   </ul>
+  </div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>นึกถึง <b>แบบฟอร์มฉลากยาเสริม</b> ของห้องยา ข้อความหลักพิมพ์ไว้แล้ว เราแค่เติมชื่อยา ขนาด และเวลารับประทานลงในช่องว่าง Prompt Template ก็คือแบบฟอร์มแบบเดียวกันนั่นเองครับ</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Prompt Template" data-title="โครงสร้าง 2 ส่วนของ Prompt Template">
+<div class="wrap">
+ <p class="eyebrow">คำจำกัดความ</p>
+ <h2 class="st">Prompt Template มี 2 ส่วน: ข้อความแม่แบบ และตัวแปรที่จะเติมลงไป</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 300" role="img" aria-label="Template string มีช่องตัวแปร drug เมื่อเติมค่า Warfarin จะได้ prompt ฉบับเต็ม">
+  <defs><marker id="a2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="20" y="30" width="460" height="110" rx="16" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="250" y="62" text-anchor="middle" font-size="18" font-weight="700" style="fill:#1D2D5F">1. Template string (ข้อความแม่แบบ)</text>
+  <text x="250" y="104" text-anchor="middle" font-size="20" style="fill:#2C2C2C">"อธิบายเกี่ยวกับยา <tspan font-weight="800" style="fill:#C8102E">{drug}</tspan> แบบเข้าใจง่าย"</text>
+  <rect x="20" y="170" width="460" height="100" rx="16" fill="#FFF8D6" stroke="#F4CD00" stroke-width="3"/>
+  <text x="250" y="204" text-anchor="middle" font-size="18" font-weight="700" style="fill:#8B0000">2. Input variables (ค่าที่จะเติม)</text>
+  <text x="250" y="244" text-anchor="middle" font-size="20" style="fill:#2C2C2C">drug = "Warfarin"</text>
+  <path d="M484 85C560 85 560 150 610 150" stroke="#F4CD00" stroke-width="4" fill="none" marker-end="url(#a2)"/>
+  <path d="M484 220C560 220 560 160 610 160" stroke="#F4CD00" stroke-width="4" fill="none" marker-end="url(#a2)"/>
+  <rect x="620" y="90" width="360" height="130" rx="16" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="800" y="128" text-anchor="middle" font-size="18" font-weight="700" style="fill:#006838">prompt ฉบับเต็มที่ส่งให้โมเดล</text>
+  <text x="800" y="170" text-anchor="middle" font-size="19" style="fill:#2C2C2C">"อธิบายเกี่ยวกับยา Warfarin</text>
+  <text x="800" y="198" text-anchor="middle" font-size="19" style="fill:#2C2C2C">แบบเข้าใจง่าย"</text>
+ </svg>
+ <div class="g2">
+  <div class="card"><div class="ic">{{i:doc}}</div><h4>Template string</h4><p>ข้อความคำสั่งที่ "จองตำแหน่ง" ตัวแปรไว้ด้วยปีกกา <code class="i">{ชื่อตัวแปร}</code> ทั้งหมดอยู่ในเครื่องหมายคำพูด <code class="i">"…"</code></p></div>
+  <div class="card"><div class="ic y">{{i:tag}}</div><h4>Input variables</h4><p>รายการชื่อตัวแปรและค่าที่จะนำไปแทนในช่องปีกกา ส่งเข้ามาทีหลังตอนสั่งให้ทำงาน</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Prompt Template" data-title="เทียบกับ f-string ของ Python">
+<div class="wrap">
+ <p class="eyebrow">ถ้าเคยเห็น Python มาบ้าง</p>
+ <h2 class="st">หน้าตาเหมือน f-string ของ Python แต่ "เติมค่าทีหลัง" ได้ ตอนที่สั่งงานจริง</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div>
+   <p><b>f-string</b> <span class="en">(formatted string)</span> เติมค่าทันทีตอนเขียนบรรทัดนั้น ตัวแปรต้องมีค่าอยู่แล้ว</p>
+   <div class="code"><div class="bar"><span>f-string ธรรมดาของ Python</span><button class="cp">คัดลอก</button></div><pre>drug = <span class="s">"Warfarin"</span>
+text = <span class="s">f"อธิบายเกี่ยวกับยา {drug} แบบเข้าใจง่าย"</span>
+<span class="c"># text ถูกเติมค่าเสร็จแล้วตั้งแต่บรรทัดนี้</span></pre></div>
+  </div>
+  <div>
+   <p><b>Prompt Template</b> เก็บแม่แบบไว้ก่อน ช่อง <code class="i">{drug}</code> ยังว่างอยู่ แล้วค่อยส่งค่าเข้ามาทีละครั้ง</p>
+   <div class="code"><div class="bar"><span>Prompt Template ของ LangChain</span><button class="cp">คัดลอก</button></div><pre>prompt = ChatPromptTemplate.<span class="f">from_template</span>(
+    <span class="s">"อธิบายเกี่ยวกับยา {drug} แบบเข้าใจง่าย"</span>
+)
+<span class="c"># ยังไม่มีชื่อยา จะส่งเข้ามาตอน invoke</span></pre></div>
+  </div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:bulb}} สังเกต</b>ใน Prompt Template ไม่มีตัว <code class="i">f</code> นำหน้าเครื่องหมายคำพูด เพราะเราไม่ได้ต้องการให้ Python เติมค่าตอนนี้ แต่ให้ LangChain เติมให้ตอนรัน</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Prompt Template" data-title="ตัวอย่าง: หลายตัวแปร">
+<div class="wrap">
+ <p class="eyebrow">ตัวอย่างที่ 1–2 · จากหนึ่งตัวแปรเป็นสองตัวแปร</p>
+ <h2 class="st">เพิ่มตัวแปรกลุ่มผู้ป่วย แล้ว prompt เดียวรองรับได้ทั้งยาและผู้อ่าน</h2>
+ <div class="rule"></div>
+ <div class="prompt"><div class="bar"><span>Template string</span><button class="cp">คัดลอก</button></div><pre>อธิบายเกี่ยวกับยา {drug} สำหรับ {patient_group}</pre></div>
+ <table class="tbl stack">
+  <thead><tr><th>drug</th><th>patient_group</th><th>prompt ที่ได้</th></tr></thead>
+  <tbody>
+   <tr><td>Warfarin</td><td>ผู้สูงอายุ</td><td>อธิบายเกี่ยวกับยา Warfarin สำหรับผู้สูงอายุ</td></tr>
+   <tr><td>Warfarin</td><td>ผู้ดูแลผู้ป่วยติดเตียง</td><td>อธิบายเกี่ยวกับยา Warfarin สำหรับผู้ดูแลผู้ป่วยติดเตียง</td></tr>
+   <tr><td>Paracetamol syrup</td><td>ผู้ปกครองเด็กเล็ก</td><td>อธิบายเกี่ยวกับยา Paracetamol syrup สำหรับผู้ปกครองเด็กเล็ก</td></tr>
+   <tr><td>Insulin pen</td><td>ผู้ป่วยเบาหวานรายใหม่</td><td>อธิบายเกี่ยวกับยา Insulin pen สำหรับผู้ป่วยเบาหวานรายใหม่</td></tr>
+  </tbody>
+ </table>
+ <p class="small" style="margin-top:10px">ยาตัวเดียวกัน เปลี่ยนแค่ผู้อ่าน ภาษาและระดับรายละเอียดของคำตอบก็จะเปลี่ยนตาม</p>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Prompt Template" data-title="ตัวอย่างที่ 3–4: กำหนดความยาว">
+<div class="wrap">
+ <p class="eyebrow">ตัวอย่างที่ 3–4 · ตัวแปรกำหนดหัวข้อและความยาว</p>
+ <h2 class="st">ตัวแปรไม่ได้มีไว้ใส่ชื่อยาอย่างเดียว ใส่ความยาวหรือรูปแบบคำตอบก็ได้</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div class="card">
+   <div class="ic g">{{i:book}}</div>
+   <h4>ตัวอย่างที่ 3 · หัวข้อ in-service</h4>
+   <div class="prompt"><div class="bar"><span>Template string</span><button class="cp">คัดลอก</button></div><pre>ช่วยอธิบายเกี่ยวกับ {topic} ใน 3 ประโยค</pre></div>
+   <ul class="tick">
+    <li><code class="i">topic = "ยากลุ่ม high-alert"</code></li>
+    <li><code class="i">topic = "ยาที่มีชื่อพ้องมองคล้าย (LASA)"</code></li>
+   </ul>
+  </div>
+  <div class="card">
+   <div class="ic r">{{i:warn}}</div>
+   <h4>ตัวอย่างที่ 4 · สรุปประกาศ</h4>
+   <div class="prompt"><div class="bar"><span>Template string</span><button class="cp">คัดลอก</button></div><pre>สรุปประกาศความปลอดภัยด้านยาต่อไปนี้ ในความยาวประมาณ {length} ประโยค
+{alert_text}</pre></div>
+   <ul class="tick">
+    <li><code class="i">length = 5</code> สำหรับรายงาน PTC</li>
+    <li><code class="i">length = 1</code> สำหรับแจ้งเตือนในไลน์กลุ่ม</li>
+   </ul>
+  </div>
+ </div>
+ <div class="callout info"><b class="t">{{i:bulb}} ข้อสังเกต</b>ตัวแปรวางไว้ตรงไหนของข้อความก็ได้ และขึ้นบรรทัดใหม่ได้ เช่น <code class="i">{alert_text}</code> ที่เป็นข้อความประกาศยาวทั้งฉบับ</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · Prompt Template" data-title="ข้อดีของ Prompt Template">
+<div class="wrap">
+ <p class="eyebrow">ทำไมคุ้มที่จะใช้</p>
+ <h2 class="st">Prompt Template ทำให้โค้ดเป็นระเบียบ แก้ง่าย และได้ผลสม่ำเสมอทั้งทีม</h2>
+ <div class="rule"></div>
+ <div class="g3">
+  <div class="card big"><div class="ic">{{i:layers}}</div><h4>1. จัดระเบียบโค้ด</h4><p>แยก "คำสั่ง" ออกจาก "ข้อมูล" อ่านโค้ดแล้วรู้ทันทีว่า prompt หน้าตาอย่างไร และช่องไหนเปลี่ยนได้</p></div>
+  <div class="card big"><div class="ic g">{{i:refresh}}</div><h4>2. ปรับแก้ง่าย</h4><p>อยากเพิ่มคำว่า "ห้ามแนะนำให้หยุดยาเอง" แก้ในแม่แบบจุดเดียว ทุกการใช้งานได้ฉบับใหม่ทันที</p></div>
+  <div class="card big"><div class="ic y">{{i:users}}</div><h4>3. ยืดหยุ่นผ่านตัวแปร</h4><p>ใช้แม่แบบเดียวกับยาหลายร้อยรายการ หรือผู้ป่วยหลายกลุ่ม แค่เปลี่ยนค่าที่ส่งเข้าไป</p></div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:hospital}} เทียบกับงานของเรา</b>เหมือน SOP ของหน่วยงาน เมื่อ PTC รับรองแม่แบบแล้ว ทุกคนในทีมใช้ฉบับเดียวกัน ผลงานจึงมีมาตรฐานเดียวกัน ไม่ขึ้นกับว่าใครเป็นคนพิมพ์</div>
+</div>
+</section>
+
+<!-- ===== Part 2 ===== -->
+<section class="slide divider" data-group="2 · Chain และ LCEL" data-key="p2" data-title="ช่วงที่ 2 Chain และ LCEL">
+<div class="wrap">
+ <div>
+  <div class="num">2</div>
+  <h2>Chain และ LCEL</h2>
+  <p class="one">ร้อยชิ้นส่วนต่าง ๆ ให้ทำงานต่อกันเป็นลำดับ ด้วยเครื่องหมาย | (pipe)</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Input → Process → Output</span><span class="chip">Chain ต่อ Chain</span><span class="chip">LCEL</span><span class="chip">LLMChain รุ่นเก่า</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="2 · Chain และ LCEL" data-title="Chain คืออะไร">
+<div class="wrap">
+ <p class="eyebrow">แนวคิด Input · Process · Output</p>
+ <h2 class="st">Chain คือการเชื่อมองค์ประกอบเข้าด้วยกัน เพื่อกำหนดลำดับการทำงานของแอป</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 270" role="img" aria-label="Chain เชื่อม Prompt Template ไปยัง LLM ไปยัง Output Parser">
+  <defs><marker id="a3" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <text x="140" y="30" text-anchor="middle" font-size="16" font-weight="700" style="fill:#1D2D5F">INPUT</text>
+  <text x="500" y="30" text-anchor="middle" font-size="16" font-weight="700" style="fill:#8B0000">PROCESS</text>
+  <text x="860" y="30" text-anchor="middle" font-size="16" font-weight="700" style="fill:#006838">OUTPUT</text>
+  <rect x="20" y="50" width="240" height="140" rx="16" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="140" y="100" text-anchor="middle" font-size="22" font-weight="800" style="fill:#1D2D5F">Prompt Template</text>
+  <text x="140" y="132" text-anchor="middle" font-size="15" style="fill:#2C2C2C">รับข้อมูลจากผู้ใช้</text>
+  <text x="140" y="156" text-anchor="middle" font-size="15" style="fill:#2C2C2C">เติมลงแม่แบบ</text>
+  <rect x="380" y="50" width="240" height="140" rx="16" fill="#FBEFEF" stroke="#C8102E" stroke-width="3"/>
+  <text x="500" y="100" text-anchor="middle" font-size="22" font-weight="800" style="fill:#C8102E">LLM</text>
+  <text x="500" y="132" text-anchor="middle" font-size="15" style="fill:#2C2C2C">โมเดล AI ประมวลผล</text>
+  <text x="500" y="156" text-anchor="middle" font-size="15" style="fill:#2C2C2C">เช่น ChatOpenAI</text>
+  <rect x="740" y="50" width="240" height="140" rx="16" fill="#E7F3EC" stroke="#006838" stroke-width="2" stroke-dasharray="8 5"/>
+  <text x="860" y="100" text-anchor="middle" font-size="22" font-weight="800" style="fill:#006838">Output Parser</text>
+  <text x="860" y="132" text-anchor="middle" font-size="15" style="fill:#2C2C2C">แปลงคำตอบให้อยู่</text>
+  <text x="860" y="156" text-anchor="middle" font-size="15" style="fill:#2C2C2C">ในรูปที่ต้องการ (EP08)</text>
+  <path d="M264 120H374" stroke="#F4CD00" stroke-width="5" marker-end="url(#a3)"/>
+  <path d="M624 120H734" stroke="#F4CD00" stroke-width="5" marker-end="url(#a3)"/>
+  <text x="320" y="108" text-anchor="middle" font-size="26" font-weight="800" style="fill:#8B0000">|</text>
+  <text x="680" y="108" text-anchor="middle" font-size="26" font-weight="800" style="fill:#8B0000">|</text>
+  <text x="500" y="240" text-anchor="middle" font-size="17" style="fill:#2C2C2C">ลูกศรแต่ละเส้น คือ "chain" ที่ส่งผลลัพธ์ของขั้นก่อนหน้าเป็น input ของขั้นถัดไป</text>
+ </svg>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บทนี้เราต่อแค่ 2 ขั้นแรก คือ Prompt Template กับ LLM ก่อน ส่วน Output Parser (กรอบเส้นประ) จะเรียนใน EP08 ครับ</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · Chain และ LCEL" data-title="Chain ต่อ Chain">
+<div class="wrap">
+ <p class="eyebrow">Chain หลายชุดทำงานต่อกัน</p>
+ <h2 class="st">ผลลัพธ์ของ chain หนึ่ง ส่งต่อให้อีก chain ทำงานต่อได้ เหมือนส่งงานข้ามแผนก</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 250" role="img" aria-label="Chain A ร่างเอกสารแนะนำผู้ป่วยยาว ส่งต่อ Chain B ย่อเหลือหนึ่งบรรทัด">
+  <defs><marker id="a4" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="20" y="70" width="170" height="110" rx="14" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="105" y="118" text-anchor="middle" font-size="18" font-weight="700" style="fill:#1D2D5F">ข้อมูลเข้า</text>
+  <text x="105" y="146" text-anchor="middle" font-size="15" style="fill:#2C2C2C">drug = Warfarin</text>
+  <rect x="250" y="40" width="260" height="170" rx="16" fill="#FBEFEF" stroke="#C8102E" stroke-width="3"/>
+  <text x="380" y="80" text-anchor="middle" font-size="20" font-weight="800" style="fill:#C8102E">Chain A</text>
+  <text x="380" y="112" text-anchor="middle" font-size="15" style="fill:#2C2C2C">prompt | llm</text>
+  <text x="380" y="142" text-anchor="middle" font-size="15" style="fill:#2C2C2C">ร่างเอกสารแนะนำผู้ป่วย</text>
+  <text x="380" y="166" text-anchor="middle" font-size="15" style="fill:#2C2C2C">ฉบับเต็ม ~100 บรรทัด</text>
+  <rect x="570" y="40" width="260" height="170" rx="16" fill="#FFF8D6" stroke="#F4CD00" stroke-width="3"/>
+  <text x="700" y="80" text-anchor="middle" font-size="20" font-weight="800" style="fill:#8B0000">Chain B</text>
+  <text x="700" y="112" text-anchor="middle" font-size="15" style="fill:#2C2C2C">prompt | llm</text>
+  <text x="700" y="142" text-anchor="middle" font-size="15" style="fill:#2C2C2C">ย่อเหลือข้อความเตือน</text>
+  <text x="700" y="166" text-anchor="middle" font-size="15" style="fill:#2C2C2C">1 บรรทัด สำหรับฉลากเสริม</text>
+  <rect x="880" y="70" width="100" height="110" rx="14" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="930" y="122" text-anchor="middle" font-size="17" font-weight="700" style="fill:#006838">ผลลัพธ์</text>
+  <text x="930" y="148" text-anchor="middle" font-size="14" style="fill:#006838">1 บรรทัด</text>
+  <path d="M192 125H244" stroke="#F4CD00" stroke-width="4" marker-end="url(#a4)"/>
+  <path d="M512 125H564" stroke="#F4CD00" stroke-width="4" marker-end="url(#a4)"/>
+  <path d="M832 125H874" stroke="#F4CD00" stroke-width="4" marker-end="url(#a4)"/>
+ </svg>
+ <div class="g2">
+  <div class="card"><div class="ic g">{{i:puzzle}}</div><h4>แยกงานเป็นชิ้นย่อย</h4><p>แต่ละ chain ทำงานเดียวให้ดี (ร่าง / ย่อ / แปล) แล้วนำกลับมาใช้ซ้ำในแอปอื่นได้</p></div>
+  <div class="card"><div class="ic">{{i:chain}}</div><h4>ควบคุมการไหลของข้อมูล</h4><p>กำหนดได้ชัดว่าข้อมูลไหลจากขั้นไหนไปขั้นไหน เหมาะกับแอปที่มีหลายขั้นตอน</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · Chain และ LCEL" data-title="LCEL และเครื่องหมาย pipe">
+<div class="wrap">
+ <p class="eyebrow">LCEL · LangChain Expression Language</p>
+ <h2 class="st">LCEL คือวิธีสร้าง chain แบบใหม่ ใช้เครื่องหมาย | ร้อยองค์ประกอบเรียงกัน</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <p><b>LCEL</b> <span class="en">(LangChain Expression Language)</span> คือรูปแบบการเขียน chain ที่ใช้เครื่องหมาย <b>pipe</b> <code class="i">|</code> (ขีดตั้ง) เชื่อมแต่ละขั้น อ่านจากซ้ายไปขวาตามลำดับการทำงาน</p>
+   <div class="code"><div class="bar"><span>รูปแบบเต็มของ LCEL</span><button class="cp">คัดลอก</button></div><pre>chain = prompt | llm | output_parser
+<span class="c">#        ขั้น 1    ขั้น 2   ขั้น 3 (EP08)</span>
+
+<span class="c"># บทนี้ใช้ 2 ขั้น</span>
+chain = prompt | llm</pre></div>
+   <p class="small">ปุ่ม <kbd>|</kbd> บนคีย์บอร์ดอยู่เหนือปุ่ม Enter กด <kbd>Shift</kbd> + <kbd>\</kbd></p>
+  </div>
+  <div>
+   <ul class="tick g">
+    <li><b>สร้างและจัดการ chain ง่ายขึ้น</b> เขียนบรรทัดเดียวจบ</li>
+    <li><b>โค้ดกระชับ</b> ไม่ต้องห่อด้วย class หลายชั้น</li>
+    <li><b>อ่านง่าย</b> ลำดับชัด: template → LLM → parser</li>
+    <li><b>นำไปใช้ซ้ำได้</b> chain ที่สร้างแบบ LCEL ใช้ต่อใน RAG (EP10–EP14) และ agent ได้</li>
+   </ul>
+   <div class="card" style="margin-top:10px"><div class="ic y">{{i:flask}}</div><h4>เปรียบเทียบ</h4><p>เหมือนเขียนขั้นตอนเตรียมยาฉีดว่า "ละลายผง | เจือจาง | ติดฉลาก" อ่านแล้วรู้ลำดับทันที</p></div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · Chain และ LCEL" data-title="LLMChain รุ่นเก่า กับ LCEL">
+<div class="wrap">
+ <p class="eyebrow">รุ่นเก่า vs รุ่นใหม่</p>
+ <h2 class="st">LangChain รุ่นก่อนใช้ LLMChain ซึ่งเขียนยากกว่า ปัจจุบันจึงเปลี่ยนมาใช้ LCEL</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="bad">
+   <h4>{{i:clock}} แบบเดิม: LLMChain</h4>
+   <div class="code"><div class="bar"><span>เลิกแนะนำแล้ว (deprecated)</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain.chains <span class="k">import</span> LLMChain
+
+chain = <span class="f">LLMChain</span>(llm=llm, prompt=prompt)
+result = chain.<span class="f">invoke</span>({<span class="s">"drug"</span>: <span class="s">"Warfarin"</span>})
+<span class="f">print</span>(result[<span class="s">"text"</span>])</pre></div>
+   <ul class="tick">
+    <li>ต้อง import class เพิ่ม และส่งชิ้นส่วนเป็นพารามิเตอร์</li>
+    <li>ต่อหลายขั้นแล้วโค้ดยาว อ่านลำดับยาก</li>
+    <li>ใน LangChain 0.3 ยังรันได้ แต่ขึ้นคำเตือน deprecated</li>
+   </ul>
+  </div>
+  <div class="good">
+   <h4>{{i:check}} แบบใหม่: LCEL</h4>
+   <div class="code"><div class="bar"><span>ใช้ในหลักสูตรนี้</span><button class="cp">คัดลอก</button></div><pre>chain = prompt | llm
+response = chain.<span class="f">invoke</span>({<span class="s">"drug"</span>: <span class="s">"Warfarin"</span>})
+<span class="f">print</span>(response.content)</pre></div>
+   <ul class="tick g">
+    <li>ไม่ต้อง import อะไรเพิ่ม</li>
+    <li>ลำดับงานเห็นได้ในบรรทัดเดียว</li>
+    <li>เป็นมาตรฐานที่ใช้ต่อทุกบทที่เหลือ</li>
+   </ul>
+  </div>
+ </div>
+ <div class="callout info"><b class="t">{{i:book}} เมื่อเจอโค้ดเก่าในอินเทอร์เน็ต</b>ถ้าเห็น <code class="i">LLMChain(...)</code> ให้รู้ว่าเป็นวิธีเดิม แปลงเป็น <code class="i">prompt | llm</code> ได้เลย สถานะ deprecated อ้างอิง ณ ธันวาคม 2569</div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · Chain และ LCEL" data-title="ข้อมูลไหลผ่าน chain อย่างไร">
+<div class="wrap">
+ <p class="eyebrow">มองเข้าไปในท่อ</p>
+ <h2 class="st">เมื่อสั่ง chain.invoke() ข้อมูลไหลผ่าน 4 จุด จาก dictionary จนเป็นคำตอบ</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 300" role="img" aria-label="dictionary ถูกเติมลงใน prompt ส่งให้ llm ได้ AIMessage แล้วอ่าน content">
+  <defs><marker id="a5" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="10" y="60" width="220" height="150" rx="14" fill="#FFF8D6" stroke="#F4CD00" stroke-width="3"/>
+  <text x="120" y="92" text-anchor="middle" font-size="17" font-weight="700" style="fill:#8B0000">① dictionary</text>
+  <text x="120" y="130" text-anchor="middle" font-size="15" style="fill:#2C2C2C">{"drug": "Warfarin",</text>
+  <text x="120" y="156" text-anchor="middle" font-size="15" style="fill:#2C2C2C">"patient_group":</text>
+  <text x="120" y="180" text-anchor="middle" font-size="15" style="fill:#2C2C2C">"ผู้สูงอายุ"}</text>
+  <rect x="265" y="60" width="220" height="150" rx="14" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="375" y="92" text-anchor="middle" font-size="17" font-weight="700" style="fill:#1D2D5F">② prompt</text>
+  <text x="375" y="130" text-anchor="middle" font-size="15" style="fill:#2C2C2C">เติมค่าลงปีกกา</text>
+  <text x="375" y="156" text-anchor="middle" font-size="15" style="fill:#2C2C2C">"อธิบายยา Warfarin</text>
+  <text x="375" y="180" text-anchor="middle" font-size="15" style="fill:#2C2C2C">สำหรับผู้สูงอายุ"</text>
+  <rect x="520" y="60" width="220" height="150" rx="14" fill="#FBEFEF" stroke="#C8102E" stroke-width="3"/>
+  <text x="630" y="92" text-anchor="middle" font-size="17" font-weight="700" style="fill:#C8102E">③ llm</text>
+  <text x="630" y="130" text-anchor="middle" font-size="15" style="fill:#2C2C2C">ส่งออกไปยัง</text>
+  <text x="630" y="156" text-anchor="middle" font-size="15" style="fill:#2C2C2C">เซิร์ฟเวอร์ OpenAI</text>
+  <text x="630" y="180" text-anchor="middle" font-size="15" style="fill:#2C2C2C">ผ่าน API</text>
+  <rect x="775" y="60" width="215" height="150" rx="14" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="882" y="92" text-anchor="middle" font-size="17" font-weight="700" style="fill:#006838">④ AIMessage</text>
+  <text x="882" y="130" text-anchor="middle" font-size="15" style="fill:#2C2C2C">content = คำตอบ</text>
+  <text x="882" y="156" text-anchor="middle" font-size="15" style="fill:#2C2C2C">+ metadata</text>
+  <text x="882" y="180" text-anchor="middle" font-size="15" style="fill:#2C2C2C">(โทเคน ชื่อรุ่น)</text>
+  <path d="M232 135H259" stroke="#F4CD00" stroke-width="4" marker-end="url(#a5)"/>
+  <path d="M487 135H514" stroke="#F4CD00" stroke-width="4" marker-end="url(#a5)"/>
+  <path d="M742 135H769" stroke="#F4CD00" stroke-width="4" marker-end="url(#a5)"/>
+  <rect x="265" y="230" width="475" height="50" rx="12" fill="#FFFFFF" stroke="#C8102E" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="502" y="262" text-anchor="middle" font-size="16" font-weight="700" style="fill:#C8102E">chain = prompt | llm  (② และ ③ รวมเป็นท่อเดียว)</text>
+ </svg>
+ <div class="callout"><b class="t">{{i:shield}} จุดที่ข้อมูลออกนอกโรงพยาบาล</b>ขั้น ③ คือจุดที่ prompt ฉบับเต็มถูกส่งออกไปยังผู้ให้บริการโมเดล ค่าทุกค่าที่เราใส่ใน dictionary จึงต้องไม่มีชื่อผู้ป่วย HN หรือข้อมูลระบุตัวตน</div>
+</div>
+</section>
+
+<!-- ===== Part 3 ===== -->
+<section class="slide divider" data-group="3 · ลงมือเขียนโค้ด" data-key="p3" data-title="ช่วงที่ 3 ลงมือเขียนโค้ด">
+<div class="wrap">
+ <div>
+  <div class="num">3</div>
+  <h2>ลงมือเขียนโค้ด</h2>
+  <p class="one">สร้าง Prompt Template ด้วย from_template ต่อเป็น chain แล้วเรียกใช้ด้วย invoke</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">ChatPromptTemplate</span><span class="chip">from_template</span><span class="chip">prompt | llm</span><span class="chip">invoke({…})</span><span class="chip">response.content</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="ขั้นตอนเขียนโค้ด (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมการเขียนโค้ด</p>
+ <h2 class="st">6 ขั้นตอน จากไฟล์เดิมของ EP05 ไปสู่ chain แรกของเรา</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>import</h4><p>เพิ่มคลาสแม่แบบจาก langchain_core</p><kbd>ChatPromptTemplate</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">2</span><h4>สร้างโมเดล</h4><p>โค้ดเดิมจาก EP03–EP05</p><kbd>ChatOpenAI</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>สร้าง prompt</h4><p>ข้อความ + {ตัวแปร}</p><kbd>.from_template()</kbd></div>
+ </div>
+ <div class="flow">
+  <div class="node key"><span class="n">4</span><h4>สร้าง chain</h4><p>prompt ทำก่อน แล้วส่งต่อให้โมเดล</p><kbd>prompt | llm</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">5</span><h4>เรียกใช้ chain</h4><p>ส่งค่าตัวแปรเป็น dictionary</p><kbd>chain.invoke({…})</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">6</span><h4>แสดงผล</h4><p>ดูทั้งก้อน หรือเฉพาะข้อความ</p><kbd>response.content</kbd></div>
+ </div>
+ <div class="loop">{{i:refresh}} เปลี่ยนค่าใน dictionary แล้วรันใหม่ ได้คำตอบเรื่องใหม่โดยไม่ต้องแก้ prompt เลย</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="จอจำลอง: เตรียมไฟล์ใน VS Code">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 1–2 · จอจำลอง</p>
+ <h2 class="st">เปิดโปรเจกต์เดิม ใช้ไฟล์ .env จาก EP04 แล้วเพิ่มบรรทัด import ของ prompt</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">ep06_prompt_chain.py — pharm-langchain — Visual Studio Code</span></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;⚙ .env</div><div>&nbsp;&nbsp;main.py</div><div>&nbsp;&nbsp;temperature.py</div><div class="on">&nbsp;&nbsp;ep06_prompt_chain.py</div></div>
+   <div class="ed"><span class="ln">1</span><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="ln">2</span><span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+<span class="ln">3</span><span class="hl"><span class="k">from</span> langchain_core.prompts <span class="k">import</span> ChatPromptTemplate</span>  <span class="pin">1</span>
+<span class="ln">4</span>
+<span class="ln">5</span><span class="f">load_dotenv</span>()  <span class="c"># โหลด OPENAI_API_KEY จาก .env</span>
+<span class="ln">6</span>
+<span class="ln">7</span>llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>)  <span class="pin">2</span>
+<span class="ln">8</span></div>
+  </div>
+ </div>
+ <div class="g2">
+  <div class="card"><h4><span class="pin">1</span>บรรทัดใหม่ของบทนี้</h4><p>Prompt Template อยู่ใน <code class="i">langchain_core.prompts</code> ไม่ต้อง pip install เพิ่ม เพราะติดมากับ langchain แล้ว</p></div>
+  <div class="card"><h4><span class="pin">2</span>โมเดลตัวเดิม</h4><p>สร้าง <code class="i">ChatOpenAI</code> เหมือน EP03–EP05 คีย์ถูกโหลดจาก .env ไม่ต้องใส่ในโค้ด</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="สร้าง prompt ด้วย from_template">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 3 · ออกแบบ prompt</p>
+ <h2 class="st">เริ่มจากข้อความตายตัวก่อน แล้วค่อยเจาะช่องตัวแปรในส่วนที่อยากให้เปลี่ยนได้</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div>
+   <p><b>ขั้น ก.</b> สร้าง object จากคลาส <code class="i">ChatPromptTemplate</code> ด้วยคำสั่ง <code class="i">.from_template()</code> ใส่ข้อความในเครื่องหมายคำพูด</p>
+   <div class="code"><div class="bar"><span>ยังเป็นข้อความตายตัว</span><button class="cp">คัดลอก</button></div><pre><span class="c"># สร้าง Prompt Template</span>
+prompt = ChatPromptTemplate.<span class="f">from_template</span>(
+    <span class="s">"อธิบายเกี่ยวกับยา Warfarin จำนวน 50 คำ"</span>
+)</pre></div>
+   <p class="small">ใช้ได้ แต่ได้แค่เรื่อง Warfarin 50 คำตลอดไป</p>
+  </div>
+  <div>
+   <p><b>ขั้น ข.</b> เปลี่ยนส่วนที่อยากให้ยืดหยุ่นเป็นตัวแปรในปีกกา ได้ 2 ตัวแปรคือ <code class="i">topic</code> และ <code class="i">word</code></p>
+   <div class="code"><div class="bar"><span>มีตัวแปร 2 ตำแหน่ง</span><button class="cp">คัดลอก</button></div><pre><span class="c"># สร้าง Prompt Template</span>
+prompt = ChatPromptTemplate.<span class="f">from_template</span>(
+    <span class="s">"อธิบายเกี่ยวกับ {topic} จำนวน {word} คำ"</span>
+)</pre></div>
+   <ul class="tick g">
+    <li><code class="i">{topic}</code> หัวข้อ เช่น ยา Warfarin, ยาเด็ก, LASA</li>
+    <li><code class="i">{word}</code> ความยาว เช่น 10, 50, 100 คำ</li>
+   </ul>
+  </div>
+ </div>
+ <div class="callout tip"><b class="t">{{i:bulb}} ตั้งชื่อตัวแปร</b>ใช้ภาษาอังกฤษตัวเล็ก ไม่มีช่องว่าง (ใช้ _ แทน) เช่น <code class="i">patient_group</code> และสื่อความหมาย เพราะต้องพิมพ์ชื่อนี้ซ้ำตอน invoke</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="สร้าง chain และเรียกใช้ด้วย invoke">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 4–5 · ต่อท่อแล้วเปิดใช้</p>
+ <h2 class="st">สร้าง chain ด้วย prompt | llm แล้วเรียก chain.invoke() ส่งค่าเป็น dictionary</h2>
+ <div class="rule"></div>
+ <div class="code"><div class="bar"><span>ep06_prompt_chain.py (ฉบับเต็ม)</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+<span class="k">from</span> langchain_core.prompts <span class="k">import</span> ChatPromptTemplate
+<span class="f">load_dotenv</span>()
+llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>)
+<span class="c"># 1) สร้าง Prompt Template</span>
+prompt = ChatPromptTemplate.<span class="f">from_template</span>(<span class="s">"อธิบายเกี่ยวกับ {topic} จำนวน {word} คำ"</span>)
+<span class="c"># 2) สร้าง Chain: ให้ prompt ทำงานก่อน แล้วส่งต่อให้ llm</span>
+chain = prompt | llm
+<span class="c"># 3) เรียกใช้ Chain (ไม่ได้เรียก llm.invoke แล้ว)</span>
+response = chain.<span class="f">invoke</span>({<span class="s">"topic"</span>: <span class="s">"ยา Warfarin"</span>, <span class="s">"word"</span>: <span class="v">10</span>})
+<span class="f">print</span>(response)</pre></div>
+ <div class="g2">
+  <div class="card"><h4>ทำไมไม่เรียก llm ตรง ๆ</h4><p>โมเดลถูกรวมอยู่ใน chain แล้ว เราเรียกผ่าน chain ตัวเดียว chain จะเติม prompt แล้วส่งให้โมเดลตามลำดับเอง</p></div>
+  <div class="card"><h4>dictionary คืออะไร</h4><p>ชุดข้อมูลแบบ <code class="i">{"ชื่อ": ค่า}</code> คั่นชื่อกับค่าด้วย <code class="i">:</code> และคั่นแต่ละคู่ด้วย <code class="i">,</code> ชื่อ (key) ต้องตรงกับชื่อในปีกกาของ prompt</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="จับคู่ key กับช่องปีกกา">
+<div class="wrap">
+ <p class="eyebrow">จุดที่มือใหม่พลาดบ่อยที่สุด</p>
+ <h2 class="st">ชื่อ key ใน dictionary ต้องสะกดตรงกับชื่อในปีกกาทุกตัวอักษร</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 250" role="img" aria-label="key topic และ word ใน dictionary จับคู่กับช่อง topic และ word ใน template">
+  <defs><marker id="a6" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#006838"/></marker></defs>
+  <rect x="40" y="20" width="920" height="70" rx="14" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="500" y="64" text-anchor="middle" font-size="24" style="fill:#2C2C2C">"อธิบายเกี่ยวกับ <tspan font-weight="800" style="fill:#C8102E">{topic}</tspan> จำนวน <tspan font-weight="800" style="fill:#C8102E">{word}</tspan> คำ"</text>
+  <rect x="40" y="160" width="920" height="70" rx="14" fill="#FFF8D6" stroke="#F4CD00" stroke-width="3"/>
+  <text x="500" y="204" text-anchor="middle" font-size="24" style="fill:#2C2C2C">{ <tspan font-weight="800" style="fill:#006838">"topic"</tspan>: "ยา Warfarin",   <tspan font-weight="800" style="fill:#006838">"word"</tspan>: 10 }</text>
+  <path d="M400 158L470 96" stroke="#006838" stroke-width="4" marker-end="url(#a6)"/>
+  <path d="M640 158L640 96" stroke="#006838" stroke-width="4" marker-end="url(#a6)"/>
+  <text x="300" y="130" text-anchor="middle" font-size="16" style="fill:#006838">ชื่อตรงกัน → เติมค่าได้</text>
+ </svg>
+ <div class="branch">
+  <div class="bad"><h4>{{i:x}} ผิด</h4><p><code class="i">{"Topic": "ยา Warfarin", "words": 10}</code><br>ตัวพิมพ์ใหญ่ต่างกัน และเติม s เกิน → error ว่าขาดตัวแปร</p></div>
+  <div class="good"><h4>{{i:check}} ถูก</h4><p><code class="i">{"topic": "ยา Warfarin", "word": 10}</code><br>ครบทุกตัวแปร สะกดเหมือนในแม่แบบ</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="รันครั้งแรก: print(response)">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 6 · ดูผลลัพธ์ทั้งก้อน</p>
+ <h2 class="st">print(response) แสดง AIMessage ทั้งก้อน คำตอบจริงอยู่ในส่วน content</h2>
+ <div class="rule"></div>
+ <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">PS C:\pharm-langchain&gt;</span> python ep06_prompt_chain.py
+<span class="hi">content='ยาต้านการแข็งตัวของเลือด ต้องตรวจ INR และระวังเลือดออกสม่ำเสมอ'</span>
+<span class="o">additional_kwargs={'refusal': None}
+response_metadata={'token_usage': {'completion_tokens': 31, 'prompt_tokens': 22,
+  'total_tokens': 53}, 'model_name': 'gpt-4o-mini-2024-07-18', 'finish_reason': 'stop', ...}
+id='run-6f1c...-0'
+usage_metadata={'input_tokens': 22, 'output_tokens': 31, 'total_tokens': 53}</span></pre></div>
+ <div class="g2">
+  <div class="card"><div class="ic g">{{i:chat}}</div><h4>content</h4><p>ข้อความคำตอบของโมเดล ส่วนนี้คือสิ่งที่เราจะนำไปใช้ต่อ</p></div>
+  <div class="card"><div class="ic">{{i:list}}</div><h4>metadata</h4><p>จำนวนโทเคน ชื่อรุ่นโมเดล และเหตุผลที่หยุดตอบ ใช้ประเมินค่าใช้จ่ายได้</p></div>
+ </div>
+ <div class="callout info"><b class="t">{{i:clock}} ถ้ารันแล้วรอนาน</b>ลองเปลี่ยนเป็นรุ่นที่เล็กและเร็วกว่า เช่น <code class="i">gpt-4o-mini</code> ช่วงที่มีผู้ใช้มากโมเดลใหญ่อาจตอบช้า ชื่อรุ่นและความเร็วอ้างอิง ณ ธันวาคม 2569 ข้อความคำตอบจะต่างไปทุกครั้งที่รัน</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="เปลี่ยนหัวข้อ เปลี่ยนจำนวนคำ">
+<div class="wrap">
+ <p class="eyebrow">ลองเปลี่ยนค่า · แสดงเฉพาะ content</p>
+ <h2 class="st">เปลี่ยนแค่ค่าใน dictionary ได้คำตอบเรื่องใหม่ทันที โดย prompt ไม่ต้องแก้เลย</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>ปรับ template และพิมพ์เฉพาะข้อความ</span><button class="cp">คัดลอก</button></div><pre>prompt = ChatPromptTemplate.<span class="f">from_template</span>(
+    <span class="s">"อธิบายเกี่ยวกับ {topic} ให้เข้าใจง่าย ใน {word} คำ"</span>
+)
+chain = prompt | llm
+
+response = chain.<span class="f">invoke</span>({<span class="s">"topic"</span>: <span class="s">"ยา high-alert"</span>, <span class="s">"word"</span>: <span class="v">5</span>})
+<span class="f">print</span>(response.content)</pre></div>
+   <div class="callout tip"><b class="t">{{i:bulb}} ปรับ prompt นิดเดียว ผลต่างมาก</b>เพิ่มคำว่า "ให้เข้าใจง่าย" ในแม่แบบ คำตอบสั้นกระชับขึ้น และแก้ที่จุดเดียวได้ผลกับทุกหัวข้อ</div>
+  </div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal · รัน 3 ครั้ง</span></div><pre><span class="o"># topic="ยา high-alert", word=5</span>
+<span class="ps">&gt;</span> python ep06_prompt_chain.py
+<span class="hi">ยาเสี่ยงสูง ผิดพลาดอันตรายมาก</span>
+
+<span class="o"># topic="ยา high-alert", word=3</span>
+<span class="ps">&gt;</span> python ep06_prompt_chain.py
+<span class="hi">ตรวจซ้ำ ระวังสูง</span>
+
+<span class="o"># topic="LASA", word=5</span>
+<span class="ps">&gt;</span> python ep06_prompt_chain.py
+<span class="hi">ยาชื่อพ้อง มองคล้าย สับสนง่าย</span></pre></div>
+ </div>
+ <div class="callout"><b class="t">{{i:warn}} โมเดลนับคำไม่แม่น</b>โดยเฉพาะภาษาไทยที่ไม่มีช่องว่างระหว่างคำ ขอ 5 คำอาจได้ 4 หรือ 7 คำ ต้องอ่านตรวจทุกครั้งว่าได้ตามที่ต้องการหรือไม่</div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="เสริม: ดู prompt ที่เติมแล้ว">
+<div class="wrap">
+ <p class="eyebrow">เสริม · ตรวจแม่แบบก่อนส่งจริง</p>
+ <h2 class="st">อยากเห็น prompt ฉบับเต็มก่อนเสียเงินเรียกโมเดล ให้ invoke ที่ prompt อย่างเดียว</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>ตรวจแม่แบบโดยไม่เรียกโมเดล</span><button class="cp">คัดลอก</button></div><pre><span class="c"># ดูว่าแม่แบบมีตัวแปรอะไรบ้าง</span>
+<span class="f">print</span>(prompt.input_variables)
+
+<span class="c"># เติมค่าแล้วดูผล (ยังไม่ส่งให้ llm)</span>
+filled = prompt.<span class="f">invoke</span>({<span class="s">"topic"</span>: <span class="s">"LASA"</span>, <span class="s">"word"</span>: <span class="v">5</span>})
+<span class="f">print</span>(filled.<span class="f">to_string</span>())</pre></div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python check_prompt.py
+<span class="o">['topic', 'word']</span>
+<span class="hi">Human: อธิบายเกี่ยวกับ LASA ให้เข้าใจง่าย ใน 5 คำ</span></pre></div>
+ </div>
+ <ul class="tick">
+  <li><code class="i">Human:</code> หมายถึงข้อความนี้ถูกส่งในฐานะ "ผู้ใช้" ประเภทข้อความ (message type) จะเรียนใน EP07</li>
+  <li>ขั้นนี้ไม่มีการเรียก API จึงไม่เสียค่าใช้จ่าย และไม่มีข้อมูลออกนอกเครื่อง</li>
+ </ul>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>เหมือนการตรวจใบสั่งยาก่อนจัดยา ดูให้แน่ใจว่าเติมชื่อยาถูกช่อง แล้วค่อยส่งต่อครับ</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="ปัญหาที่พบบ่อยและวิธีแก้">
+<div class="wrap">
+ <p class="eyebrow">แก้ปัญหา</p>
+ <h2 class="st">error ที่เจอบ่อยเมื่อเริ่มใช้ Prompt Template และ chain</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>อาการที่เห็น</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+  <tbody>
+   <tr><td><code class="i">KeyError: Input to ChatPromptTemplate is missing variables {'word'}</code></td><td>ส่ง dictionary ไม่ครบ หรือสะกด key ไม่ตรง</td><td>เทียบชื่อใน <code class="i">{…}</code> กับ key ทีละตัว ดูได้จาก <code class="i">prompt.input_variables</code></td></tr>
+   <tr><td><code class="i">NameError: name 'ChatPromptTemplate' is not defined</code></td><td>ลืมบรรทัด import</td><td>เพิ่ม <code class="i">from langchain_core.prompts import ChatPromptTemplate</code></td></tr>
+   <tr><td><code class="i">TypeError: Expected mapping type as input…</code></td><td>ส่งข้อความเปล่า ๆ เข้า chain แทน dictionary</td><td>ใช้ <code class="i">chain.invoke({"topic": "…"})</code> มีปีกกาและ key</td></tr>
+   <tr><td>ได้ข้อความว่า <code class="i">{topic}</code> ติดมาในคำตอบ</td><td>ใส่ตัว <code class="i">f</code> หน้าข้อความ หรือใช้ปีกกาซ้อน</td><td>เอา <code class="i">f</code> ออก ใช้ปีกกาชั้นเดียว</td></tr>
+   <tr><td>รอนานมาก / timeout</td><td>โมเดลใหญ่มีผู้ใช้มาก หรือเครือข่ายช้า</td><td>เปลี่ยนเป็น <code class="i">gpt-4o-mini</code> หรือรันใหม่</td></tr>
+  </tbody>
+ </table>
+</div>
+</section>
+
+<!-- ===== Part 4 ===== -->
+<section class="slide divider" data-group="4 · ประยุกต์ในงานเภสัช" data-key="p4" data-title="ช่วงที่ 4 ประยุกต์ในงานเภสัช">
+<div class="wrap">
+ <div>
+  <div class="num">4</div>
+  <h2>ประยุกต์ในงานเภสัช</h2>
+  <p class="one">นำสูตร prompt | llm ไปสร้างแม่แบบที่ใช้งานจริงในห้องยา 2 แบบ</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">ใบแนะนำผู้ป่วย {drug} {patient_group}</span><span class="chip">สรุป safety alert {alert_text}</span><span class="chip">แม่แบบอ่อน vs แข็งแรง</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="4 · ประยุกต์ในงานเภสัช" data-title="แม่แบบใบแนะนำผู้ป่วย">
+<div class="wrap">
+ <p class="eyebrow">ตัวอย่างที่ 1 · counselling sheet</p>
+ <h2 class="st">แม่แบบใบแนะนำการใช้ยา ใช้ได้กับทุกยาและทุกกลุ่มผู้ป่วยด้วย 2 ตัวแปร</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context บริบท</span><span><i style="background:#ffd479"></i>Task งานที่สั่ง</span><span><i style="background:#b6f09c"></i>Format รูปแบบคำตอบ</span></div>
+ <div class="prompt"><div class="bar"><span>Template string ใบแนะนำผู้ป่วย</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">คุณเป็นเภสัชกรโรงพยาบาลรัฐ กำลังเตรียมเอกสารแนะนำการใช้ยาสำหรับ {patient_group}</span>
+<span class="tsk">เขียนคำแนะนำการใช้ยา {drug} ด้วยภาษาง่าย ไม่ใช้ศัพท์แพทย์ ครอบคลุมวิธีใช้ อาการไม่พึงประสงค์ที่ต้องรีบมาโรงพยาบาล และสิ่งที่ควรหลีกเลี่ยง</span>
+<span class="fmt">ตอบเป็น 4 หัวข้อ: ยานี้ใช้ทำอะไร · วิธีใช้ · อาการที่ต้องรีบพบแพทย์ · ข้อควรระวัง แต่ละหัวข้อไม่เกิน 3 บรรทัด ปิดท้ายด้วย "หากสงสัย สอบถามเภสัชกรได้ทุกครั้ง"</span></pre></div>
+ <div class="g2">
+  <div class="card"><div class="ic">{{i:pill}}</div><h4><code class="i">{drug}</code></h4><p>ชื่อยาและรูปแบบ เช่น Warfarin 3 mg, Enoxaparin injection</p></div>
+  <div class="card"><div class="ic g">{{i:users}}</div><h4><code class="i">{patient_group}</code></h4><p>ผู้อ่าน เช่น ผู้สูงอายุ, ผู้ปกครองเด็กเล็ก, ผู้ดูแลผู้ป่วยติดเตียง</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ประยุกต์ในงานเภสัช" data-title="โค้ดและผลลัพธ์ใบแนะนำผู้ป่วย">
+<div class="wrap">
+ <p class="eyebrow">ตัวอย่างที่ 1 · โค้ดและผลลัพธ์</p>
+ <h2 class="st">โครงโค้ดเหมือนเดิมทุกบรรทัด เปลี่ยนแค่ข้อความแม่แบบและชื่อ key</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>counselling_sheet.py</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
+<span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
+<span class="k">from</span> langchain_core.prompts <span class="k">import</span> ChatPromptTemplate
+<span class="f">load_dotenv</span>()
+llm = <span class="f">ChatOpenAI</span>(model=<span class="s">"gpt-4o-mini"</span>, temperature=<span class="v">0.2</span>)
+prompt = ChatPromptTemplate.<span class="f">from_template</span>(
+    <span class="s">"คุณเป็นเภสัชกรโรงพยาบาลรัฐ กำลังเตรียมเอกสาร"</span>
+    <span class="s">"แนะนำการใช้ยาสำหรับ {patient_group}\n"</span>
+    <span class="s">"เขียนคำแนะนำการใช้ยา {drug} ด้วยภาษาง่าย ...\n"</span>
+    <span class="s">"ตอบเป็น 4 หัวข้อ ... หัวข้อละไม่เกิน 3 บรรทัด"</span>
+)
+chain = prompt | llm
+response = chain.<span class="f">invoke</span>({
+    <span class="s">"drug"</span>: <span class="s">"Warfarin 3 mg"</span>,
+    <span class="s">"patient_group"</span>: <span class="s">"ผู้สูงอายุ"</span>,
+})
+<span class="f">print</span>(response.content)</pre></div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python counselling_sheet.py
+<span class="hi">ยานี้ใช้ทำอะไร</span>
+<span class="o">ช่วยป้องกันลิ่มเลือดอุดตัน</span>
+<span class="hi">วิธีใช้</span>
+<span class="o">กินวันละครั้ง เวลาเดิมทุกวัน
+ห้ามเพิ่มหรือลดยาเอง</span>
+<span class="hi">อาการที่ต้องรีบพบแพทย์</span>
+<span class="o">เลือดออกตามไรฟัน ปัสสาวะสีแดง
+อุจจาระดำ จ้ำเลือดตามตัว</span>
+<span class="hi">ข้อควรระวัง</span>
+<span class="o">แจ้งทุกครั้งก่อนกินยา/สมุนไพรอื่น
+มาตรวจเลือด (INR) ตามนัด</span>
+<span class="o">หากสงสัย สอบถามเภสัชกรได้ทุกครั้ง</span></pre></div>
+ </div>
+ <p class="small" style="margin-top:8px">ข้อความหลายบรรทัดในวงเล็บ Python จะต่อกันเป็นข้อความเดียวอัตโนมัติ (เสริม) · ผลลัพธ์ในจอจำลองเป็นตัวอย่าง</p>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ประยุกต์ในงานเภสัช" data-title="ใช้แม่แบบเดียวกับหลายกรณี">
+<div class="wrap">
+ <p class="eyebrow">พลังของแม่แบบ</p>
+ <h2 class="st">chain เดียว เรียกซ้ำกับยาหลายรายการ ได้ใบแนะนำมาตรฐานเดียวกันทั้งชุด</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>เสริม · วนทำทีละรายการ</span><button class="cp">คัดลอก</button></div><pre>cases = [
+    {<span class="s">"drug"</span>: <span class="s">"Warfarin 3 mg"</span>, <span class="s">"patient_group"</span>: <span class="s">"ผู้สูงอายุ"</span>},
+    {<span class="s">"drug"</span>: <span class="s">"Paracetamol syrup"</span>, <span class="s">"patient_group"</span>: <span class="s">"ผู้ปกครองเด็กเล็ก"</span>},
+    {<span class="s">"drug"</span>: <span class="s">"Insulin pen"</span>, <span class="s">"patient_group"</span>: <span class="s">"ผู้ป่วยเบาหวานรายใหม่"</span>},
+]
+
+<span class="k">for</span> case <span class="k">in</span> cases:
+    response = chain.<span class="f">invoke</span>(case)
+    <span class="f">print</span>(<span class="s">"=== "</span> + case[<span class="s">"drug"</span>] + <span class="s">" ==="</span>)
+    <span class="f">print</span>(response.content)</pre></div>
+  <div>
+   <ul class="tick g">
+    <li>dictionary แต่ละชุดคือ "ใบสั่งงาน" 1 ใบ</li>
+    <li>chain ตัวเดิม ไม่ต้องสร้างใหม่</li>
+    <li>ทุกใบมี 4 หัวข้อเหมือนกัน ตรวจทานง่าย</li>
+   </ul>
+   <div class="callout"><b class="t">{{i:warn}} ตรวจทุกใบก่อนถึงผู้ป่วย</b>ใบแนะนำที่โมเดลเขียนเป็น "ฉบับร่าง" เภสัชกรต้องตรวจความถูกต้องของขนาดยา ข้อห้าม และอาการเตือนทุกครั้ง โดยเฉพาะยาเด็กและยา high-alert</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ประยุกต์ในงานเภสัช" data-title="แม่แบบสรุป safety alert">
+<div class="wrap">
+ <p class="eyebrow">ตัวอย่างที่ 2 · สรุปประกาศความปลอดภัยด้านยา</p>
+ <h2 class="st">ตัวแปรเดียวรับข้อความประกาศทั้งฉบับ แล้วได้สรุปรูปแบบเดียวกันทุกสัปดาห์</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>alert_summary.py</span><button class="cp">คัดลอก</button></div><pre>prompt = ChatPromptTemplate.<span class="f">from_template</span>(
+    <span class="s">"คุณเป็นเภสัชกรฝ่ายเฝ้าระวังความปลอดภัยด้านยา "</span>
+    <span class="s">"ผู้อ่านคือคณะกรรมการ PTC\n"</span>
+    <span class="s">"สรุปประกาศต่อไปนี้: ยาที่เกี่ยวข้อง ปัญหาที่พบ "</span>
+    <span class="s">"และสิ่งที่โรงพยาบาลควรทำ\n"</span>
+    <span class="s">"ตอบเป็น 3 บรรทัด ขึ้นต้นว่า ยา: / ปัญหา: / ข้อเสนอ:\n\n"</span>
+    <span class="s">"ประกาศ:\n{alert_text}"</span>
+)
+chain = prompt | llm
+
+alert = <span class="s">"""(วางข้อความประกาศสาธารณะของ อย./FDA/EMA
+ที่ดาวน์โหลดมาจากเว็บไซต์ทางการ)"""</span>
+
+response = chain.<span class="f">invoke</span>({<span class="s">"alert_text"</span>: alert})
+<span class="f">print</span>(response.content)</pre></div>
+  <div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python alert_summary.py
+<span class="hi">ยา:</span><span class="o"> ยากลุ่ม fluoroquinolone ชนิดรับประทาน</span>
+<span class="hi">ปัญหา:</span><span class="o"> เสี่ยงเอ็นอักเสบ/เอ็นฉีกขาด
+  สูงขึ้นในผู้สูงอายุและผู้ใช้ steroid</span>
+<span class="hi">ข้อเสนอ:</span><span class="o"> จำกัดการสั่งใช้ในข้อบ่งใช้ที่ไม่รุนแรง
+  เพิ่มคำเตือนในระบบสั่งยา</span></pre></div>
+   <p class="small">ผลลัพธ์ในจอจำลองเป็นตัวอย่าง ต้องตรวจกับประกาศต้นฉบับทุกครั้ง</p>
+   <div class="callout tip"><b class="t">{{i:bulb}} สามชั้นอัญประกาศ</b><code class="i">"""…"""</code> ใช้เก็บข้อความยาวหลายบรรทัด เหมาะกับข้อความประกาศที่คัดลอกมาทั้งฉบับ</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ประยุกต์ในงานเภสัช" data-title="ข้อมูลอะไรใส่ในตัวแปรได้">
+<div class="wrap">
+ <p class="eyebrow">ความปลอดภัยของข้อมูล</p>
+ <h2 class="st">ทุกค่าที่ส่งเข้าตัวแปร จะถูกส่งออกไปยังผู้ให้บริการโมเดลพร้อม prompt</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="good">
+   <h4>{{i:check}} ใส่ได้</h4>
+   <ul class="tick g">
+    <li>ประกาศ safety alert ที่เผยแพร่สาธารณะแล้ว</li>
+    <li>ชื่อยา ความแรง รูปแบบยา</li>
+    <li>กลุ่มผู้ป่วยแบบกว้าง ๆ เช่น "ผู้สูงอายุ"</li>
+    <li>เอกสารที่หน่วยงานอนุญาตให้ใช้กับบริการภายนอก</li>
+   </ul>
+  </div>
+  <div class="bad">
+   <h4>{{i:x}} ห้ามใส่</h4>
+   <ul class="tick">
+    <li>ชื่อ-สกุลผู้ป่วย HN เลขบัตรประชาชน</li>
+    <li>ประวัติการรักษารายบุคคล ผลแล็บที่ระบุตัวตนได้</li>
+    <li>เอกสารภายในที่ยังไม่อนุญาตให้เปิดเผย</li>
+    <li>API key หรือรหัสผ่านใด ๆ</li>
+   </ul>
+  </div>
+ </div>
+ <div class="callout"><b class="t">{{i:shield}} หลักคิด</b>ตัวแปรในแม่แบบอาจถูกเติมโดยเพื่อนร่วมทีมที่ไม่รู้ว่าข้อมูลออกนอกโรงพยาบาล ให้เขียนข้อห้ามนี้กำกับไว้ในคอมเมนต์ของโค้ด และเป็นไปตาม PDPA และนโยบายของหน่วยงาน</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · ประยุกต์ในงานเภสัช" data-title="แม่แบบอ่อน vs แม่แบบแข็งแรง">
+<div class="wrap">
+ <p class="eyebrow">ออกแบบแม่แบบให้ดี</p>
+ <h2 class="st">แม่แบบที่ดีมีครบ Context · Task · Format ส่วนตัวแปรแค่เติมข้อมูลที่เปลี่ยน</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context</span><span><i style="background:#ffd479"></i>Task</span><span><i style="background:#b6f09c"></i>Format</span></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">แม่แบบอ่อน</b></p>
+   <div class="prompt"><div class="bar"><span>แม่แบบอ่อน</span><button class="cp">คัดลอก</button></div><pre>อธิบายยา {drug}</pre></div>
+   <ul class="tick">
+    <li>ไม่รู้ว่าผู้อ่านคือใคร ภาษาอาจยากเกินไป</li>
+    <li>ความยาวและหัวข้อเปลี่ยนทุกครั้ง</li>
+    <li>เทียบหรือตรวจทานระหว่างยาแต่ละตัวยาก</li>
+   </ul>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แม่แบบแข็งแรง</b></p>
+   <div class="prompt"><div class="bar"><span>แม่แบบแข็งแรง</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">คุณเป็นเภสัชกรโรงพยาบาล ผู้อ่านคือ {patient_group}</span>
+<span class="tsk">อธิบายยา {drug} ด้วยภาษาง่าย ห้ามแนะนำให้หยุดยาเอง</span>
+<span class="fmt">ตอบ 4 หัวข้อ หัวข้อละไม่เกิน 3 บรรทัด</span></pre></div>
+   <ul class="tick g">
+    <li>ทุกครั้งได้โครงเดียวกัน</li>
+    <li>มีข้อห้ามด้านความปลอดภัยฝังไว้</li>
+   </ul>
+  </div>
+ </div>
+ <div class="hw"><b class="t">ลองทำ:</b> เขียนแม่แบบ "สรุปบทความวิจัยสำหรับ journal club" ที่มีตัวแปร <code class="i">{abstract}</code> และ <code class="i">{audience}</code> ให้ครบ Context · Task · Format</div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="สรุป EP06 และการบ้าน">
+<div class="wrap">
+ <p class="eyebrow">สรุปบทนี้</p>
+ <h2 class="st">สูตรหลักของบทนี้: แม่แบบ + ตัวแปร → prompt | llm → invoke ด้วย dictionary</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>ออกแบบแม่แบบ</h4><p>ข้อความ + {ตัวแปร}</p><kbd>from_template</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>ร้อยเป็น chain</h4><p>LCEL แทน LLMChain</p><kbd>prompt | llm</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>เรียกใช้</h4><p>key ตรงกับชื่อตัวแปร</p><kbd>chain.invoke({…})</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>อ่านคำตอบ</h4><p>เภสัชกรตรวจก่อนใช้</p><kbd>response.content</kbd></div>
+ </div>
+ <div class="g2">
+  <div class="hw"><b class="t">การบ้าน EP06</b>
+   <ol class="steps">
+    <li>สร้าง chain ใบแนะนำผู้ป่วย แล้วรันกับยา 3 ตัว คนละกลุ่มผู้ป่วย</li>
+    <li>สร้าง chain สรุป safety alert แล้วลองกับประกาศสาธารณะ 1 ฉบับ เทียบกับต้นฉบับว่าตกหล่นอะไร</li>
+    <li>จงใจสะกด key ผิด 1 ตัว แล้วอ่านข้อความ error ให้เข้าใจ</li>
+   </ol>
+  </div>
+  <div class="callout info" style="margin:0"><b class="t">{{i:chat}} บทถัดไป EP07</b>Message Type: แยกข้อความเป็นบทบาท system / human / AI ด้วย <code class="i">ChatPromptTemplate.from_messages</code> เพื่อกำหนดบทบาทเภสัชกรให้โมเดลได้ชัดกว่าเดิม</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ผู้จัดทำและคำถามชวนคิด">
+<div class="wrap">
+ <p class="eyebrow">ปิดท้าย</p>
+ <h2 class="st">คำถามชวนคิดก่อนเข้าบทถัดไป</h2>
+ <div class="rule"></div>
+ <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี ชวนคิด</b><span style="font-size:20px">ถ้าหน่วยงานของเรามี "คลังแม่แบบ prompt" กลางที่ PTC รับรองแล้ว ใครควรเป็นผู้ดูแลแก้ไขแม่แบบ และเราจะรู้ได้อย่างไรว่าแม่แบบฉบับใหม่ดีกว่าฉบับเดิมจริง</span></div></div>
+ <div class="callout info"><b class="t">{{i:clock}} ข้อมูลที่อาจเปลี่ยน</b>ชื่อรุ่นโมเดล (gpt-4o-mini), ความเร็วในการตอบ, รูปแบบ metadata ของ AIMessage และสถานะ deprecated ของ LLMChain อ้างอิง LangChain 0.3.x ณ ธันวาคม 2569</div>
+ {{CREDIT}}
+</div>
+</section>

@@ -1,0 +1,662 @@
+<!--META {"title":"EP12 Text Splitters","deck":"LangChain สำหรับเภสัชกร · EP12 Text Splitters แบ่งเอกสารเป็นชิ้น","sub":"บรรยายโดย อ.หมี · ดร.ภก.วิรุณ เวชศิริ","out":"EP12-Text-Splitters.html"} -->
+
+<section class="slide hero" data-group="เริ่มต้น" data-title="หน้าเปิด">
+<div class="wrap">
+ <div>
+  <span class="tag">หลักสูตร LangChain สำหรับเภสัชกร · EP12 / 14</span>
+  <h1>Text Splitters<br>หั่นเอกสารยายาว ๆ ให้เป็นชิ้นที่ AI หยิบใช้ได้</h1>
+  <p class="sub">chunk_size · chunk_overlap · RecursiveCharacterTextSplitter</p>
+  <div class="goldline"></div>
+  <p class="who">บรรยายโดย <b>อ.หมี</b> · ดร.ภก.วิรุณ เวชศิริ<br>คณะเภสัชศาสตร์ มหาวิทยาลัยธรรมศาสตร์</p>
+  <p class="hint">เลื่อนหน้าด้วย <kbd>←</kbd> <kbd>→</kbd> หรือปุ่มด้านล่าง · กด <kbd>F</kbd> เพื่อเต็มจอ</p>
+ </div>
+ <img class="m" alt="อ.หมี ผู้บรรยาย">
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="บทนี้เราจะเรียนอะไร">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวม EP12</p>
+ <h2 class="st">บทนี้มี 4 ช่วง จากเหตุผลที่ต้องหั่นเอกสาร ไปจนถึงปรับการซ้อนทับของแต่ละชิ้น</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="map">
+   <a data-go="p1" href="#"><span class="n">1</span><div><h4>ทำไมต้องหั่นเอกสาร</h4><p>chunk คืออะไร และมีผลต่อคุณภาพการค้นคืนอย่างไร</p></div></a>
+   <a data-go="p2" href="#"><span class="n">2</span><div><h4>ตัวหั่นแบบ Recursive</h4><p>หั่นตามโครงสร้างข้อความ ย่อหน้า บรรทัด คำ</p></div></a>
+   <a data-go="p3" href="#"><span class="n">3</span><div><h4>ลงมือเขียนโค้ด</h4><p>split_documents · ดู type · นับ len · วนแสดงทีละชิ้น</p></div></a>
+   <a data-go="p4" href="#"><span class="n">4</span><div><h4>chunk_overlap</h4><p>ทดลอง 0 · 50 · 20 แล้วเทียบผล</p></div></a>
+  </div>
+  <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี</b>บทนี้โค้ดสั้นมากครับ ไม่ถึง 20 บรรทัด แต่เป็นขั้นที่ตัดสินว่าแชตบอตของเราจะ "หาเจอ" หรือ "หาไม่เจอ" ในบทท้าย ๆ</div></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="เริ่มต้น" data-title="แผนที่หลักสูตร">
+<div class="wrap">
+ <p class="eyebrow">แผนที่หลักสูตร</p>
+ <h2 class="st">EP12 คือขั้นที่ 2 ของการเตรียมเอกสารสำหรับ RAG ต่อจากการโหลดเอกสารใน EP11</h2>
+ <div class="rule"></div>
+ {{ROADMAP:12}}
+ <div class="callout info"><b class="t">{{i:link}} บทนี้อยู่ตรงไหน</b>EP11 เราโหลดไฟล์ <code class="i">data.txt</code> เข้ามาเป็น Document แล้ว บทนี้เราจะหั่น Document นั้นเป็นชิ้นเล็ก ๆ เพื่อส่งต่อไปแปลงเป็นเวกเตอร์ใน EP13</div>
+</div>
+</section>
+
+<!-- ===== Part 1 ===== -->
+<section class="slide divider" data-group="1 · ทำไมต้องหั่นเอกสาร" data-key="p1" data-title="ช่วงที่ 1 ทำไมต้องหั่นเอกสาร">
+<div class="wrap">
+ <div>
+  <div class="num">1</div>
+  <h2>ทำไมต้องหั่นเอกสาร</h2>
+  <p class="one">เอกสารยายาวหลายหน้าส่งให้ AI ค้นทั้งก้อนไม่ได้ผล เราจึงแบ่งเป็นชิ้นเล็กที่ค้นได้แม่น</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">Chunk</span><span class="chip">บัตรคำ</span><span class="chip">คุณภาพการค้นคืน</span><span class="chip">3 คำสำคัญ</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="1 · ทำไมต้องหั่นเอกสาร" data-title="Chunk เหมือนบัตรคำ">
+<div class="wrap">
+ <p class="eyebrow">เปรียบเทียบให้เห็นภาพ</p>
+ <h2 class="st">การหั่นเอกสาร คือการคัด monograph ยาวลงบัตรคำทีละใบ โดยให้ข้อความซ้ำกันเล็กน้อย</h2>
+ <div class="rule"></div>
+ <div class="g3">
+  <div class="card big"><div class="ic">{{i:book}}</div><h4>monograph ทั้งเล่ม</h4><p>ยาวหลายหน้า มีทั้งข้อบ่งใช้ ขนาดยา ข้อควรระวัง การเก็บรักษา อยู่ปนกันในไฟล์เดียว</p></div>
+  <div class="card big"><div class="ic r">{{i:scissors}}</div><h4>ตัดลงบัตรคำ</h4><p>บัตร 1 ใบ จุข้อความได้จำกัด เช่น ไม่เกิน 100 ตัวอักษร นี่คือ <b>chunk_size</b></p></div>
+  <div class="card big"><div class="ic y">{{i:layers}}</div><h4>ซ้ำท้ายบัตรเล็กน้อย</h4><p>คัดบรรทัดท้ายของบัตรก่อนหน้ามาไว้หัวบัตรใบถัดไป ไม่ให้เนื้อหาขาดตอน นี่คือ <b>chunk_overlap</b></p></div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>นึกถึงตอนเราทำบัตรคำทบทวนก่อนสอบใบประกอบ ถ้าบัตรใบหนึ่งเขียนว่า "1 mg/kg ทุก 12 ชั่วโมง" แต่ไม่มีชื่อยาเลย พลิกมาอ่านทีหลังก็งงว่าเป็นยาอะไร</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · ทำไมต้องหั่นเอกสาร" data-title="หั่นเอกสารอยู่ตรงไหนของ RAG">
+<div class="wrap">
+ <p class="eyebrow">ตำแหน่งในระบบ RAG</p>
+ <h2 class="st">Text Splitter รับ Document จากตัวโหลด แล้วส่งชิ้นส่วนต่อไปแปลงเป็นเวกเตอร์</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 270" role="img" aria-label="ขั้นตอน RAG: โหลดเอกสาร แล้วหั่นเป็นชิ้น แล้วแปลงเป็นเวกเตอร์และเก็บ แล้วค้นคืนและตอบ">
+  <defs><marker id="a12" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4CD00"/></marker></defs>
+  <rect x="20" y="70" width="200" height="120" rx="16" fill="#E9ECF5" stroke="#1D2D5F" stroke-width="2"/>
+  <text x="120" y="112" text-anchor="middle" font-size="20" font-weight="700" style="fill:#1D2D5F">EP11 โหลด</text>
+  <text x="120" y="140" text-anchor="middle" font-size="15" style="fill:#1D2D5F">TextLoader</text>
+  <text x="120" y="164" text-anchor="middle" font-size="14" style="fill:#1D2D5F">ได้ Document 1 ก้อนใหญ่</text>
+  <rect x="265" y="50" width="220" height="160" rx="18" fill="#FBEFEF" stroke="#C8102E" stroke-width="4"/>
+  <text x="375" y="96" text-anchor="middle" font-size="22" font-weight="800" style="fill:#C8102E">EP12 หั่น</text>
+  <text x="375" y="126" text-anchor="middle" font-size="15" style="fill:#8B0000">RecursiveCharacter</text>
+  <text x="375" y="146" text-anchor="middle" font-size="15" style="fill:#8B0000">TextSplitter</text>
+  <text x="375" y="176" text-anchor="middle" font-size="14" style="fill:#2C2C2C">ได้ chunks หลายชิ้น</text>
+  <text x="375" y="236" text-anchor="middle" font-size="14" font-weight="700" style="fill:#C8102E">◀ บทนี้</text>
+  <rect x="530" y="70" width="200" height="120" rx="16" fill="#FFF7D6" stroke="#B08900" stroke-width="2"/>
+  <text x="630" y="112" text-anchor="middle" font-size="20" font-weight="700" style="fill:#6B5200">EP13 เวกเตอร์</text>
+  <text x="630" y="140" text-anchor="middle" font-size="15" style="fill:#6B5200">Embeddings</text>
+  <text x="630" y="164" text-anchor="middle" font-size="14" style="fill:#6B5200">+ Vector Store</text>
+  <rect x="775" y="70" width="200" height="120" rx="16" fill="#E7F3EC" stroke="#006838" stroke-width="2"/>
+  <text x="875" y="112" text-anchor="middle" font-size="20" font-weight="700" style="fill:#006838">EP14 ค้นคืน</text>
+  <text x="875" y="140" text-anchor="middle" font-size="15" style="fill:#006838">Retriever + Chain</text>
+  <text x="875" y="164" text-anchor="middle" font-size="14" style="fill:#006838">หยิบชิ้นที่ตรงคำถาม</text>
+  <path d="M222 130H261" stroke="#F4CD00" stroke-width="4" marker-end="url(#a12)"/>
+  <path d="M487 130H526" stroke="#F4CD00" stroke-width="4" marker-end="url(#a12)"/>
+  <path d="M732 130H771" stroke="#F4CD00" stroke-width="4" marker-end="url(#a12)"/>
+ </svg>
+ <div class="callout tip"><b class="t">{{i:lock}} ขั้นนี้ยังไม่ส่งข้อมูลออกนอกเครื่อง</b>การหั่นเอกสารทำงานในเครื่องเราทั้งหมด ไม่เรียก API ไม่เสียเครดิต แต่ขั้นถัดไป (EP13) จะส่งข้อความแต่ละชิ้นไปแปลงเป็นเวกเตอร์ที่เซิร์ฟเวอร์ภายนอก จึงต้องคัดเอกสารตั้งแต่ตอนนี้</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · ทำไมต้องหั่นเอกสาร" data-title="ขนาดชิ้นมีผลต่อการค้นคืน">
+<div class="wrap">
+ <p class="eyebrow">ทำไมเรื่องนี้สำคัญ</p>
+ <h2 class="st">ระบบค้นคืนหยิบ "ทั้งชิ้น" มาให้ AI อ่าน ขนาดชิ้นจึงกำหนดว่าคำตอบจะแม่นหรือหลงประเด็น</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>ขนาดชิ้น</th><th>เกิดอะไรขึ้นเมื่อถามว่า "Enoxaparin ผู้ป่วยไตบกพร่องให้ขนาดเท่าไร"</th><th>ผลต่อคำตอบ</th></tr></thead>
+  <tbody>
+   <tr><td><b>ใหญ่เกิน</b> (ทั้งเอกสาร)</td><td>ได้ชิ้นที่มีทุกหัวข้อปนกัน ข้อความเรื่องไตจมอยู่กลางเนื้อหาอื่น</td><td>ค้นได้ไม่ตรงจุด เปลือง token และ AI อาจหยิบผิดบรรทัด</td></tr>
+   <tr><td><b>พอดี</b></td><td>ได้ชิ้นที่มีเรื่องขนาดยาในไตบกพร่องอยู่ครบในชิ้นเดียว</td><td>ตอบตรงคำถาม และอ้างอิงกลับไปยังข้อความต้นฉบับได้</td></tr>
+   <tr><td><b>เล็กเกิน</b></td><td>ได้ชิ้น "1 mg/kg วันละครั้ง" ที่ไม่มีชื่อยาหรือเงื่อนไขกำกับ</td><td>ขาดบริบท เสี่ยงตอบขนาดยาผิดกลุ่มผู้ป่วย</td></tr>
+  </tbody>
+ </table>
+ <div class="callout"><b class="t">{{i:warn}} ความเสี่ยงเฉพาะงานยา</b>ชิ้นที่ตัดขาดระหว่าง "ชื่อยา/เงื่อนไข" กับ "ขนาดยา" อันตรายที่สุด โดยเฉพาะยา high-alert เราจึงต้องเปิดดูชิ้นที่หั่นได้ทุกครั้ง ไม่ปล่อยให้เครื่องตัดโดยไม่ตรวจ</div>
+</div>
+</section>
+
+<section class="slide" data-group="1 · ทำไมต้องหั่นเอกสาร" data-title="3 คำสำคัญของบทนี้">
+<div class="wrap">
+ <p class="eyebrow">ศัพท์ที่ต้องรู้</p>
+ <h2 class="st">ทั้งบทใช้แค่ 3 คำ คือตัวหั่นหนึ่งคลาส กับพารามิเตอร์อีกสองตัว</h2>
+ <div class="rule"></div>
+ <div class="g3">
+  <div class="card big"><div class="ic r">{{i:scissors}}</div><h4>RecursiveCharacterTextSplitter</h4><p>คลาส (class) ตัวหั่นเอกสาร แบ่งตามโครงสร้างข้อความ เช่น ย่อหน้า บรรทัด และคำ</p></div>
+  <div class="card big"><div class="ic">{{i:target}}</div><h4>chunk_size</h4><p>ขนาดสูงสุดของแต่ละชิ้น นับเป็นจำนวนตัวอักษร เช่น <code class="i">100</code> คือชิ้นละไม่เกิน 100 ตัวอักษร</p></div>
+  <div class="card big"><div class="ic y">{{i:layers}}</div><h4>chunk_overlap</h4><p>จำนวนตัวอักษรสูงสุดที่ให้ซ้อนทับระหว่างชิ้นติดกัน เช่น <code class="i">50</code> เพื่อรักษาบริบทข้ามรอยต่อ</p></div>
+ </div>
+ <p class="small" style="margin-top:12px"><b>Chunk</b> (ชังก์) แปลตรงตัวว่า "ก้อน" หรือ "ชิ้น" ในบทนี้เราใช้คำว่า "ชิ้นส่วน" แทนกัน</p>
+</div>
+</section>
+
+<!-- ===== Part 2 ===== -->
+<section class="slide divider" data-group="2 · ตัวหั่นแบบ Recursive" data-key="p2" data-title="ช่วงที่ 2 ตัวหั่นแบบ Recursive">
+<div class="wrap">
+ <div>
+  <div class="num">2</div>
+  <h2>ตัวหั่นแบบ Recursive</h2>
+  <p class="one">ดูว่า LangChain เลือกจุดตัดอย่างไร ให้ได้ชิ้นที่ไม่เกินขนาดและไม่ตัดกลางประโยคถ้าเลี่ยงได้</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">ลำดับตัวคั่น</span><span class="chip">\n\n → \n → เว้นวรรค</span><span class="chip">นับตัวอักษร</span><span class="chip">ภาพแถบชิ้นส่วน</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="2 · ตัวหั่นแบบ Recursive" data-title="Recursive หั่นอย่างไร (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">หลักการทำงาน</p>
+ <h2 class="st">ตัวหั่นลองตัดที่ "รอยต่อใหญ่" ก่อน ถ้าชิ้นยังเกินขนาดจึงค่อยลงไปตัดที่รอยต่อที่เล็กลง</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>ตัดที่ย่อหน้า</h4><p>หาบรรทัดว่าง</p><kbd>"\n\n"</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>ตัดที่บรรทัด</h4><p>ถ้ายังยาวเกิน chunk_size</p><kbd>"\n"</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">3</span><h4>ตัดที่เว้นวรรค</h4><p>ถ้าบรรทัดเดียวยังยาวเกิน</p><kbd>" "</kbd></div><i class="arr"></i>
+  <div class="node"><span class="n">4</span><h4>ตัดทีละตัวอักษร</h4><p>ทางสุดท้ายจริง ๆ</p><kbd>""</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">5</span><h4>รวมชิ้นเล็กกลับ</h4><p>ต่อกันให้ใกล้ 100 มากที่สุดโดยไม่เกิน</p></div>
+ </div>
+ <div class="loop">{{i:refresh}} คำว่า Recursive (เวียนซ้ำ) คือวนลงไปใช้ตัวคั่นที่เล็กลงทีละขั้น เฉพาะกับชิ้นที่ยังใหญ่เกิน</div>
+ <div class="callout info"><b class="t">{{i:bulb}} เปรียบเทียบ</b>เหมือนเราแบ่งคู่มือเป็นหมวด ถ้าหมวดยังยาวไปก็แบ่งเป็นหัวข้อ ถ้าหัวข้อยังยาวก็แบ่งเป็นบรรทัด ไม่มีใครเริ่มจากตัดกลางคำก่อน</div>
+ <p class="small"><code class="i">\n</code> คือรหัสขึ้นบรรทัดใหม่ <code class="i">\n\n</code> คือขึ้นบรรทัดใหม่สองครั้ง หรือบรรทัดว่างคั่นย่อหน้า</p>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ตัวหั่นแบบ Recursive" data-title="เอกสารตัวอย่าง data.txt">
+<div class="wrap">
+ <p class="eyebrow">เอกสารที่ใช้ในบทนี้ · จอจำลอง</p>
+ <h2 class="st">เราใช้ไฟล์ data.txt เป็นเอกสารข้อมูลยา Enoxaparin ฉบับฝึกหัด 15 บรรทัด</h2>
+ <div class="rule"></div>
+ <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">data.txt — pharm-langchain — Visual Studio Code</span></div>
+  <div class="vsc">
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;.env</div><div class="on">&nbsp;&nbsp;data.txt</div><div>&nbsp;&nbsp;main.py</div></div>
+   <div class="ed"><span class="ln">1</span>ชื่อยา: Enoxaparin (ฉบับฝึกหัด)
+<span class="ln">2</span>กลุ่มยา: Low Molecular Weight Heparin
+<span class="ln">3</span>ประเภท: ยาความเสี่ยงสูง (high-alert drug)
+<span class="ln">4</span>ข้อบ่งใช้: ป้องกันและรักษาหลอดเลือดดำอุดตัน (VTE)
+<span class="ln">5</span>ขนาดยาป้องกัน: 40 mg SC วันละครั้ง
+<span class="ln">6</span>ขนาดยารักษา: 1 mg/kg SC ทุก 12 ชั่วโมง
+<span class="ln">7</span>ไตบกพร่อง CrCl &lt; 30 mL/min: ขนาดรักษา 1 mg/kg วันละครั้ง
+<span class="ln">8</span>การบริหารยา: ฉีดใต้ผิวหนังบริเวณหน้าท้อง
+<span class="ln">9</span>ห้ามไล่ฟองอากาศในกระบอกยาสำเร็จรูป
+<span class="ln">10</span>ข้อควรระวัง: เฝ้าระวังภาวะเลือดออก
+<span class="ln">11</span>ติดตามเกล็ดเลือดหากใช้ยานานกว่า 5 วัน
+<span class="ln">12</span>อาการไม่พึงประสงค์: เลือดออก จ้ำเลือดที่ตำแหน่งฉีด
+<span class="ln">13</span>การเก็บรักษา: อุณหภูมิห้อง ไม่เกิน 25 องศาเซลเซียส
+<span class="ln">14</span>ติดต่อ: หน่วยข้อมูลยา โทรภายใน 1234
+<span class="ln">15</span>อีเมล: druginfo@example.org</div>
+  </div>
+ </div>
+ <p class="small">เอกสารสมมติเพื่อการฝึกเท่านั้น ไม่ใช้อ้างอิงทางคลินิก ก่อนใช้จริงให้ตรวจกับเอกสารกำกับยาและแนวทางของโรงพยาบาล</p>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ตัวหั่นแบบ Recursive" data-title="ภาพแถบ: หั่นเป็น 8 ชิ้น">
+<div class="wrap">
+ <p class="eyebrow">ภาพจำลองผลการหั่น</p>
+ <h2 class="st">เมื่อตั้ง chunk_size=100 เอกสารราว 600 ตัวอักษรถูกหั่นเป็น 8 ชิ้น ตัดตรงรอยขึ้นบรรทัดพอดี</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 300" role="img" aria-label="แถบข้อความเอกสารยา 607 ตัวอักษร ถูกตัดเป็น 8 ชิ้น ไม่มีส่วนซ้อนกัน"><text x="40" y="28" font-size="16" font-weight="700" style="fill:#1D2D5F">data.txt ทั้งไฟล์ ราว 600 ตัวอักษร (ยาวเป็นแถบเดียว)</text><rect x="40" y="40" width="920" height="34" rx="8" fill="#F4F1EA" stroke="#9E9E9E" stroke-dasharray="6 4"/><text x="500.0" y="63" text-anchor="middle" font-size="14" style="fill:#6B6B6B">ชื่อยา: Enoxaparin … กลุ่มยา … ข้อบ่งใช้ … ขนาดยา … การบริหารยา … ข้อควรระวัง … การเก็บรักษา … ติดต่อ</text><text x="40" y="112" font-size="16" font-weight="700" style="fill:#C8102E">chunk_size=100, chunk_overlap=0 → 8 ชิ้น ไม่มีชิ้นไหนเกิน 100</text><rect x="40.0" y="124" width="104.6" height="60" rx="8" fill="#FDE2E4" stroke="#C8102E" stroke-width="2"/><text x="92.3" y="152.0" text-anchor="middle" font-size="15" font-weight="800" style="fill:#C8102E">C1</text><text x="92.3" y="170.0" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">69 ตัว</text><rect x="146.1" y="124" width="137.9" height="60" rx="8" fill="#DCE6F7" stroke="#1D2D5F" stroke-width="2"/><text x="215.1" y="152.0" text-anchor="middle" font-size="15" font-weight="800" style="fill:#1D2D5F">C2</text><text x="215.1" y="170.0" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">91 ตัว</text><rect x="285.5" y="124" width="110.6" height="60" rx="8" fill="#E2F0E6" stroke="#006838" stroke-width="2"/><text x="340.9" y="152.0" text-anchor="middle" font-size="15" font-weight="800" style="fill:#006838">C3</text><text x="340.9" y="170.0" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">73 ตัว</text><rect x="397.7" y="124" width="147.0" height="60" rx="8" fill="#FFF1C9" stroke="#B08900" stroke-width="2"/><text x="471.2" y="152.0" text-anchor="middle" font-size="15" font-weight="800" style="fill:#B08900">C4</text><text x="471.2" y="170.0" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">97 ตัว</text><rect x="546.2" y="124" width="104.6" height="60" rx="8" fill="#EADCF2" stroke="#6A3D9A" stroke-width="2"/><text x="598.5" y="152.0" text-anchor="middle" font-size="15" font-weight="800" style="fill:#6A3D9A">C5</text><text x="598.5" y="170.0" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">69 ตัว</text><rect x="652.3" y="124" width="133.4" height="60" rx="8" fill="#FCE5CF" stroke="#C25E00" stroke-width="2"/><text x="719.0" y="152.0" text-anchor="middle" font-size="15" font-weight="800" style="fill:#C25E00">C6</text><text x="719.0" y="170.0" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">88 ตัว</text><rect x="787.2" y="124" width="130.3" height="60" rx="8" fill="#DDF1F4" stroke="#1B7F8C" stroke-width="2"/><text x="852.4" y="152.0" text-anchor="middle" font-size="15" font-weight="800" style="fill:#1B7F8C">C7</text><text x="852.4" y="170.0" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">86 ตัว</text><rect x="919.1" y="124" width="40.9" height="60" rx="8" fill="#E9ECF5" stroke="#4A5677" stroke-width="2"/><text x="939.5" y="152.0" text-anchor="middle" font-size="15" font-weight="800" style="fill:#4A5677">C8</text><text x="939.5" y="170.0" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">27 ตัว</text><text x="92.3" y="208" text-anchor="middle" font-size="12.5" style="fill:#C8102E">ชื่อยา·กลุ่มยา</text><text x="215.1" y="230" text-anchor="middle" font-size="12.5" style="fill:#1D2D5F">ประเภท·ข้อบ่งใช้</text><text x="340.9" y="208" text-anchor="middle" font-size="12.5" style="fill:#006838">ขนาดป้องกัน·รักษา</text><text x="471.2" y="230" text-anchor="middle" font-size="12.5" style="fill:#B08900">ไตบกพร่อง·วิธีฉีด</text><text x="598.5" y="208" text-anchor="middle" font-size="12.5" style="fill:#6A3D9A">ห้ามไล่ฟอง·ระวัง</text><text x="719.0" y="230" text-anchor="middle" font-size="12.5" style="fill:#C25E00">เกล็ดเลือด·ADR</text><text x="852.4" y="208" text-anchor="middle" font-size="12.5" style="fill:#1B7F8C">เก็บรักษา·ติดต่อ</text><text x="939.5" y="230" text-anchor="middle" font-size="12.5" style="fill:#4A5677">อีเมล</text><line x1="40" y1="262" x2="960" y2="262" stroke="#9E9E9E" stroke-width="1"/><line x1="40.0" y1="257" x2="40.0" y2="267" stroke="#9E9E9E"/><text x="40.0" y="282" text-anchor="middle" font-size="13" style="fill:#6B6B6B">0</text><line x1="191.6" y1="257" x2="191.6" y2="267" stroke="#9E9E9E"/><text x="191.6" y="282" text-anchor="middle" font-size="13" style="fill:#6B6B6B">100</text><line x1="343.1" y1="257" x2="343.1" y2="267" stroke="#9E9E9E"/><text x="343.1" y="282" text-anchor="middle" font-size="13" style="fill:#6B6B6B">200</text><line x1="494.7" y1="257" x2="494.7" y2="267" stroke="#9E9E9E"/><text x="494.7" y="282" text-anchor="middle" font-size="13" style="fill:#6B6B6B">300</text><line x1="646.3" y1="257" x2="646.3" y2="267" stroke="#9E9E9E"/><text x="646.3" y="282" text-anchor="middle" font-size="13" style="fill:#6B6B6B">400</text><line x1="797.8" y1="257" x2="797.8" y2="267" stroke="#9E9E9E"/><text x="797.8" y="282" text-anchor="middle" font-size="13" style="fill:#6B6B6B">500</text><line x1="949.4" y1="257" x2="949.4" y2="267" stroke="#9E9E9E"/><text x="949.4" y="282" text-anchor="middle" font-size="13" style="fill:#6B6B6B">600</text></svg>
+ <div class="g2">
+  <div class="callout tip" style="margin:0"><b class="t">{{i:check}} สังเกต</b>ทุกชิ้นยาวไม่เกิน 100 ตัวอักษร และไม่มีบรรทัดไหนถูกตัดกลางประโยค เพราะตัวหั่นเลือกตัดที่ <code class="i">\n</code> ก่อน</div>
+  <div class="callout" style="margin:0"><b class="t">{{i:warn}} แต่ก็ยังมีปัญหา</b>C3 มีขนาดยาป้องกันและรักษา ส่วน C4 มีขนาดยาในไตบกพร่อง ถ้าระบบหยิบมาแค่ C4 ก็ยังพอรู้เรื่อง แต่ชื่อยาอยู่ไกลถึง C1</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="2 · ตัวหั่นแบบ Recursive" data-title="chunk_size นับอะไร">
+<div class="wrap">
+ <p class="eyebrow">รายละเอียดที่มักเข้าใจผิด</p>
+ <h2 class="st">chunk_size นับจำนวนตัวอักษร ไม่ใช่จำนวนคำ และภาษาไทยนับสระ วรรณยุกต์เป็นตัวด้วย</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <ul class="tick">
+    <li>ค่าเริ่มต้นนับด้วยฟังก์ชัน <code class="i">len()</code> ของ Python คือนับทุกตัวอักษร รวมเว้นวรรคและเครื่องหมาย</li>
+    <li>คำว่า <b>"ยา"</b> นับ 2 ตัว แต่ <b>"ชั่วโมง"</b> นับ 7 ตัว เพราะไม้เอกและสระอัวนับแยก</li>
+    <li>ข้อความไทยจึงดูสั้นกว่าที่ตั้งไว้ ชิ้น 100 ตัวอักษรอาจได้แค่ 1–2 บรรทัด</li>
+    <li>ถ้าบรรทัดเดียวยาวเกิน 100 ตัวหั่นจะลงไปตัดที่เว้นวรรค ภาษาไทยเว้นวรรคน้อย จึงอาจตัดกลางวลีได้</li>
+   </ul>
+  </div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">ทดลองนับใน Python</span></div><pre><span class="ps">&gt;&gt;&gt;</span> len("ยา")
+<span class="o">2</span>
+<span class="ps">&gt;&gt;&gt;</span> len("ชั่วโมง")
+<span class="o">7</span>
+<span class="ps">&gt;&gt;&gt;</span> len("ขนาดยาป้องกัน: 40 mg SC วันละครั้ง")
+<span class="hi">34</span></pre></div>
+ </div>
+ <div class="callout info"><b class="t">{{i:bulb}} ข้อแนะนำ</b>ถ้าเขียนเอกสารเองเพื่อใช้กับ RAG ให้ขึ้นบรรทัดใหม่ทุกหัวข้อ และให้แต่ละบรรทัดมีชื่อยาหรือหัวเรื่องกำกับ ตัวหั่นจะตัดได้สวยกว่ามาก</div>
+</div>
+</section>
+
+<!-- ===== Part 3 ===== -->
+<section class="slide divider" data-group="3 · ลงมือเขียนโค้ด" data-key="p3" data-title="ช่วงที่ 3 ลงมือเขียนโค้ด">
+<div class="wrap">
+ <div>
+  <div class="num">3</div>
+  <h2>ลงมือเขียนโค้ด</h2>
+  <p class="one">ต่อจากโค้ดโหลดเอกสารใน EP11 เพิ่มอีก 4 ขั้น แล้วเปิดดูทุกชิ้นที่หั่นได้</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">import</span><span class="chip">split_documents</span><span class="chip">type · len</span><span class="chip">enumerate</span><span class="chip">page_content</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="ขั้นตอนเขียนโค้ด (flowchart)">
+<div class="wrap">
+ <p class="eyebrow">ภาพรวมโค้ดบทนี้</p>
+ <h2 class="st">5 ขั้น จาก import คลาสตัวหั่น ไปจนถึงวนพิมพ์ทุกชิ้นออกมาตรวจ</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>import คลาส</h4><p>ดึงตัวหั่นเข้ามาใช้</p><kbd>RecursiveCharacterTextSplitter</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>สร้างตัวหั่น</h4><p>กำหนดขนาดและการซ้อนทับ</p><kbd>chunk_size=100</kbd> <kbd>chunk_overlap=0</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>หั่นเอกสาร</h4><p>ส่ง document จาก EP11 เข้าไป</p><kbd>split_documents()</kbd></div>
+ </div>
+ <div class="flow">
+  <div class="node"><span class="n">4</span><h4>ตรวจภาพรวม</h4><p>ดูหน้าตา ชนิด และจำนวนชิ้น</p><kbd>print</kbd> <kbd>type</kbd> <kbd>len</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">5</span><h4>เปิดดูทีละชิ้น</h4><p>วนลูปพิมพ์ข้อความแต่ละชิ้น</p><kbd>enumerate</kbd> <kbd>page_content</kbd></div>
+ </div>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>ขั้น 4–5 ไม่ได้ช่วยให้แอปทำงานนะครับ แต่สำคัญมากสำหรับเรา เพราะเป็นการ "ตรวจยาก่อนจ่าย" ดูให้เห็นกับตาว่าหั่นออกมาแล้วเนื้อหาครบไหม</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="โค้ดเต็ม main.py">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 1–3 · โค้ด</p>
+ <h2 class="st">เพิ่มการหั่นเอกสารต่อท้ายโค้ดโหลดไฟล์เดิม ใช้เพียง 3 คำสั่งหลัก</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div class="code"><div class="bar"><span>main.py</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain_community.document_loaders <span class="k">import</span> <span class="f">TextLoader</span>
+<span class="k">from</span> langchain.text_splitter <span class="k">import</span> <span class="f">RecursiveCharacterTextSplitter</span>
+
+<span class="c"># โหลดเอกสาร (ต่อจาก EP11)</span>
+loader = <span class="f">TextLoader</span>(<span class="s">"data.txt"</span>, encoding=<span class="s">"utf-8"</span>)
+document = loader.<span class="f">load</span>()
+
+<span class="c"># สร้างตัวหั่นเอกสาร</span>
+text_splitter = <span class="f">RecursiveCharacterTextSplitter</span>(
+    chunk_size=<span class="v">100</span>,
+    chunk_overlap=<span class="v">0</span>
+)
+
+<span class="c"># หั่นเอกสารเป็นชิ้นส่วนย่อย</span>
+chunks = text_splitter.<span class="f">split_documents</span>(document)
+
+<span class="f">print</span>(chunks)</pre></div>
+  <div>
+   <ol class="steps">
+    <li><b>import</b> คลาสตัวหั่นจาก <code class="i">langchain.text_splitter</code></li>
+    <li>สร้างตัวหั่นเก็บในตัวแปร <code class="i">text_splitter</code> ชิ้นละไม่เกิน 100 ตัวอักษร ยังไม่ซ้อนทับ</li>
+    <li>เรียกเมธอด (method) <code class="i">split_documents</code> ส่ง <code class="i">document</code> ที่โหลดมาเข้าไป</li>
+    <li>ผลลัพธ์เก็บในตัวแปร <code class="i">chunks</code> มี s เพราะได้หลายชิ้น</li>
+   </ol>
+   <div class="callout tip"><b class="t">{{i:bulb}} เสริม</b>ใน LangChain รุ่นใหม่ คลาสนี้อยู่ใน package <code class="i">langchain_text_splitters</code> โดยตรง เขียน <code class="i">from langchain_text_splitters import RecursiveCharacterTextSplitter</code> ได้ผลเหมือนกัน</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="ผลลัพธ์ print(chunks)">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 4 · ดูผลลัพธ์ทั้งก้อน</p>
+ <h2 class="st">chunks คือรายการ (list) ของ Document แต่ละตัวเก็บข้อความหนึ่งชิ้นไว้ใน page_content</h2>
+ <div class="rule"></div>
+ <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="hi">[</span><span class="o">Document(metadata={'source': 'data.txt'}, page_content='ชื่อยา: Enoxaparin (ฉบับฝึกหัด)\nกลุ่มยา: Low Molecular Weight Heparin'),
+ Document(metadata={'source': 'data.txt'}, page_content='ประเภท: ยาความเสี่ยงสูง (high-alert drug)\nข้อบ่งใช้: ป้องกันและรักษาหลอดเลือดดำอุดตัน (VTE)'),
+ Document(metadata={'source': 'data.txt'}, page_content='ขนาดยาป้องกัน: 40 mg SC วันละครั้ง\nขนาดยารักษา: 1 mg/kg SC ทุก 12 ชั่วโมง'),
+ ...
+ Document(metadata={'source': 'data.txt'}, page_content='อีเมล: druginfo@example.org')</span><span class="hi">]</span></pre></div>
+ <div class="g3">
+  <div class="card"><h4><span class="pin">1</span>วงเล็บเหลี่ยม [ ]</h4><p>ครอบทั้งหมด แปลว่าเป็น list หรือ "รายการ" เหมือนรายการยาในใบเบิก</p></div>
+  <div class="card"><h4><span class="pin">2</span>metadata</h4><p>ทุกชิ้นจำได้ว่ามาจากไฟล์ไหน ใช้อ้างอิงแหล่งที่มาเวลาตอบ</p></div>
+  <div class="card"><h4><span class="pin">3</span>page_content</h4><p>ข้อความของชิ้นนั้น <code class="i">\n</code> คือจุดขึ้นบรรทัดใหม่ในไฟล์เดิม</p></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="type และ len ของ chunks">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 4 · ตรวจชนิดและจำนวน</p>
+ <h2 class="st">ใช้ type() ยืนยันว่าเป็น list และใช้ len() นับว่าหั่นได้กี่ชิ้น</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>main.py · ต่อท้าย</span><button class="cp">คัดลอก</button></div><pre><span class="f">print</span>(<span class="f">type</span>(chunks))
+<span class="f">print</span>(<span class="f">len</span>(chunks))</pre></div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">&lt;class 'list'&gt;</span>
+<span class="hi">8</span></pre></div>
+  </div>
+  <div>
+   <table class="tbl">
+    <thead><tr><th>คำสั่ง</th><th>บอกอะไร</th></tr></thead>
+    <tbody>
+     <tr><td><code class="i">type(chunks)</code></td><td>ชนิดของข้อมูล ได้ <code class="i">list</code> คือรายการหลายช่อง</td></tr>
+     <tr><td><code class="i">len(chunks)</code></td><td>จำนวนช่องในรายการ คือจำนวนชิ้นที่หั่นได้</td></tr>
+    </tbody>
+   </table>
+   <div class="card" style="margin-top:12px"><div class="ic g">{{i:clipboard}}</div><h4>เปรียบเทียบ</h4><p>เหมือนนับจำนวนบัตรคำหลังคัดเสร็จ 8 ใบ ถ้าเอกสารยาวเป็นสิบหน้า ตัวเลขนี้จะเป็นหลักร้อย และช่วยประเมินต้นทุนการแปลงเวกเตอร์ใน EP13 ได้</p></div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="วนลูปแสดงทีละชิ้น">
+<div class="wrap">
+ <p class="eyebrow">ขั้นที่ 5 · เปิดดูบัตรคำทีละใบ</p>
+ <h2 class="st">ใช้ for กับ enumerate วนหยิบทีละชิ้น แล้วพิมพ์ลำดับคู่กับ page_content</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>main.py · ต่อท้าย</span><button class="cp">คัดลอก</button></div><pre><span class="k">for</span> i, chunk <span class="k">in</span> <span class="f">enumerate</span>(chunks):
+    <span class="f">print</span>(<span class="s">f"Chunk {i+1}: {chunk.page_content}"</span>)</pre></div>
+   <ul class="tick">
+    <li><code class="i">chunks</code> คือทั้งรายการ ส่วน <code class="i">chunk</code> (ไม่มี s) คือชิ้นที่กำลังหยิบ</li>
+    <li><code class="i">enumerate</code> ให้เลขลำดับ <code class="i">i</code> มาด้วย เริ่มที่ 0</li>
+    <li>จึงพิมพ์ <code class="i">i+1</code> ให้คนอ่านเห็นเป็นชิ้นที่ 1, 2, 3</li>
+    <li><code class="i">f"..."</code> คือ f-string แทรกค่าตัวแปรในปีกกา</li>
+   </ul>
+  </div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="hi">Chunk 1:</span> ชื่อยา: Enoxaparin (ฉบับฝึกหัด)
+กลุ่มยา: Low Molecular Weight Heparin
+<span class="hi">Chunk 2:</span> ประเภท: ยาความเสี่ยงสูง (high-alert drug)
+ข้อบ่งใช้: ป้องกันและรักษาหลอดเลือดดำอุดตัน (VTE)
+<span class="hi">Chunk 3:</span> ขนาดยาป้องกัน: 40 mg SC วันละครั้ง
+ขนาดยารักษา: 1 mg/kg SC ทุก 12 ชั่วโมง
+<span class="hi">Chunk 4:</span> ไตบกพร่อง CrCl &lt; 30 mL/min: ขนาดรักษา 1 mg/kg วันละครั้ง
+การบริหารยา: ฉีดใต้ผิวหนังบริเวณหน้าท้อง
+<span class="hi">Chunk 5:</span> ห้ามไล่ฟองอากาศในกระบอกยาสำเร็จรูป
+ข้อควรระวัง: เฝ้าระวังภาวะเลือดออก
+<span class="hi">Chunk 6:</span> ติดตามเกล็ดเลือดหากใช้ยานานกว่า 5 วัน
+อาการไม่พึงประสงค์: เลือดออก จ้ำเลือดที่ตำแหน่งฉีด
+<span class="hi">Chunk 7:</span> การเก็บรักษา: อุณหภูมิห้อง ไม่เกิน 25 องศาเซลเซียส
+ติดต่อ: หน่วยข้อมูลยา โทรภายใน 1234
+<span class="hi">Chunk 8:</span> อีเมล: druginfo@example.org</pre></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="3 · ลงมือเขียนโค้ด" data-title="เสริม: ความยาวของแต่ละชิ้น">
+<div class="wrap">
+ <p class="eyebrow">เสริม · ตรวจว่าไม่มีชิ้นไหนเกิน 100</p>
+ <h2 class="st">แก้บรรทัด print เล็กน้อย ให้แสดงความยาวของแต่ละชิ้นแทนข้อความ</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>main.py · เสริม</span><button class="cp">คัดลอก</button></div><pre><span class="k">for</span> i, chunk <span class="k">in</span> <span class="f">enumerate</span>(chunks):
+    <span class="f">print</span>(<span class="s">f"Chunk {i+1}: {len(chunk.page_content)} ตัวอักษร"</span>)</pre></div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">Chunk 1: 69 ตัวอักษร
+Chunk 2: 91 ตัวอักษร
+Chunk 3: 73 ตัวอักษร</span>
+<span class="hi">Chunk 4: 97 ตัวอักษร   ◀ ใกล้เพดาน 100 ที่สุด</span>
+<span class="o">Chunk 5: 69 ตัวอักษร
+Chunk 6: 88 ตัวอักษร
+Chunk 7: 86 ตัวอักษร
+Chunk 8: 27 ตัวอักษร</span></pre></div>
+  </div>
+  <div>
+   <div class="card"><div class="ic y">{{i:eye}}</div><h4>อ่านผลอย่างไร</h4><p>ไม่มีชิ้นไหนเกิน 100 ตามที่ตั้ง แต่ก็ไม่มีชิ้นไหนเท่ากับ 100 พอดี เพราะตัวหั่นยอมหยุดที่รอยขึ้นบรรทัด ดีกว่าตัดกลางบรรทัดให้ครบ 100</p></div>
+   <div class="card" style="margin-top:12px"><div class="ic">{{i:list}}</div><h4>ชิ้นสุดท้ายสั้นเสมอ</h4><p>Chunk 8 มีแค่ 27 ตัวอักษร เป็นเศษที่เหลือท้ายเอกสาร เป็นเรื่องปกติ</p></div>
+  </div>
+ </div>
+</div>
+</section>
+
+<!-- ===== Part 4 ===== -->
+<section class="slide divider" data-group="4 · chunk_overlap" data-key="p4" data-title="ช่วงที่ 4 chunk_overlap">
+<div class="wrap">
+ <div>
+  <div class="num">4</div>
+  <h2>chunk_overlap การซ้อนทับ</h2>
+  <p class="one">ทดลองเปลี่ยนค่า overlap จาก 0 เป็น 50 และ 20 แล้วดูว่าชิ้นส่วนเปลี่ยนไปอย่างไร</p>
+  <div class="goldline"></div>
+  <div class="chips"><span class="chip">overlap = 0</span><span class="chip">overlap = 50</span><span class="chip">overlap = 20</span><span class="chip">ตารางเปรียบเทียบ</span><span class="chip">เลือกค่าให้งานเรา</span></div>
+ </div>
+ <img class="m">
+</div>
+</section>
+
+<section class="slide" data-group="4 · chunk_overlap" data-title="ภาพแถบ: overlap 0 กับ 50">
+<div class="wrap">
+ <p class="eyebrow">ภาพจำลองการซ้อนทับ</p>
+ <h2 class="st">ตั้ง chunk_overlap=50 แล้วชิ้นติดกันจะแบ่งบรรทัดรอยต่อกันใช้ ได้ 12 ชิ้นแทน 8 ชิ้น</h2>
+ <div class="rule"></div>
+ <svg class="dia" viewBox="0 0 1000 330" role="img" aria-label="เทียบการตัด overlap 0 ได้ 8 ชิ้น กับ overlap 50 ได้ 12 ชิ้น โดยช่วงที่ซ้ำกันถูกระบายสีทอง"><text x="40" y="24" font-size="15" font-weight="700" style="fill:#1D2D5F">chunk_overlap=0 → 8 ชิ้น ต่อกันพอดี ไม่มีส่วนซ้ำ</text><rect x="40.0" y="34" width="104.6" height="30" rx="8" fill="#FDE2E4" stroke="#C8102E" stroke-width="2"/><rect x="146.1" y="34" width="137.9" height="30" rx="8" fill="#DCE6F7" stroke="#1D2D5F" stroke-width="2"/><rect x="285.5" y="34" width="110.6" height="30" rx="8" fill="#E2F0E6" stroke="#006838" stroke-width="2"/><rect x="397.7" y="34" width="147.0" height="30" rx="8" fill="#FFF1C9" stroke="#B08900" stroke-width="2"/><rect x="546.2" y="34" width="104.6" height="30" rx="8" fill="#EADCF2" stroke="#6A3D9A" stroke-width="2"/><rect x="652.3" y="34" width="133.4" height="30" rx="8" fill="#FCE5CF" stroke="#C25E00" stroke-width="2"/><rect x="787.2" y="34" width="130.3" height="30" rx="8" fill="#DDF1F4" stroke="#1B7F8C" stroke-width="2"/><rect x="919.1" y="34" width="40.9" height="30" rx="8" fill="#E9ECF5" stroke="#4A5677" stroke-width="2"/><text x="92.3" y="55" text-anchor="middle" font-size="13" font-weight="800" style="fill:#C8102E">C1</text><text x="215.1" y="55" text-anchor="middle" font-size="13" font-weight="800" style="fill:#1D2D5F">C2</text><text x="340.9" y="55" text-anchor="middle" font-size="13" font-weight="800" style="fill:#006838">C3</text><text x="471.2" y="55" text-anchor="middle" font-size="13" font-weight="800" style="fill:#B08900">C4</text><text x="598.5" y="55" text-anchor="middle" font-size="13" font-weight="800" style="fill:#6A3D9A">C5</text><text x="719.0" y="55" text-anchor="middle" font-size="13" font-weight="800" style="fill:#C25E00">C6</text><text x="852.4" y="55" text-anchor="middle" font-size="13" font-weight="800" style="fill:#1B7F8C">C7</text><text x="939.5" y="55" text-anchor="middle" font-size="13" font-weight="800" style="fill:#4A5677">C8</text><text x="40" y="100" font-size="15" font-weight="700" style="fill:#C8102E">chunk_overlap=50 → 12 ชิ้น ช่วงสีทอง = ข้อความที่ซ้ำอยู่ในสองชิ้นติดกัน</text><rect x="88.5" y="108" width="56.1" height="150" rx="6" fill="#F4CD00" fill-opacity="0.35" stroke="#B08900" stroke-dasharray="4 3"/><rect x="146.1" y="108" width="62.1" height="150" rx="6" fill="#F4CD00" fill-opacity="0.35" stroke="#B08900" stroke-dasharray="4 3"/><rect x="209.8" y="108" width="74.3" height="150" rx="6" fill="#F4CD00" fill-opacity="0.35" stroke="#B08900" stroke-dasharray="4 3"/><rect x="285.5" y="108" width="51.5" height="150" rx="6" fill="#F4CD00" fill-opacity="0.35" stroke="#B08900" stroke-dasharray="4 3"/><rect x="338.6" y="108" width="57.6" height="150" rx="6" fill="#F4CD00" fill-opacity="0.35" stroke="#B08900" stroke-dasharray="4 3"/><rect x="546.2" y="108" width="51.5" height="150" rx="6" fill="#F4CD00" fill-opacity="0.35" stroke="#B08900" stroke-dasharray="4 3"/><rect x="599.3" y="108" width="51.5" height="150" rx="6" fill="#F4CD00" fill-opacity="0.35" stroke="#B08900" stroke-dasharray="4 3"/><rect x="652.3" y="108" width="56.1" height="150" rx="6" fill="#F4CD00" fill-opacity="0.35" stroke="#B08900" stroke-dasharray="4 3"/><rect x="864.5" y="108" width="53.0" height="150" rx="6" fill="#F4CD00" fill-opacity="0.35" stroke="#B08900" stroke-dasharray="4 3"/><rect x="40.0" y="116" width="104.6" height="58" rx="8" fill="#FDE2E4" fill-opacity="0.85" stroke="#C8102E" stroke-width="2"/><text x="92.3" y="142" text-anchor="middle" font-size="15" font-weight="800" style="fill:#C8102E">C1</text><text x="92.3" y="161" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">69 ตัว</text><rect x="88.5" y="184" width="119.7" height="58" rx="8" fill="#DCE6F7" fill-opacity="0.85" stroke="#1D2D5F" stroke-width="2"/><text x="148.4" y="210" text-anchor="middle" font-size="15" font-weight="800" style="fill:#1D2D5F">C2</text><text x="148.4" y="229" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">79 ตัว</text><rect x="146.1" y="116" width="137.9" height="58" rx="8" fill="#E2F0E6" fill-opacity="0.85" stroke="#006838" stroke-width="2"/><text x="215.1" y="142" text-anchor="middle" font-size="15" font-weight="800" style="fill:#006838">C3</text><text x="215.1" y="161" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">91 ตัว</text><rect x="209.8" y="184" width="127.3" height="58" rx="8" fill="#FFF1C9" fill-opacity="0.85" stroke="#B08900" stroke-width="2"/><text x="273.4" y="210" text-anchor="middle" font-size="15" font-weight="800" style="fill:#B08900">C4</text><text x="273.4" y="229" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">84 ตัว</text><rect x="285.5" y="116" width="110.6" height="58" rx="8" fill="#EADCF2" fill-opacity="0.85" stroke="#6A3D9A" stroke-width="2"/><text x="340.9" y="142" text-anchor="middle" font-size="15" font-weight="800" style="fill:#6A3D9A">C5</text><text x="340.9" y="161" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">73 ตัว</text><rect x="338.6" y="184" width="144.0" height="58" rx="8" fill="#FCE5CF" fill-opacity="0.85" stroke="#C25E00" stroke-width="2"/><text x="410.6" y="210" text-anchor="middle" font-size="15" font-weight="800" style="fill:#C25E00">C6</text><text x="410.6" y="229" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">95 ตัว</text><rect x="484.1" y="116" width="113.7" height="58" rx="8" fill="#DDF1F4" fill-opacity="0.85" stroke="#1B7F8C" stroke-width="2"/><text x="540.9" y="142" text-anchor="middle" font-size="15" font-weight="800" style="fill:#1B7F8C">C7</text><text x="540.9" y="161" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">75 ตัว</text><rect x="546.2" y="184" width="104.6" height="58" rx="8" fill="#E9ECF5" fill-opacity="0.85" stroke="#4A5677" stroke-width="2"/><text x="598.5" y="210" text-anchor="middle" font-size="15" font-weight="800" style="fill:#4A5677">C8</text><text x="598.5" y="229" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">69 ตัว</text><rect x="599.3" y="116" width="109.1" height="58" rx="8" fill="#F6E1D3" fill-opacity="0.85" stroke="#8B4513" stroke-width="2"/><text x="653.8" y="142" text-anchor="middle" font-size="15" font-weight="800" style="fill:#8B4513">C9</text><text x="653.8" y="161" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">72 ตัว</text><rect x="652.3" y="184" width="133.4" height="58" rx="8" fill="#E0EED8" fill-opacity="0.85" stroke="#3F7D20" stroke-width="2"/><text x="719.0" y="210" text-anchor="middle" font-size="15" font-weight="800" style="fill:#3F7D20">C10</text><text x="719.0" y="229" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">88 ตัว</text><rect x="787.2" y="116" width="130.3" height="58" rx="8" fill="#F3DDE8" fill-opacity="0.85" stroke="#A0306A" stroke-width="2"/><text x="852.4" y="142" text-anchor="middle" font-size="15" font-weight="800" style="fill:#A0306A">C11</text><text x="852.4" y="161" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">86 ตัว</text><rect x="864.5" y="184" width="95.5" height="58" rx="8" fill="#E6E1F5" fill-opacity="0.85" stroke="#4B3C99" stroke-width="2"/><text x="912.3" y="210" text-anchor="middle" font-size="15" font-weight="800" style="fill:#4B3C99">C12</text><text x="912.3" y="229" text-anchor="middle" font-size="12.5" style="fill:#2C2C2C">63 ตัว</text><line x1="40" y1="282" x2="960" y2="282" stroke="#9E9E9E" stroke-width="1"/><line x1="40.0" y1="277" x2="40.0" y2="287" stroke="#9E9E9E"/><text x="40.0" y="302" text-anchor="middle" font-size="13" style="fill:#6B6B6B">0</text><line x1="191.6" y1="277" x2="191.6" y2="287" stroke="#9E9E9E"/><text x="191.6" y="302" text-anchor="middle" font-size="13" style="fill:#6B6B6B">100</text><line x1="343.1" y1="277" x2="343.1" y2="287" stroke="#9E9E9E"/><text x="343.1" y="302" text-anchor="middle" font-size="13" style="fill:#6B6B6B">200</text><line x1="494.7" y1="277" x2="494.7" y2="287" stroke="#9E9E9E"/><text x="494.7" y="302" text-anchor="middle" font-size="13" style="fill:#6B6B6B">300</text><line x1="646.3" y1="277" x2="646.3" y2="287" stroke="#9E9E9E"/><text x="646.3" y="302" text-anchor="middle" font-size="13" style="fill:#6B6B6B">400</text><line x1="797.8" y1="277" x2="797.8" y2="287" stroke="#9E9E9E"/><text x="797.8" y="302" text-anchor="middle" font-size="13" style="fill:#6B6B6B">500</text><line x1="949.4" y1="277" x2="949.4" y2="287" stroke="#9E9E9E"/><text x="949.4" y="302" text-anchor="middle" font-size="13" style="fill:#6B6B6B">600</text></svg>
+ <div class="bear"><img class="m"><div class="bub"><b class="who">อ.หมี</b>แถบสีทองคือข้อความที่ถูก "คัดซ้ำ" ไว้หัวบัตรใบถัดไป เช่น "กลุ่มยา: Low Molecular Weight Heparin" อยู่ทั้งใน C1 และ C2 รอยต่อจึงไม่ขาดบริบท</div></div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · chunk_overlap" data-title="ทดลอง overlap = 50">
+<div class="wrap">
+ <p class="eyebrow">ทดลองครั้งที่ 2 · chunk_overlap=50</p>
+ <h2 class="st">เปลี่ยนตัวเลขตัวเดียวแล้วรันใหม่ บรรทัดท้ายของชิ้นก่อนจะโผล่เป็นบรรทัดแรกของชิ้นถัดไป</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>main.py · แก้ค่า</span><button class="cp">คัดลอก</button></div><pre>text_splitter = <span class="f">RecursiveCharacterTextSplitter</span>(
+    chunk_size=<span class="v">100</span>,
+    chunk_overlap=<span class="v">50</span>
+)</pre></div>
+   <ul class="tick">
+    <li>ได้ <b>12 ชิ้น</b> จากเดิม 8 ชิ้น</li>
+    <li>บรรทัดสีเหลืองในจอคือส่วนที่ซ้ำกับชิ้นก่อนหน้า</li>
+    <li>ชื่อกลุ่มยา ข้อบ่งใช้ และขนาดยารักษา ถูกพาข้ามรอยต่อไปด้วย</li>
+   </ul>
+  </div>
+  <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal · overlap=50 (ตัดมาบางส่วน)</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="o">Chunk 1: ชื่อยา: Enoxaparin (ฉบับฝึกหัด)
+กลุ่มยา: Low Molecular Weight Heparin
+Chunk 2:</span> <span class="hi">กลุ่มยา: Low Molecular Weight Heparin</span>
+<span class="o">ประเภท: ยาความเสี่ยงสูง (high-alert drug)
+Chunk 3:</span> <span class="hi">ประเภท: ยาความเสี่ยงสูง (high-alert drug)</span>
+<span class="o">ข้อบ่งใช้: ป้องกันและรักษาหลอดเลือดดำอุดตัน (VTE)
+Chunk 4:</span> <span class="hi">ข้อบ่งใช้: ป้องกันและรักษาหลอดเลือดดำอุดตัน (VTE)</span>
+<span class="o">ขนาดยาป้องกัน: 40 mg SC วันละครั้ง
+Chunk 5:</span> <span class="hi">ขนาดยาป้องกัน: 40 mg SC วันละครั้ง</span>
+<span class="o">ขนาดยารักษา: 1 mg/kg SC ทุก 12 ชั่วโมง
+Chunk 6:</span> <span class="hi">ขนาดยารักษา: 1 mg/kg SC ทุก 12 ชั่วโมง</span>
+<span class="o">ไตบกพร่อง CrCl &lt; 30 mL/min: ขนาดรักษา 1 mg/kg วันละครั้ง
+Chunk 7: การบริหารยา: ฉีดใต้ผิวหนังบริเวณหน้าท้อง
+ห้ามไล่ฟองอากาศในกระบอกยาสำเร็จรูป
+...
+Chunk 12:</span> <span class="hi">ติดต่อ: หน่วยข้อมูลยา โทรภายใน 1234</span>
+<span class="o">อีเมล: druginfo@example.org</span></pre></div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · chunk_overlap" data-title="ทำไม Chunk 6 กับ 7 ไม่ซ้อนกัน">
+<div class="wrap">
+ <p class="eyebrow">กฎที่ต้องเข้าใจ</p>
+ <h2 class="st">overlap ซ้อนทับเป็น "ทั้งบรรทัด" และต้องไม่เกินค่าที่ตั้ง ไม่ได้ตัดมาครึ่งบรรทัดให้ครบ 50 ตัว</h2>
+ <div class="rule"></div>
+ <div class="branch">
+  <div class="good">
+   <h4>{{i:check}} ซ้อนได้ · Chunk 1 → 2</h4>
+   <p>บรรทัดท้ายของ Chunk 1 คือ "กลุ่มยา: Low Molecular Weight Heparin" ยาว <b>38</b> ตัว (นับรวมรหัสขึ้นบรรทัด)</p>
+   <p style="margin-top:8px">38 ≤ 50 จึงยกทั้งบรรทัดไปไว้หัว Chunk 2 ได้</p>
+  </div>
+  <div class="bad">
+   <h4>{{i:x}} ซ้อนไม่ได้ · Chunk 6 → 7</h4>
+   <p>บรรทัดท้ายของ Chunk 6 คือ "ไตบกพร่อง CrCl &lt; 30 mL/min: ขนาดรักษา…" ยาว <b>57</b> ตัว</p>
+   <p style="margin-top:8px">57 &gt; 50 จึงยกไปทั้งบรรทัดไม่ได้ Chunk 7 เลยเริ่มที่ "การบริหารยา" ใหม่หมด</p>
+  </div>
+ </div>
+ <div class="callout info"><b class="t">{{i:bulb}} สรุปกฎ</b>chunk_overlap คือ "เพดาน" ของส่วนที่ซ้ำ ไม่ใช่จำนวนที่รับประกันว่าจะซ้ำ ตัวหั่นจะยกเฉพาะท่อนท้ายที่ใส่ได้ทั้งท่อนเท่านั้น</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · chunk_overlap" data-title="ทดลอง overlap = 20">
+<div class="wrap">
+ <p class="eyebrow">ทดลองครั้งที่ 3 · chunk_overlap=20</p>
+ <h2 class="st">ลดเหลือ 20 แล้วผลกลับเหมือน overlap=0 ทุกชิ้น เพราะไม่มีบรรทัดไหนสั้นพอจะยกไปได้</h2>
+ <div class="rule"></div>
+ <div class="side">
+  <div>
+   <div class="code"><div class="bar"><span>main.py · แก้ค่า</span><button class="cp">คัดลอก</button></div><pre>text_splitter = <span class="f">RecursiveCharacterTextSplitter</span>(
+    chunk_size=<span class="v">100</span>,
+    chunk_overlap=<span class="v">20</span>
+)
+chunks = text_splitter.<span class="f">split_documents</span>(document)
+<span class="f">print</span>(<span class="f">len</span>(chunks))</pre></div>
+   <div class="win term"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">Terminal</span></div><pre><span class="ps">&gt;</span> python main.py
+<span class="hi">8</span>
+<span class="o">Chunk 1: ชื่อยา: Enoxaparin (ฉบับฝึกหัด)
+กลุ่มยา: Low Molecular Weight Heparin
+Chunk 2: ประเภท: ยาความเสี่ยงสูง (high-alert drug)
+...  (เหมือน overlap=0 ทุกชิ้น)</span></pre></div>
+  </div>
+  <div>
+   <div class="card"><div class="ic r">{{i:search}}</div><h4>ทำไมไม่ซ้อน</h4><p>บรรทัดที่สั้นที่สุดใน data.txt ยาว 27 ตัวอักษร ส่วนบรรทัดอื่นยาว 31–56 ตัว ทุกบรรทัดยาวเกิน 20 จึงไม่มีท่อนไหนยกข้ามรอยต่อได้</p></div>
+   <div class="callout tip"><b class="t">{{i:bulb}} บทเรียน</b>เอกสารตัวอย่างของเราสั้นมาก ผลจึงเห็นต่างชัดเฉพาะที่ 50 เอกสารจริงหลายหน้าจะเห็นการซ้อนทับชัดกว่านี้ และควรทดลองหลายค่าเสมอ</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · chunk_overlap" data-title="ตารางเทียบ 3 การตั้งค่า">
+<div class="wrap">
+ <p class="eyebrow">เปรียบเทียบผลการทดลอง</p>
+ <h2 class="st">overlap มากขึ้นได้บริบทต่อเนื่องขึ้น แลกกับจำนวนชิ้นและข้อความซ้ำที่เพิ่มขึ้น</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>การตั้งค่า</th><th>จำนวนชิ้น</th><th>มีข้อความซ้ำไหม</th><th>ข้อดี</th><th>ข้อเสีย</th></tr></thead>
+  <tbody>
+   <tr><td><code class="i">chunk_size=100, chunk_overlap=0</code></td><td><b>8</b></td><td>ไม่มี</td><td>ชิ้นน้อย ประหยัดที่เก็บและค่าแปลงเวกเตอร์</td><td>รอยต่ออาจตัดบริบท เช่น ขนาดยาแยกจากชื่อยา</td></tr>
+   <tr><td><code class="i">chunk_size=100, chunk_overlap=20</code></td><td><b>8</b></td><td>ไม่มี (บรรทัดยาวเกิน 20)</td><td>เหมือนค่า 0 ในเอกสารนี้</td><td>ตั้งไว้แต่ไม่เกิดผล ต้องเปิดดูถึงจะรู้</td></tr>
+   <tr><td><code class="i">chunk_size=100, chunk_overlap=50</code></td><td><b>12</b></td><td>มี 9 จาก 11 รอยต่อ</td><td>บริบทต่อเนื่อง ค้นเจอข้อมูลที่อยู่คร่อมรอยต่อได้ดีขึ้น</td><td>ชิ้นเพิ่ม 50% ข้อความซ้ำ เปลืองที่เก็บมากขึ้น</td></tr>
+  </tbody>
+ </table>
+ <div class="callout info"><b class="t">{{i:target}} ข้อสังเกตในงานจริง</b>ค่าที่ใช้กันบ่อยคือ overlap ประมาณ 10–20% ของ chunk_size เป็นจุดเริ่มต้น แล้วค่อยปรับจากผลการค้นจริง (เสริม ไม่ใช่กฎตายตัว)</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · chunk_overlap" data-title="เสริม: ตัวหั่นแบบอื่นและ split_text">
+<div class="wrap">
+ <p class="eyebrow">เสริม · นอกเหนือจากที่ใช้ในบทนี้</p>
+ <h2 class="st">LangChain มีตัวหั่นแบบง่ายกว่า และมีเมธอดหั่นข้อความดิบ แต่บทนี้ใช้ Recursive กับ split_documents</h2>
+ <div class="rule"></div>
+ <div class="g2">
+  <div>
+   <div class="code"><div class="bar"><span>เสริม · CharacterTextSplitter</span><button class="cp">คัดลอก</button></div><pre><span class="k">from</span> langchain.text_splitter <span class="k">import</span> <span class="f">CharacterTextSplitter</span>
+
+splitter = <span class="f">CharacterTextSplitter</span>(
+    separator=<span class="s">"\n"</span>,
+    chunk_size=<span class="v">100</span>,
+    chunk_overlap=<span class="v">0</span>
+)</pre></div>
+   <p class="small">ตัดด้วยตัวคั่นตัวเดียวที่เรากำหนดใน <code class="i">separator</code> ไม่ไล่ลงไปตัวคั่นที่เล็กลง บรรทัดที่ยาวเกินจึงหลุดเกินขนาดได้</p>
+  </div>
+  <div>
+   <table class="tbl">
+    <thead><tr><th>เมธอด</th><th>รับอะไร</th><th>คืนอะไร</th></tr></thead>
+    <tbody>
+     <tr><td><code class="i">split_documents()</code><br><span class="small">ใช้ในบทนี้</span></td><td>list ของ Document จากตัวโหลด</td><td>list ของ Document พร้อม metadata</td></tr>
+     <tr><td><code class="i">split_text()</code></td><td>ข้อความ (string) ธรรมดา</td><td>list ของ string ไม่มี metadata</td></tr>
+    </tbody>
+   </table>
+   <div class="callout tip"><b class="t">{{i:link}} ทำไมใช้ split_documents</b>เพราะเก็บ metadata เช่นชื่อไฟล์ไว้ทุกชิ้น ตอนแชตบอตตอบใน EP14 จะบอกได้ว่าข้อมูลมาจากเอกสารไหน</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · chunk_overlap" data-title="เลือกค่าให้เอกสารงานเภสัช">
+<div class="wrap">
+ <p class="eyebrow">นำไปใช้กับเอกสารของเรา</p>
+ <h2 class="st">เอกสารแต่ละแบบมีโครงสร้างต่างกัน ให้ดูว่า "หนึ่งเรื่องที่ต้องอยู่ด้วยกัน" ยาวแค่ไหน</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>เอกสาร</th><th>หน่วยเนื้อหาที่ไม่ควรถูกตัดแยก</th><th>สิ่งที่ต้องตรวจหลังหั่น</th></tr></thead>
+  <tbody>
+   <tr><td>monograph ยา / เอกสารเสนอยาเข้าบัญชี PTC</td><td>ชื่อยา + ข้อบ่งใช้ + ขนาดยา + เงื่อนไขผู้ป่วย</td><td>ชิ้นที่มีขนาดยาต้องมีชื่อยาหรือเงื่อนไขกำกับ</td></tr>
+   <tr><td>คู่มือการผสมยาฉีด</td><td>ชื่อยา + สารละลายที่เข้ากันได้ + ความคงตัวหลังผสม</td><td>ตัวเลขชั่วโมง/อุณหภูมิไม่หลุดไปอยู่คนละชิ้นกับชื่อยา</td></tr>
+   <tr><td>Drug Safety Alert ของ อย./FDA</td><td>ยาที่เกี่ยวข้อง + ปัญหา + มาตรการ</td><td>มาตรการไม่ถูกแยกจากชื่อยาที่ถูกเตือน</td></tr>
+   <tr><td>รายการยา LASA / high-alert</td><td>คู่ยาที่ชื่อคล้ายกันทั้งคู่</td><td>คู่ยาไม่ถูกแบ่งไว้คนละชิ้น</td></tr>
+  </tbody>
+ </table>
+ <div class="hw"><b class="t">ลองทำ:</b> นำคู่มือการผสมยาฉีดสมมติ 1 หน้า มาหั่นด้วย chunk_size 100, 300 และ 500 แล้วนับว่ากี่ชิ้นที่ชื่อยากับความคงตัวหลุดแยกจากกัน</div>
+</div>
+</section>
+
+<section class="slide" data-group="4 · chunk_overlap" data-title="ปัญหาที่พบบ่อยและวิธีแก้">
+<div class="wrap">
+ <p class="eyebrow">แก้ปัญหา</p>
+ <h2 class="st">error และอาการแปลก ๆ ที่เจอบ่อยตอนหั่นเอกสาร</h2>
+ <div class="rule"></div>
+ <table class="tbl stack">
+  <thead><tr><th>อาการที่เห็น</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+  <tbody>
+   <tr><td><code class="i">ModuleNotFoundError: No module named 'langchain'</code></td><td>ยังไม่ได้ติดตั้ง หรือ VS Code ใช้ Python คนละตัว</td><td><code class="i">pip install langchain langchain-community</code> แล้วเลือก Interpreter ให้ตรง</td></tr>
+   <tr><td><code class="i">AttributeError: 'str' object has no attribute 'page_content'</code></td><td>ส่ง string เข้า <code class="i">split_documents</code></td><td>ส่ง <code class="i">document</code> จาก <code class="i">loader.load()</code> หรือเปลี่ยนไปใช้ <code class="i">split_text</code></td></tr>
+   <tr><td><code class="i">ValueError: Got a larger chunk overlap … than chunk size</code></td><td>ตั้ง chunk_overlap มากกว่า chunk_size</td><td>ให้ overlap น้อยกว่า chunk_size เสมอ</td></tr>
+   <tr><td>ตัวอักษรไทยเพี้ยน หรือ <code class="i">UnicodeDecodeError</code></td><td>ลืมใส่ encoding ตอนโหลดไฟล์</td><td>ใส่ <code class="i">encoding="utf-8"</code> ใน TextLoader (EP11)</td></tr>
+   <tr><td>ตั้ง overlap แล้วไม่เห็นส่วนซ้ำ</td><td>ท่อนท้ายแต่ละชิ้นยาวเกินค่า overlap</td><td>เพิ่ม overlap หรือเขียนเอกสารให้บรรทัดสั้นลง แล้วเปิดดูผลอีกครั้ง</td></tr>
+  </tbody>
+ </table>
+</div>
+</section>
+
+<section class="slide" data-group="4 · chunk_overlap" data-title="prompt ให้ AI ช่วยตรวจชิ้นส่วน">
+<div class="wrap">
+ <p class="eyebrow">ให้ AI เป็นผู้ช่วยตรวจ</p>
+ <h2 class="st">คัดลอกผลการหั่นไปให้ AI ช่วยหาชิ้นที่ขาดบริบท แทนการไล่อ่านเองทีละร้อยชิ้น</h2>
+ <div class="rule"></div>
+ <div class="legend"><span><i style="background:#7fd1ff"></i>Context บริบท</span><span><i style="background:#ffd479"></i>Task งานที่สั่ง</span><span><i style="background:#b6f09c"></i>Format รูปแบบคำตอบ</span></div>
+ <div class="g2">
+  <div>
+   <p><b style="color:var(--hred)">แบบอ่อน</b></p>
+   <div class="prompt"><div class="bar"><span>prompt แบบอ่อน</span><button class="cp">คัดลอก</button></div><pre>ช่วยดูหน่อยว่าแบ่งดีไหม</pre></div>
+   <p class="small">AI ไม่รู้ว่า "ดี" หมายถึงอะไร มักตอบกว้าง ๆ ว่าแบ่งได้เหมาะสม</p>
+  </div>
+  <div>
+   <p><b style="color:var(--hgreen)">แบบมีโครง</b></p>
+   <div class="prompt"><div class="bar"><span>prompt ตรวจคุณภาพ chunk</span><button class="cp">คัดลอก</button></div><pre><span class="ctx">ฉันเป็นเภสัชกร กำลังเตรียมเอกสารข้อมูลยาเพื่อทำแชตบอต RAG ของห้องยา ด้านล่างคือผลการหั่นด้วย chunk_size=100, chunk_overlap=50: [วางผลลัพธ์]</span>
+<span class="tsk">ตรวจทุกชิ้น หาชิ้นที่มีขนาดยา ความถี่ หรือเงื่อนไขผู้ป่วย แต่ไม่มีชื่อยากำกับ แล้วเสนอค่า chunk_size และ chunk_overlap ที่ควรลอง</span>
+<span class="fmt">ตอบเป็นตาราง 3 คอลัมน์ (เลขชิ้น · ปัญหา · ข้อเสนอ) ตามด้วยค่าที่แนะนำ 1 บรรทัด</span></pre></div>
+  </div>
+ </div>
+ <div class="callout"><b class="t">{{i:shield}} ก่อนวางข้อความ</b>ใช้กับเอกสารสาธารณะหรือเอกสารสมมติเท่านั้น ห้ามวางเอกสารที่มีข้อมูลผู้ป่วย และเอกสารภายในต้องผ่านการอนุญาตของหน่วยงานก่อน</div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="สรุป EP12 และการบ้าน">
+<div class="wrap">
+ <p class="eyebrow">สรุปบทนี้</p>
+ <h2 class="st">ตอนนี้เอกสารของเราถูกหั่นเป็นชิ้นที่พอดี และพร้อมส่งไปแปลงเป็นเวกเตอร์</h2>
+ <div class="rule"></div>
+ <div class="flow">
+  <div class="node"><span class="n">1</span><h4>document</h4><p>จาก TextLoader (EP11)</p></div><i class="arr"></i>
+  <div class="node key"><span class="n">2</span><h4>ตัวหั่น</h4><p>RecursiveCharacterTextSplitter</p><kbd>chunk_size</kbd> <kbd>chunk_overlap</kbd></div><i class="arr"></i>
+  <div class="node key"><span class="n">3</span><h4>หั่น</h4><p>ได้ list ของ Document</p><kbd>split_documents()</kbd></div><i class="arr"></i>
+  <div class="node out"><span class="n">4</span><h4>เปิดดูทุกชิ้น</h4><p>len · enumerate · page_content</p></div>
+ </div>
+ <div class="g2">
+  <div class="hw"><b class="t">การบ้าน EP12</b>
+   <ol class="steps">
+    <li>รันโค้ดกับ data.txt ด้วย overlap 0, 20, 50 บันทึกจำนวนชิ้นของแต่ละค่า</li>
+    <li>เขียนเอกสารแนะนำผู้ป่วยสมมติเรื่องยาสูดพ่น 15 บรรทัด แล้วหาค่า chunk_size ที่ไม่ตัดวิธีใช้ออกจากชื่อยา</li>
+   </ol>
+  </div>
+  <div class="callout info" style="margin:0"><b class="t">{{i:vector}} บทถัดไป EP13</b>Embeddings และ Vector Store แปลงแต่ละชิ้นเป็นตัวเลข (เวกเตอร์) แล้วเก็บลงฐานข้อมูล เพราะ AI เข้าใจตัวเลข ไม่ได้เข้าใจตัวหนังสือโดยตรง</div>
+ </div>
+</div>
+</section>
+
+<section class="slide" data-group="สรุป" data-title="ผู้จัดทำและคำถามชวนคิด">
+<div class="wrap">
+ <p class="eyebrow">ปิดท้าย</p>
+ <h2 class="st">คำถามชวนคิดก่อนเข้าบทถัดไป</h2>
+ <div class="rule"></div>
+ <div class="bear big"><img class="m"><div class="bub"><b class="who">อ.หมี ชวนคิด</b><span style="font-size:20px">ถ้าเราต้องหั่นคู่มือยา high-alert ของโรงพยาบาลเรา ข้อมูลคู่ไหนที่ "ห้ามแยกกันเด็ดขาด" และเราจะตรวจอย่างไรว่าตัวหั่นไม่ได้แยกมันออกจากกัน</span></div></div>
+ <div class="callout info"><b class="t">{{i:clock}} ข้อมูลที่อาจเปลี่ยน</b>ตำแหน่ง import ของ text splitter (<code class="i">langchain.text_splitter</code> กับ <code class="i">langchain_text_splitters</code>) และรูปแบบการแสดงผล Document อ้างอิง LangChain 0.3.x ณ ธันวาคม 2569</div>
+ {{CREDIT}}
+</div>
+</section>
