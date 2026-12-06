@@ -637,7 +637,7 @@ response = chain.<span class="f">invoke</span>({<span class="s">"drug"</span>: <
  <div class="rule"></div>
  <div class="win"><div class="tbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">ep06_prompt_chain.py — pharm-langchain — Visual Studio Code</span></div>
   <div class="vsc">
-   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;⚙ .env</div><div>&nbsp;&nbsp;main.py</div><div>&nbsp;&nbsp;temperature.py</div><div class="on">&nbsp;&nbsp;ep06_prompt_chain.py</div></div>
+   <div class="tree"><div style="color:#888;font-size:11px">EXPLORER</div><div>▾ PHARM-LANGCHAIN</div><div>&nbsp;&nbsp;⚙ .env</div><div>&nbsp;&nbsp;main.py</div><div>&nbsp;&nbsp;compare_temperature.py</div><div class="on">&nbsp;&nbsp;ep06_prompt_chain.py</div></div>
    <div class="ed"><span class="ln">1</span><span class="k">from</span> dotenv <span class="k">import</span> load_dotenv
 <span class="ln">2</span><span class="k">from</span> langchain_openai <span class="k">import</span> ChatOpenAI
 <span class="ln">3</span><span class="hl"><span class="k">from</span> langchain_core.prompts <span class="k">import</span> ChatPromptTemplate</span>  <span class="pin">1</span>
@@ -818,7 +818,7 @@ filled = prompt.<span class="f">invoke</span>({<span class="s">"topic"</span>: <
    <tr><td><code class="i">KeyError: Input to ChatPromptTemplate is missing variables {'word'}</code></td><td>ส่ง dictionary ไม่ครบ หรือสะกด key ไม่ตรง</td><td>เทียบชื่อใน <code class="i">{…}</code> กับ key ทีละตัว ดูได้จาก <code class="i">prompt.input_variables</code></td></tr>
    <tr><td><code class="i">NameError: name 'ChatPromptTemplate' is not defined</code></td><td>ลืมบรรทัด import</td><td>เพิ่ม <code class="i">from langchain_core.prompts import ChatPromptTemplate</code></td></tr>
    <tr><td><code class="i">TypeError: Expected mapping type as input…</code></td><td>ส่งข้อความเปล่า ๆ เข้า chain แทน dictionary</td><td>ใช้ <code class="i">chain.invoke({"topic": "…"})</code> มีปีกกาและ key</td></tr>
-   <tr><td>ได้ข้อความว่า <code class="i">{topic}</code> ติดมาในคำตอบ</td><td>ใส่ตัว <code class="i">f</code> หน้าข้อความ หรือใช้ปีกกาซ้อน</td><td>เอา <code class="i">f</code> ออก ใช้ปีกกาชั้นเดียว</td></tr>
+   <tr><td>ได้ข้อความว่า <code class="i">{topic}</code> ติดมาในคำตอบ</td><td>เขียนปีกกาซ้อน <code class="i">&#123;&#123;topic&#125;&#125;</code> ในแม่แบบ ซึ่งแปลว่า "พิมพ์ปีกกาจริง" ไม่ใช่ช่องเติมค่า</td><td>ใช้ปีกกาชั้นเดียว <code class="i">{topic}</code> และไม่ต้องใส่ตัว <code class="i">f</code> หน้าข้อความแม่แบบ</td></tr>
    <tr><td>รอนานมาก / timeout</td><td>โมเดลใหญ่มีผู้ใช้มาก หรือเครือข่ายช้า</td><td>เปลี่ยนเป็น <code class="i">gpt-4o-mini</code> หรือรันใหม่</td></tr>
   </tbody>
  </table>

@@ -256,7 +256,7 @@ ol.steps{margin:0;padding-left:22px}ol.steps li{margin:5px 0}
  <h2 class="st">EP12 คือขั้นที่ 2 ของการเตรียมเอกสารสำหรับ RAG ต่อจากการโหลดเอกสารใน EP11</h2>
  <div class="rule"></div>
  <div class="road"><div class="ph">ระยะที่ 1 · ตั้งเครื่องและคุยกับโมเดล</div><a><b>EP01</b>รู้จัก LangChain</a><a><b>EP02</b>สมัคร API ของ OpenAI</a><a><b>EP03</b>Chat Models</a><a><b>EP04</b>Environment Variable</a><a><b>EP05</b>ค่า Temperature</a><div class="ph">ระยะที่ 2 · ควบคุมคำสั่งและคำตอบ</div><a><b>EP06</b>Prompt Templates & Chain</a><a><b>EP07</b>Message Types</a><a><b>EP08</b>Output Parser</a><a><b>EP09</b>Web Search (Built-in Tools)</a><div class="ph">ระยะที่ 3 · ให้ AI ตอบจากเอกสารของเรา (RAG)</div><a><b>EP10</b>RAG</a><a><b>EP11</b>Document Loaders</a><a class="cur" aria-current="step"><b>EP12</b>Text Splitters (Chunks)</a><a><b>EP13</b>Embeddings & Vector Stores</a><a><b>EP14</b>Retrievers & Chains</a></div>
- <div class="callout info"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg> บทนี้อยู่ตรงไหน</b>EP11 เราโหลดไฟล์ <code class="i">data.txt</code> เข้ามาเป็น Document แล้ว บทนี้เราจะหั่น Document นั้นเป็นชิ้นเล็ก ๆ เพื่อส่งต่อไปแปลงเป็นเวกเตอร์ใน EP13</div>
+ <div class="callout info"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg> บทนี้อยู่ตรงไหน</b>EP11 เราโหลดไฟล์ข้อความเข้ามาเป็น Document แล้ว บทนี้เราจะหั่น Document นั้นเป็นชิ้นเล็ก ๆ เพื่อส่งต่อไปแปลงเป็นเวกเตอร์ใน EP13</div>
 </div>
 </section>
 
@@ -704,7 +704,7 @@ Chunk 12:</span> <span class="hi">ติดต่อ: หน่วยข้อ�
   </div>
   <div class="bad">
    <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg> ซ้อนไม่ได้ · Chunk 6 → 7</h4>
-   <p>บรรทัดท้ายของ Chunk 6 คือ "ไตบกพร่อง CrCl &lt; 30 mL/min: ขนาดรักษา…" ยาว <b>57</b> ตัว</p>
+   <p>บรรทัดท้ายของ Chunk 6 คือ "ไตบกพร่อง CrCl &lt; 30 mL/min: ขนาดรักษา…" ยาว <b>57</b> ตัว (นับรวมรหัสขึ้นบรรทัด)</p>
    <p style="margin-top:8px">57 &gt; 50 จึงยกไปทั้งบรรทัดไม่ได้ Chunk 7 เลยเริ่มที่ "การบริหารยา" ใหม่หมด</p>
   </div>
  </div>
@@ -733,7 +733,7 @@ Chunk 2: ประเภท: ยาความเสี่ยงสูง (high
 ...  (เหมือน overlap=0 ทุกชิ้น)</span></pre></div>
   </div>
   <div>
-   <div class="card"><div class="ic r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div><h4>ทำไมไม่ซ้อน</h4><p>บรรทัดที่สั้นที่สุดใน data.txt ยาว 27 ตัวอักษร ส่วนบรรทัดอื่นยาว 31–56 ตัว ทุกบรรทัดยาวเกิน 20 จึงไม่มีท่อนไหนยกข้ามรอยต่อได้</p></div>
+   <div class="card"><div class="ic r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div><h4>ทำไมไม่ซ้อน</h4><p>บรรทัดที่สั้นที่สุดใน data.txt ยาว 27 ตัวอักษร ส่วนบรรทัดอื่นยาว 31–56 ตัว (ไม่นับรหัสขึ้นบรรทัด) ทุกบรรทัดยาวเกิน 20 จึงไม่มีท่อนไหนยกข้ามรอยต่อได้</p></div>
    <div class="callout tip"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg> บทเรียน</b>เอกสารตัวอย่างของเราสั้นมาก ผลจึงเห็นต่างชัดเฉพาะที่ 50 เอกสารจริงหลายหน้าจะเห็นการซ้อนทับชัดกว่านี้ และควรทดลองหลายค่าเสมอ</div>
   </div>
  </div>
